@@ -746,7 +746,7 @@ export async function listCollectors() {
  * September 2026, D1's free plan stops answering for the rest of the day after 5 million rows read. Public data only
  * (it's in the pages anyway), as JSON; a cache that fails just means loading it.
  */
-async function cached<T>(key: string, seconds: number, load: () => Promise<T>): Promise<T> {
+export async function cached<T>(key: string, seconds: number, load: () => Promise<T>): Promise<T> {
   const url = `https://music.ar-va.com/__data-cache/${encodeURIComponent(key)}`;
   const cache = (globalThis as { caches?: { default?: Cache } }).caches?.default;
   const hit = await cache?.match(url).catch(() => undefined);
@@ -790,11 +790,6 @@ async function loadDirectory(perShelf: number) {
   return (shelves.results as { id: number; name: string; username: string | null; photo_url: string | null; discogs_username: string;
     shelf_name: string | null; shelf_note: string | null; count: number; comments: number; wishes: number }[])
     .map((s) => ({ ...s, records: (byUser.get(s.id) ?? []).sort((a, b) => b.added.localeCompare(a.added)) }));
-}
-
-export async function shelfRecords(userId: number) {
-  const { results } = await (await db()).prepare('SELECT data FROM records WHERE user_id = ?').bind(userId).all<{ data: string }>();
-  return results.map((r) => JSON.parse(r.data) as ShelfRecord).sort((a, b) => b.added.localeCompare(a.added));
 }
 
 export async function shelfRecord(userId: number, instanceId: number) {

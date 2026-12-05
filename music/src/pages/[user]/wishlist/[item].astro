@@ -20,7 +20,8 @@ import { shopLink } from '@shared/lib/wishlist';
 
 const key = wishKey(Astro.params.item!);
 const user = await currentUser(Astro.cookies);
-const { owner, items } = await wishlistData(Astro.params.user!, user);
+// Only this item is read (`only`), not the whole list.
+const { owner, items } = key ? await wishlistData(Astro.params.user!, user, key) : { owner: null, items: [] };
 // Gone, gifted, already on the shelf, or on the list the owner doesn't show: not found.
 const item = key ? items.find((i) => i.key === key) : undefined;
 if (!owner || !item) Astro.response.status = 404;

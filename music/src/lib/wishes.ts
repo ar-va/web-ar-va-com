@@ -5,7 +5,7 @@
 import { escapeHtml, displayDate, giftHides, textToTracklist, tracklistToText, withMatchLinks, type Match, type ReleaseDetail, type ShelfRecord, type Track } from '@shared/lib/lib';
 import { RESERVATIONS_MAX, RESERVE_SQL, WISHES_MAX, giveOnButton, isOwned, reservationCard, reservationEnds, whereLines, ownedKey, reminderDue, reserveState, toWish, type ReserveState, type Wish } from '@shared/lib/wishlist';
 import { notify } from '@shared/lib/notify';
-import { byId, db, ownerWhere, shelfSlug, userById, type User } from '@shared/lib/store';
+import { byId, cached, db, ownerWhere, shelfSlug, userById, type User } from '@shared/lib/store';
 
 const now = () => Math.floor(Date.now() / 1000);
 const first = (name: string) => name.split(' ')[0];
@@ -80,21 +80,31 @@ const shelfKeysSql = (owner: string) =>
   `SELECT json_extract(data, '$.masterId') AS m, json_extract(data, '$.releaseId') AS r, json_extract(data, '$.artist') AS a, json_extract(data, '$.title') AS t FROM records WHERE user_id = ${owner}`;
 
 /**
- * Everything the wishlist page shows, in one round trip. Reservations never come back for the logged-in owner (the
- * database doesn't even hand them over), except which items are gifted (those leave the list for everyone); a
- * logged-out visitor learns only that an item is reserved, a logged-in one also whether it's theirs.
+ * The shelf's records as the wishlist compares them (shelfKeys), kept under the collection's hash, which changes only
+ * when they do. Reading them was every record on every wishlist page, item page and shelf view (audit 2026-12-05).
  */
-export async function wishlistData(name: string, viewer: User | null) {
+const ownedRows = (owner: User) => cached(`owned:${owner.id}:${owner.collection_hash}`, 300,
+  async () => (await (await db()).prepare(shelfKeysSql('?1')).bind(owner.id).all()).results);
+
+/**
+ * Everything the wishlist page shows, in one round trip (and the shelf's records from ownedRows). Reservations never
+ * come back for the logged-in owner (the database doesn't even hand them over), except which items are gifted (those
+ * leave the list for everyone); a logged-out visitor learns only that an item is reserved, a logged-in one also whether
+ * it's theirs. `only`: one item's page (or its reservation buttons) reads just that item, not the whole list.
+ */
+export async function wishlistData(name: string, viewer: User | null, only?: string) {
   const owner = `(SELECT id FROM users WHERE ${ownerWhere()})`;
+  const id = Number(only?.slice(2));
+  const oneWant = only ? (only.startsWith('d:') && Number.isSafeInteger(id) ? ` AND release_id = ${id}` : ' AND 0') : '';
+  const oneWish = only ? (only.startsWith('c:') && Number.isSafeInteger(id) ? ` AND id = ${id}` : ' AND 0') : '';
   const d = await db();
   const q = (sql: string) => d.prepare(sql).bind(name);
-  const [users, wants, wishes, shelf, releases, matches, stars, reservations] = await d.batch([
+  const [users, wants, wishes, releases, matches, stars, reservations] = await d.batch([
     q(`SELECT * FROM users WHERE id = ${owner}`),
-    q(`SELECT data FROM wants WHERE user_id = ${owner}`),
-    q(`SELECT id, data, created_at FROM wishes WHERE user_id = ${owner}`),
-    q(shelfKeysSql(owner)),
-    q(`SELECT id, data FROM releases WHERE id IN (SELECT release_id FROM wants WHERE user_id = ${owner})`),
-    q(`SELECT release_id, data FROM matches WHERE release_id IN (SELECT release_id FROM wants WHERE user_id = ${owner})`),
+    q(`SELECT data FROM wants WHERE user_id = ${owner}${oneWant}`),
+    q(`SELECT id, data, created_at FROM wishes WHERE user_id = ${owner}${oneWish}`),
+    q(`SELECT id, data FROM releases WHERE id IN (SELECT release_id FROM wants WHERE user_id = ${owner}${oneWant})`),
+    q(`SELECT release_id, data FROM matches WHERE release_id IN (SELECT release_id FROM wants WHERE user_id = ${owner}${oneWant})`),
     q(`SELECT item FROM wish_stars WHERE owner_id = ${owner}`),
     // Who reserved: never for the owner; "someone" (0) for a logged-out visitor; the id for a logged-in one (to tell theirs).
     d.prepare(`SELECT item, gifted_at IS NOT NULL AS gifted, CASE WHEN ?2 = owner_id THEN NULL WHEN ?2 = 0 THEN 0 ELSE user_id END AS user_id,
@@ -107,7 +117,7 @@ export async function wishlistData(name: string, viewer: User | null) {
   const found = byId<Match>(matches.results, 'release_id');
   const res = new Map((reservations.results as { item: string; gifted: number; user_id: number | null; give_on: string | null; reserved_at: number | null }[]).map((r) => [r.item, r]));
   const source = sourceOf(user);
-  const keys = shelfKeys(shelf.results);
+  const keys = shelfKeys(await ownedRows(user));
   const starred = new Set((stars.results as { item: string }[]).map((r) => r.item));
   const list = source === 'discogs'
     ? (wants.results as { data: string }[]).map((r) => JSON.parse(r.data) as ShelfRecord).map((r) => fromWant(r, details.get(r.releaseId) ?? null, found.get(r.releaseId) ?? null))
@@ -121,21 +131,25 @@ export async function wishlistData(name: string, viewer: User | null) {
   return { owner: user, source, items };
 }
 
-/** How many items the shelf's wishlist shows (for its link on the shelf), without reservations. */
-export async function wishCount(name: string) {
+/** How many items the shelf's wishlist shows (for its link on the shelf), without reservations; kept 5 minutes. */
+export const wishCount = (name: string) => cached(`wishcount:${name.toLowerCase()}`, 300, () => countWishes(name));
+
+async function countWishes(name: string) {
   const owner = `(SELECT id FROM users WHERE ${ownerWhere()})`;
   const discogs = `(SELECT wishlist_source = 'discogs' FROM users WHERE id = ${owner})`;
   const d = await db();
   const q = (sql: string) => d.prepare(sql).bind(name);
-  const [items, shelf, gifted] = await d.batch([
+  const [users, items, gifted] = await d.batch([
+    q(`SELECT * FROM users WHERE id = ${owner}`),
     q(`SELECT 'd:' || release_id AS key, json_extract(data, '$.masterId') AS masterId, release_id AS releaseId, json_extract(data, '$.artist') AS artist,
       json_extract(data, '$.title') AS title FROM wants WHERE user_id = ${owner} AND ${discogs} IS 1
       UNION ALL SELECT 'c:' || id, 0, 0, json_extract(data, '$.artist'), json_extract(data, '$.title') FROM wishes WHERE user_id = ${owner} AND ${discogs} IS NOT 1`),
-    q(shelfKeysSql(owner)),
     q(`SELECT item FROM reservations WHERE owner_id = ${owner} AND ${giftHides()}`),
   ]);
+  const user = users.results[0] as User | undefined;
+  if (!user) return 0;
   const skip = new Set((gifted.results as { item: string }[]).map((r) => r.item));
-  const keys = shelfKeys(shelf.results);
+  const keys = shelfKeys(await ownedRows(user));
   return (items.results as { key: string; masterId: number; releaseId: number; artist: string; title: string }[])
     .filter((i) => !skip.has(i.key) && !isOwned(i, keys)).length;
 }
@@ -356,7 +370,7 @@ export async function endExpiredReservations(origin: string, today = new Date().
 export async function reservationButtons(ownerId: number, item: string, reserver: User, origin: string) {
   const owner = await userById(ownerId);
   if (!owner) return null;
-  const { items } = await wishlistData(shelfSlug(owner), reserver);
+  const { items } = await wishlistData(shelfSlug(owner), reserver, item);
   const found = items.find((i) => i.key === item && i.state === 'mine');
   if (!found) return null;
   return reservationCard({

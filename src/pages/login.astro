@@ -14,7 +14,7 @@ import Disclosure from '@shared/components/Disclosure.astro';
 import { createCleanSlug } from '../utils/helpers';
 import { env } from 'cloudflare:workers';
 import { safeReturnPath, telegramAuthUrl } from '@shared/lib/lib';
-import { adminShelfOwner, currentUser, directory, hasPendingInvite, shelfOwner, shelfRecord, shelfRecords, shelfSlug } from '@shared/lib/store';
+import { adminShelfOwner, currentUser, directory, hasPendingInvite, shelfOwner, shelfRecord, shelfSlug } from '@shared/lib/store';
 
 const returnTo = safeReturnPath(Astro.url.searchParams.get('return'), Astro.url.hostname);
 const failed = Astro.url.searchParams.has('failed');
@@ -50,11 +50,11 @@ const [user, recordOwner, admin, shelves, allPosts] = await Promise.all([
   getCollection('blog'),
 ]);
 if (user) return Astro.redirect(returnTo);
-// A small shelf to show what music.ar-va.com is: the record they came from first, then the latest additions.
-const [fromRecord, latest] = await Promise.all([
-  recordOwner ? shelfRecord(recordOwner.id, Number(instance)) : null,
-  admin ? shelfRecords(admin.id) : [],
-]);
+// A small shelf to show what music.ar-va.com is: the record they came from first, then the admin's latest additions,
+// from the shelf list above (cached; reading the admin's whole shelf here cost every record on every visit, and each
+// record page links here with its own address: audit 2026-12-05).
+const fromRecord = recordOwner ? await shelfRecord(recordOwner.id, Number(instance)) : null;
+const latest = shelves.find((s) => s.id === admin?.id)?.records ?? [];
 
 // Where they came from: a blog post or a record gets named in the headline.
 const posts = allPosts.filter((p) => p.data.created).sort((a, b) => b.data.created!.valueOf() - a.data.created!.valueOf());
