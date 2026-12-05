@@ -11,11 +11,13 @@ interface Props {
   description?: string;
   /** Pages that shouldn't be in search engines (private links, admin pages). */
   noindex?: boolean;
+  /** The picture link previews show (an absolute URL) and what it shows, for people who can't see it. */
+  image?: { url: string; alt: string } | null;
   header?: HeaderProps;
   /** The site's own line in the footer (and its one link): each site's layout sets it. */
   footer?: FooterProps;
 }
-const { title, description, noindex = false, header = {}, footer = {} } = Astro.props;
+const { title, description, noindex = false, image, header = {}, footer = {} } = Astro.props;
 ---
 
 <!doctype html>
@@ -35,6 +37,8 @@ const { title, description, noindex = false, header = {}, footer = {} } = Astro.
     {description && <meta name="description" content={description} />}
     {description && <meta property="og:description" content={description} />}
     <meta property="og:title" content={title} />
+    {/* Square pictures (album covers): "summary" shows them whole; the large card would crop them to 2:1. */}
+    {image && <><meta property="og:image" content={image.url} /><meta property="og:image:alt" content={image.alt} /><meta name="twitter:card" content="summary" /></>}
     {noindex && <meta name="robots" content="noindex, nofollow" />}
     <script is:inline>
       // Back / Forward can restore a page exactly as it was left, with a pressed button still switched off ("Sending…",

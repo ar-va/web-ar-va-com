@@ -105,7 +105,8 @@ const rows: [string, string | null | undefined][] = record ? [
 const preview = record ? [v.label, v.format, v.country].filter(Boolean) : [];
 const link = 'text-kikyo-600 dark:text-kikyo-400 underline decoration-kikyo-500/30 hover:decoration-kikyo-500 underline-offset-4 transition-colors';
 ---
-<Layout title={record ? `${v.title} by ${v.artist} - ARVA` : 'Not found - ARVA'} description={record ? `${v.artist} – ${v.title}${v.released ? ` (${displayDate(v.released)})` : ''}, on ${owner!.name}’s shelf.` : undefined}>
+<Layout title={record ? `${v.title} by ${v.artist} - ARVA` : 'Not found - ARVA'}
+  image={hero?.cover ? { url: hero.cover, alt: `The cover of ${v.title} by ${v.artist}` } : null} description={record ? `${v.artist} – ${v.title}${v.released ? ` (${displayDate(v.released)})` : ''}, on ${owner!.name}’s shelf.` : undefined}>
   {!record || !owner ? (
     <div class="max-w-5xl mx-auto px-6 w-full flex-grow pt-12 pb-24 *:max-w-3xl">
       <Breadcrumbs class="mb-8" items={[{ label: 'Shelves', href: '/' }, ...(owner ? [{ label: owner.name, href: shelfPath }] : []), { label: 'Not found' }]} />
