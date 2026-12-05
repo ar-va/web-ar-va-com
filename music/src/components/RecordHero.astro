@@ -85,7 +85,7 @@ const copy = 'cursor-copy text-left [text-transform:inherit] rounded-sm hover:op
     </div>
     {facts.length > 0 && <p class="mt-5 flex flex-wrap gap-y-1 text-zinc-700 dark:text-zinc-300">{facts.map((f) => <span class="fact">{f !== GENRES ? f : genres.length === 1 ? genres[0] : (
       <button type="button" data-genres aria-expanded="false" title="Show all genres"
-        class="group/genres inline-flex items-baseline gap-1.5 -my-0.5 rounded-full bg-[var(--well)] hover:bg-[var(--well-hover)] px-2.5 py-0.5 cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-kikyo-500 transition-colors">
+        class="chip group/genres text-base font-normal [--h:1.75rem] h-auto min-h-7 py-0.5 gap-1.5 -my-0.5 bg-[var(--well)] hover:bg-[var(--well-hover)] cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-kikyo-500 transition-colors">
         <span class="group-aria-expanded/genres:hidden">{genres[0]}</span>
         <span class="hidden group-aria-expanded/genres:inline">{genres.join(', ')}</span>
         <span class="text-sm text-zinc-500 group-aria-expanded/genres:hidden">+{genres.length - 1}</span>
@@ -95,7 +95,7 @@ const copy = 'cursor-copy text-left [text-transform:inherit] rounded-sm hover:op
       {added}
       {askAdded && (
         <button type="button" popovertarget="added-ask" title="Set the day this record joined your collection"
-          class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium text-warning dark:text-warning-light bg-warning/10 dark:bg-warning-light/15 hover:bg-warning/20 dark:hover:bg-warning-light/25 focus-visible:outline-2 focus-visible:outline-kikyo-500 transition-colors">
+          class="chip text-xs [--h:1.25rem] [--pad:0.5rem] text-warning dark:text-warning-light bg-warning/10 dark:bg-warning-light/15 hover:bg-warning/20 dark:hover:bg-warning-light/25 focus-visible:outline-2 focus-visible:outline-kikyo-500 transition-colors">
           <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5M12 16.5h.01" /></svg>{day ? 'Is this date right?' : 'Add the date'}
         </button>
       )}

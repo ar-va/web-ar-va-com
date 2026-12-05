@@ -88,7 +88,7 @@ const years = Array.from(yearsMap.keys()).sort((a, b) => parseInt(b) - parseInt(
   <!-- Latest Section -->
   {latestPost && (
     <section class="mt-6">
-      <h2 class="font-sans mb-3"><span class="inline-block rounded-full bg-bengara-tint px-2.5 py-0.5 text-sm font-medium text-bengara dark:bg-bengara-tint-dark dark:text-bengara-light">Latest</span></h2>
+      <h2 class="font-sans mb-3"><span class="chip bg-bengara-tint text-bengara dark:bg-bengara-tint-dark dark:text-bengara-light">Latest</span></h2>
       <a href={`/blog/${latestPost.data.slug || createCleanSlug(latestPost.id)}`} class="group block">
         <h3 class="text-2xl text-zinc-900 dark:text-zinc-200 group-hover:text-kikyo-600 dark:group-hover:text-white transition-colors">
           {latestPost.displayTitle}
@@ -127,11 +127,11 @@ const years = Array.from(yearsMap.keys()).sort((a, b) => parseInt(b) - parseInt(
       <div class="list-toolbar glass-under relative rounded-full flex flex-wrap items-center justify-center gap-2 p-1.5">
         <div class="shrink-0">
           <button type="button" id="filters-toggle" aria-expanded="false" aria-controls="filters-panel" title="Filter by date and topic"
-            class="ctl group pl-2.5 max-sm:!px-2 max-sm:min-w-8 max-sm:justify-center">
+            class="ctl group pill-icon-sm">
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>
             <span class="max-sm:sr-only">Filter</span>
             <span id="filters-count" hidden class="min-w-5 h-5 px-1.5 rounded-full bg-(--on-bg) text-(--on-text) text-[11px] font-semibold leading-5 text-center"></span>
-            <svg class="w-3.5 h-3.5 transition-transform group-aria-expanded:rotate-180 max-sm:hidden" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" /></svg>
+            <svg class="w-3.5 h-3.5 [--icon:0.875rem] transition-transform group-aria-expanded:rotate-180 max-sm:hidden" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" /></svg>
           </button>
         </div>
         <SortMenu id="posts-sort" />

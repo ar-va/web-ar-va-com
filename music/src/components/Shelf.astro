@@ -35,7 +35,7 @@ const items: BrowserItem[] = records.map((r) => ({
         trackCount={latest.trackCount} links={latest.links} runtime={latest.runtime ?? undefined} href={`${base}/${latest.instanceId}`}>
         <!-- The wishlist's button at the other end of the Latest row (user 2026-11-25); always for the owner. -->
         <div slot="above" class="flex flex-1 items-center justify-between gap-4">
-          <h2 class="font-sans"><span class="inline-block rounded-full bg-bengara-tint px-2.5 py-0.5 text-sm font-medium text-bengara dark:bg-bengara-tint-dark dark:text-bengara-light">Latest</span></h2>
+          <h2 class="font-sans"><span class="chip bg-bengara-tint text-bengara dark:bg-bengara-tint-dark dark:text-bengara-light">Latest</span></h2>
           {(wishCount > 0 || canEdit) && <WishlistLink href={`${base}/wishlist`} count={wishCount} />}
         </div>
       </RecordHero>

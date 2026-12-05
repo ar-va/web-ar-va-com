@@ -82,10 +82,10 @@ const nomsgByEmail = Astro.url.searchParams.has('nomsg') && user ? !(await chann
               </div>
             ) : (item.top || item.state === 'mine' || item.state === 'taken') && (
               <p slot="above" class="flex flex-wrap items-center gap-2 font-sans">
-                {item.top && <span class="inline-flex items-center gap-1 rounded-full bg-bengara-tint px-2.5 py-0.5 text-sm font-medium text-bengara dark:bg-bengara-tint-dark dark:text-bengara-light"><StarIcon />Most wanted</span>}
+                {item.top && <span class="chip bg-bengara-tint text-bengara dark:bg-bengara-tint-dark dark:text-bengara-light"><StarIcon class="w-4 h-4 [--icon:1rem]" />Most wanted</span>}
                 {/* Visitors see it is reserved (logged out too); only the reserver that it is theirs; the owner never (wishlistData). */}
-                {item.state === 'mine' && <span class="rounded-full bg-(--on-bg) px-2.5 py-0.5 text-sm font-medium text-(--on-text)">Reserved by you</span>}
-                {item.state === 'taken' && <span class="rounded-full bg-(--well) px-2.5 py-0.5 text-sm font-medium text-zinc-700 dark:text-zinc-300">Reserved</span>}
+                {item.state === 'mine' && <span class="chip bg-(--on-bg) text-(--on-text)">Reserved by you</span>}
+                {item.state === 'taken' && <span class="chip bg-(--well) text-zinc-700 dark:text-zinc-300">Reserved</span>}
               </p>
             )}
             {/* The note in a box like the shelf's note (user 2026-11-25), the shops as buttons. */}

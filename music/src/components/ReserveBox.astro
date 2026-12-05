@@ -47,7 +47,7 @@ const lastDay = new Date(Date.now() + 365 * 86400_000).toISOString().slice(0, 10
             <input type="hidden" name="action" value="give-on" /><input type="hidden" name="item" value={item} /><input type="hidden" name="back" value={back} />
             <label class="flex flex-col gap-1 text-xs">When are you giving it?
               <input type="date" name="give_on" value={giveOn ?? ''} min={today} max={lastDay}
-                class="h-8 rounded-full bg-white/70 dark:bg-zinc-950/40 px-3 text-sm text-zinc-900 dark:text-white" />
+                class="h-8 rounded-full bg-white/70 dark:bg-zinc-950/40 px-[calc(0.75rem_+_1rem_*_(1_-_pi_/_4))] text-sm text-zinc-900 dark:text-white" />
             </label>
             <button class="ctl">Save date</button>
           </form>

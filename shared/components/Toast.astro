@@ -5,13 +5,14 @@
 // ?query so a reload doesn't show it again.
 // Like Sonner (user 2026-12-04: it used to jump to the top of the screen): always at the bottom centre, sliding up from
 // the edge, above any bar docked at the bottom (`data-toast-avoid`: the editor's Save bar, the player), so it doesn't
-// cover the next action and never moves. Swipe it down or sideways, or flick it, to dismiss it; its timer waits while
+// cover the next action and never moves. Its words keep 20 px plus what the round end takes (global.css "Pill edges";
+// one line is 46 px tall, r = 23, less its 1 px glass border); the close button is concentric with the other end. Swipe it down or sideways, or flick it, to dismiss it; its timer waits while
 // it's hovered, focused or the tab is hidden. Several on one page stack upwards.
 interface Props { persist?: boolean; class?: string }
 const { persist = false, class: className = '' } = Astro.props;
 ---
 <div data-toast data-persist={persist ? '' : undefined} role="status"
-  class={`glass glass-dark fixed left-1/2 bottom-6 z-50 -translate-x-1/2 w-max max-w-[calc(100vw-2rem)]! flex items-center gap-3 rounded-3xl pl-5 pr-2 py-2 text-sm text-white shadow-lg touch-none select-none motion-safe:animate-[toast-in_0.4s_ease_both] ${className}`}>
+  class={`glass glass-dark fixed left-1/2 bottom-6 z-50 -translate-x-1/2 w-max max-w-[calc(100vw-2rem)]! flex items-center gap-3 rounded-3xl pl-[calc(1.25rem_+_23px_*_(1_-_pi_/_4)_-_1px)] pr-2 py-2 text-sm text-white shadow-lg touch-none select-none motion-safe:animate-[toast-in_0.4s_ease_both] ${className}`}>
   <span class="py-1 [&_a]:underline [&_a]:underline-offset-4"><slot /></span>
   <button type="button" data-toast-close aria-label="Close" class="grid w-7 h-7 shrink-0 place-items-center rounded-full hover:bg-white/10 cursor-pointer">
     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>

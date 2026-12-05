@@ -118,7 +118,7 @@ const perks = [
               <label for="email-code" class="sr-only">Code from the email</label>
               <input id="email-code" name="code" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" autofocus
                 placeholder="6-digit code" class={`${field} text-center font-mono text-lg tracking-[0.35em] placeholder:tracking-normal placeholder:font-sans placeholder:text-base`} />
-              <button class="btn-primary w-full h-12">Log in</button>
+              <button class="btn-primary w-full [--h:3rem]">Log in</button>
             </form>
             <p class="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm">
               <a href={anotherCode} class="font-medium text-kikyo-600 dark:text-kikyo-400 hover:underline underline-offset-4">Send a new code</a>
@@ -135,7 +135,7 @@ const perks = [
               <input id="email-address" name="email" type="email" required autocomplete="email" maxlength="254" value={pendingEmail ?? ''}
                 placeholder="Email address" class={field} />
               <div class="cf-turnstile" data-sitekey={env.TURNSTILE_SITE_KEY} data-appearance="interaction-only" data-size="flexible"></div>
-              <button class="btn-primary w-full h-12">Continue with email</button>
+              <button class="btn-primary w-full [--h:3rem]">Continue with email</button>
             </form>
             <div class="my-5 flex items-center gap-3 text-xs text-zinc-500" aria-hidden="true">
               <span class="h-px flex-1 bg-zinc-200 dark:bg-zinc-800"></span>or<span class="h-px flex-1 bg-zinc-200 dark:bg-zinc-800"></span>
