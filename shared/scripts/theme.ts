@@ -1,7 +1,7 @@
 // The theme, one choice for every ar-va.com site: a `theme` cookie (Domain=ar-va.com, a year) of `light` or `dark`, or
 // none for System, which follows the device and changes with it (user 2026-12-04). Layout's inline script applies it
-// before the page paints; this module keeps it applied, keeps every quick switch ([data-theme-toggle]: the account menu
-// and the footer) in step, and tells settings' choice (`themechange`). Loaded on every page through ThemeToggle.
+// before the page paints; this module keeps it applied, keeps every picker (ThemePicker: the account menu and the
+// footer) in step, and tells settings' choice (`themechange`). Loaded on every page through ThemePicker.
 import { circleReveal } from './reveal';
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
@@ -20,7 +20,8 @@ const dark = () => document.documentElement.classList.contains('dark');
 function show() {
   const choice = themeChoice();
   document.documentElement.classList.toggle('dark', choice === 'system' ? device.matches : choice === 'dark');
-  for (const toggle of document.querySelectorAll('[data-theme-toggle]')) toggle.setAttribute('aria-checked', String(dark()));
+  document.documentElement.dataset.themeChoice = choice;
+  for (const button of document.querySelectorAll<HTMLElement>('[data-theme-set]')) button.setAttribute('aria-pressed', String(button.dataset.themeSet === choice));
   document.dispatchEvent(new CustomEvent('themechange', { detail: choice }));
 }
 
@@ -37,11 +38,11 @@ export function setThemeChoice(choice: ThemeChoice, from?: { x: number; y: numbe
   else show();
 }
 
-// A quick switch flips between light and dark, from wherever it is.
-for (const toggle of document.querySelectorAll<HTMLElement>('[data-theme-toggle]')) {
-  toggle.addEventListener('click', () => {
-    const box = toggle.getBoundingClientRect();
-    setThemeChoice(dark() ? 'light' : 'dark', { x: box.left + box.width / 2, y: box.top + box.height / 2 });
+// A picker's button: that choice, spreading from the button.
+for (const button of document.querySelectorAll<HTMLElement>('[data-theme-set]')) {
+  button.addEventListener('click', () => {
+    const box = button.getBoundingClientRect();
+    setThemeChoice(button.dataset.themeSet as ThemeChoice, { x: box.left + box.width / 2, y: box.top + box.height / 2 });
   });
 }
 // System follows the device as it changes (an evening switch to dark, say).

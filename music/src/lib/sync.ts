@@ -14,6 +14,9 @@ async function site(body: Record<string, unknown>) {
   return data;
 }
 
+/** The collector's Discogs name and when the shelf was last updated from Discogs (seconds), or none yet. */
+export const shelfStatus = (): Promise<{ username?: string | null; syncedAt?: number | null }> => site({ action: 'status' });
+
 /** The same OAuth parameters in the URL instead of a header: a plain request with no CORS preflight. */
 function inUrl(s: Signed) {
   const u = new URL(s.url);

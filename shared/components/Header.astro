@@ -1,5 +1,5 @@
 ---
-import ThemeToggle from './ThemeToggle.astro';
+import ThemePicker from './ThemePicker.astro';
 import { HOME_PUBLIC, MAIN_SITE_PUBLIC } from '../site';
 
 // `label` names the site next to the logo ("anon"), `home` is where the logo leads; `minimal` drops the menu and the
@@ -66,38 +66,42 @@ const menu = MAIN_SITE_PUBLIC && !minimal;
       <svg class="w-4 h-4 shrink-0" viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><path d="M41.4193 7.30899C41.4193 7.30899 45.3046 5.79399 44.9808 9.47328C44.8729 10.9883 43.9016 16.2908 43.1461 22.0262L40.5559 39.0159C40.5559 39.0159 40.3401 41.5048 38.3974 41.9377C36.4547 42.3705 33.5408 40.4227 33.0011 39.9898C32.5694 39.6652 24.9068 34.7955 22.2086 32.4148C21.4531 31.7655 20.5897 30.4669 22.3165 28.9519L33.6487 18.1305C34.9438 16.8319 36.2389 13.8019 30.8426 17.4812L15.7331 27.7616C15.7331 27.7616 14.0063 28.8437 10.7686 27.8698L3.75342 25.7055C3.75342 25.7055 1.16321 24.0823 5.58815 22.459C16.3807 17.3729 29.6555 12.1786 41.4193 7.30899Z"/></svg>
       <span class:list={['whitespace-nowrap', { 'max-sm:sr-only': MAIN_SITE_PUBLIC }]}>Log in</span>
     </a>
-    <!-- Logged in, the avatar opens this menu (script below fills it from the `who` cookie), each item with its icon: the
-         next step first when Discogs isn't connected yet, then the shelf, updating from Discogs (on the music site it runs
-         right here and shows its progress, music/src/scripts/account-update.ts; on ar-va.com it opens settings), settings,
-         the theme, and log out (on the music site, where the form posts), in red. -->
-    <div id="account-menu" hidden class="glass absolute right-6 top-full mt-1 w-72 max-w-[calc(100vw-3rem)] rounded-2xl p-2 z-50 text-sm">
-      <p class="px-3 pt-2 pb-2.5 text-xs text-zinc-500">Logged in as <span data-who-name class="font-medium text-zinc-700 dark:text-zinc-300"></span></p>
-      <a data-menu="connect" hidden href="/settings#shelf" class="flex items-start gap-3 px-3 py-2.5 rounded-xl bg-(--on-bg) text-(--on-text) hover:bg-(--on-bg-hover) focus-visible:outline-2 focus-visible:outline-kikyo-500 transition-colors">
-        <svg class="w-5 h-5 shrink-0 mt-px" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="2.5" /></svg>
-        <span class="flex flex-col gap-0.5 min-w-0"><span class="font-semibold">Connect Discogs</span><span class="text-xs opacity-80">One step left: fill your shelf with your records</span></span>
+    <!-- Logged in, the avatar opens this menu (script below fills it from the `who` cookie). Concise (user 2026-12-04):
+         you (avatar, name, your shelf's address: the row opens the shelf), then what to do with it, then the theme, then
+         log out, groups split by hairlines, one line per item. Second lines only where they say something live: the
+         next step while Discogs isn't connected, and the update's status (on the music site the update runs right here,
+         music/src/scripts/account-update.ts, which also says when the shelf was last updated; on ar-va.com it opens
+         settings). Log out is on the music site only (the form posts there), in red. -->
+    <div id="account-menu" hidden class="glass absolute right-6 top-full mt-1 w-64 max-w-[calc(100vw-3rem)] rounded-2xl p-1.5 z-50 text-sm">
+      <a data-menu="me" href="/settings" class="flex items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-(--well) focus-visible:outline-2 focus-visible:outline-kikyo-500 transition-colors">
+        <span data-who-face class="shrink-0"></span>
+        <span class="flex flex-col min-w-0"><span data-who-name class="font-medium text-zinc-900 dark:text-white truncate"></span><span data-who-where class="text-xs text-zinc-500 truncate"></span></span>
       </a>
-      <a data-menu="shelf" hidden href="/" class="flex items-start gap-3 px-3 py-2.5 rounded-xl text-left hover:bg-(--well) focus-visible:outline-2 focus-visible:outline-kikyo-500 transition-colors">
-        <svg class="w-5 h-5 shrink-0 mt-px text-zinc-500 dark:text-zinc-400" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6.878V6a2.25 2.25 0 0 1 2.25-2.25h7.5A2.25 2.25 0 0 1 18 6v.878m-12 0c.235-.083.487-.128.75-.128h10.5c.263 0 .515.045.75.128m-12 0A2.25 2.25 0 0 0 4.5 9v.878m13.5-3A2.25 2.25 0 0 1 19.5 9v.878m0 0a2.246 2.246 0 0 0-.75-.128H5.25c-.263 0-.515.045-.75.128m15 0A2.25 2.25 0 0 1 21 12v6a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 18v-6c0-.98.626-1.813 1.5-2.122" /></svg>
-        <span class="flex flex-col gap-0.5 min-w-0"><span class="font-medium text-zinc-900 dark:text-white">Your shelf</span><span class="text-xs text-zinc-500">See it the way visitors do</span></span>
+      <hr class="my-1.5 mx-2.5 border-zinc-200/70 dark:border-zinc-700/60" />
+      <a data-menu="connect" hidden href="/settings#shelf" class="flex items-center gap-2.5 px-2.5 py-2 rounded-xl bg-(--on-bg) text-(--on-text) hover:bg-(--on-bg-hover) focus-visible:outline-2 focus-visible:outline-kikyo-500 transition-colors">
+        <svg class="w-[18px] h-[18px] shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="2.5" /></svg>
+        <span class="flex flex-col min-w-0"><span class="font-semibold">Connect Discogs</span><span class="text-xs opacity-80">One step left: fill your shelf</span></span>
       </a>
-      <!-- While it runs (aria-busy), the arrows turn and the line under it says how far along it is. -->
-      <a data-menu="update" hidden href="/settings?update#shelf" class="group flex items-start gap-3 px-3 py-2.5 rounded-xl text-left hover:bg-(--well) focus-visible:outline-2 focus-visible:outline-kikyo-500 transition-colors">
-        <svg class="group-aria-busy:motion-safe:animate-spin w-5 h-5 shrink-0 mt-px text-zinc-500 dark:text-zinc-400" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>
-        <span class="flex flex-col gap-0.5 min-w-0"><span class="font-medium text-zinc-900 dark:text-white">Update from Discogs</span><span data-update-status aria-live="polite" class="text-xs text-zinc-500">Bring in new records and changes now</span></span>
+      <!-- While it runs (aria-busy) the arrows turn; the line under it is filled in by the music site's script. -->
+      <a data-menu="update" hidden href="/settings?update#shelf" class="group flex items-center gap-2.5 min-h-9 px-2.5 py-1.5 rounded-xl text-left text-zinc-700 dark:text-zinc-200 hover:bg-(--well) focus-visible:outline-2 focus-visible:outline-kikyo-500 transition-colors">
+        <svg class="group-aria-busy:motion-safe:animate-spin w-[18px] h-[18px] shrink-0 text-zinc-400 dark:text-zinc-500 group-hover:text-zinc-700 dark:group-hover:text-zinc-200 transition-colors" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>
+        <span class="flex flex-col min-w-0">Update from Discogs<span data-update-status aria-live="polite" class="empty:hidden text-xs text-zinc-500"></span></span>
       </a>
-      <a data-menu="settings" href="/settings" class="flex items-start gap-3 px-3 py-2.5 rounded-xl text-left hover:bg-(--well) focus-visible:outline-2 focus-visible:outline-kikyo-500 transition-colors">
-        <svg class="w-5 h-5 shrink-0 mt-px text-zinc-500 dark:text-zinc-400" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /></svg>
-        <span class="flex flex-col gap-0.5 min-w-0"><span class="font-medium text-zinc-900 dark:text-white">Settings</span><span class="text-xs text-zinc-500">Discogs, invites, theme and your account</span></span>
+      <a data-menu="settings" href="/settings" class="group flex items-center gap-2.5 min-h-9 px-2.5 py-1.5 rounded-xl text-left text-zinc-700 dark:text-zinc-200 hover:bg-(--well) focus-visible:outline-2 focus-visible:outline-kikyo-500 transition-colors">
+        <svg class="w-[18px] h-[18px] shrink-0 text-zinc-400 dark:text-zinc-500 group-hover:text-zinc-700 dark:group-hover:text-zinc-200 transition-colors" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /></svg>
+        Settings
       </a>
-      <div class="flex items-center gap-3 px-3 py-2">
-        <svg class="w-5 h-5 shrink-0 text-zinc-500 dark:text-zinc-400" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" /></svg>
-        <span class="flex flex-col gap-0.5 min-w-0 mr-auto"><span class="font-medium text-zinc-900 dark:text-white">Theme</span><span class="text-xs text-zinc-500">More choices in Settings</span></span>
-        <ThemeToggle />
+      <hr class="my-1.5 mx-2.5 border-zinc-200/70 dark:border-zinc-700/60" />
+      <div class="flex items-center gap-2.5 min-h-9 pl-2.5 pr-1 py-1 text-zinc-700 dark:text-zinc-200">
+        <svg class="w-[18px] h-[18px] shrink-0 text-zinc-400 dark:text-zinc-500" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" /></svg>
+        <span class="mr-auto">Theme</span>
+        <ThemePicker />
       </div>
-      <form data-menu="logout" hidden method="post" action="/settings" class="mt-1 pt-1 border-t border-zinc-200/70 dark:border-zinc-700/60">
+      <form data-menu="logout" hidden method="post" action="/settings">
+        <hr class="my-1.5 mx-2.5 border-zinc-200/70 dark:border-zinc-700/60" />
         <input type="hidden" name="action" value="logout" />
-        <button class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left font-medium text-red-600 dark:text-red-400 hover:bg-red-500/10 focus-visible:outline-2 focus-visible:outline-red-500 transition-colors">
-          <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" /></svg>
+        <button class="w-full flex items-center gap-2.5 min-h-9 px-2.5 py-1.5 rounded-xl text-left text-red-600 dark:text-red-400 hover:bg-red-500/10 focus-visible:outline-2 focus-visible:outline-red-500 transition-colors">
+          <svg class="w-[18px] h-[18px] shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" /></svg>
           Log out
         </button>
       </form>
@@ -142,12 +146,16 @@ const menu = MAIN_SITE_PUBLIC && !minimal;
 
     const menu = document.getElementById('account-menu');
     const item = (k) => menu.querySelector(`[data-menu="${k}"]`);
+    // You: a bigger copy of the avatar, the name, and the shelf's address (the row opens it); no shelf yet: settings.
+    const shelf = typeof who.s === 'string' ? `${music}/${encodeURIComponent(who.s)}` : null;
+    const big = pic.cloneNode(true);
+    big.className = big.className.replace('w-6 h-6', 'w-8 h-8').replace('text-xs', 'text-sm');
+    menu.querySelector('[data-who-face]').append(big);
     menu.querySelector('[data-who-name]').textContent = who.n;
+    menu.querySelector('[data-who-where]').textContent = shelf ? shelf.replace(/^https?:\/\//, '') : 'Your account';
+    item('me').href = shelf ?? `${music}/settings`;
     if (who.d) Object.assign(item('connect'), { href: `${music}/settings#shelf`, hidden: false });
-    if (typeof who.s === 'string') {
-      Object.assign(item('shelf'), { href: `${music}/${encodeURIComponent(who.s)}`, hidden: false });
-      Object.assign(item('update'), { href: `${music}/settings?update#shelf`, hidden: false });
-    }
+    if (shelf) Object.assign(item('update'), { href: `${music}/settings?update#shelf`, hidden: false });
     item('settings').href = `${music}/settings`;
     // Log out is a form post to settings, so only on the music site (Astro refuses cross-site posts).
     if (location.host === `music.${base}`) item('logout').hidden = false;

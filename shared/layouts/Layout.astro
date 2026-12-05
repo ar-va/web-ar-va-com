@@ -58,24 +58,15 @@ const { title, description, noindex = false, header = {} } = Astro.props;
       addEventListener('pagereveal', (e) => named(coverFor(window.navigation?.activation?.from?.url ?? document.referrer), e.viewTransition));
     </script>
     
-    <!-- Single, optimized theme script to prevent flashing -->
     <script is:inline>
-      const theme = (() => {
-        // A cookie for the whole site (ar-va.com and music.ar-va.com), set by shared/scripts/theme.ts; then the older
-        // per-site choice; none is System: the device's (theme.ts keeps following it as it changes).
-        const saved = document.cookie.match(/(?:^|; )theme=(dark|light)/);
-        if (saved) return saved[1];
-        try { if (localStorage.getItem('theme')) return localStorage.getItem('theme'); } catch {}
-        if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-          return 'dark';
-        }
-        return 'light';
+      // Before paint: the theme choice (a cookie for the whole site, set by shared/scripts/theme.ts; then the older
+      // per-site choice; none is System, the device's), on <html> for the pickers, and dark or not.
+      (() => {
+        let choice = document.cookie.match(/(?:^|; )theme=(dark|light)/)?.[1];
+        if (!choice) try { const old = localStorage.getItem('theme'); if (old === 'dark' || old === 'light') choice = old; } catch {}
+        document.documentElement.dataset.themeChoice = choice ?? 'system';
+        document.documentElement.classList.toggle('dark', choice ? choice === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
       })();
-      if (theme === 'light') {
-        document.documentElement.classList.remove('dark');
-      } else {
-        document.documentElement.classList.add('dark');
-      }
     </script>
   </head>
   <body class="bg-paper text-zinc-900 transition-colors duration-300 dark:bg-zinc-950 dark:text-zinc-300 antialiased min-h-screen flex flex-col">

@@ -392,7 +392,7 @@ const steps = [
          cookie for every ARVA site in this browser (shared/scripts/theme.ts), so nothing is posted here. -->
     <section id="theme" class={`${card} scroll-mt-6`} aria-labelledby="theme-heading">
       <h2 id="theme-heading" class={cardTitle}>Theme</h2>
-      <p class={lead}>How the ARVA sites look in this browser.</p>
+      <p class={lead}>How the site looks in this browser.</p>
       <fieldset class="mt-5 grid grid-cols-3 gap-2.5 sm:gap-3">
         <legend class="sr-only">Theme</legend>
         {[
@@ -401,7 +401,7 @@ const steps = [
           { value: 'dark', label: 'Dark' },
         ].map(({ value, label, hint }) => (
           <label class="group cursor-pointer rounded-2xl border border-zinc-200 dark:border-zinc-800 p-1.5 sm:p-2 hover:border-zinc-300 dark:hover:border-zinc-700 has-[:checked]:border-kikyo-500 has-[:checked]:ring-1 has-[:checked]:ring-kikyo-500 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-kikyo-500 transition-colors">
-            <input type="radio" name="theme" value={value} data-theme-choice class="sr-only" />
+            <input type="radio" name="theme" value={value} data-theme-card class="sr-only" />
             <span aria-hidden="true" class="block aspect-[4/3] overflow-hidden rounded-xl border border-zinc-200/80 dark:border-zinc-700/60">
               {value === 'system'
                 ? <span class="grid h-full grid-cols-2"><span class="overflow-hidden"><span class="flex h-full flex-col gap-1.5 p-2.5 bg-paper"><span class="h-1.5 w-7 rounded-full bg-zinc-300"></span><span class="mt-1 h-1.5 w-4/5 rounded-full bg-zinc-300 opacity-70"></span><span class="h-1.5 w-3/5 rounded-full bg-zinc-300 opacity-70"></span><span class="mt-auto h-3 w-9 rounded-full bg-kikyo-600"></span></span></span><span class="overflow-hidden"><span class="flex h-full flex-col gap-1.5 p-2.5 bg-zinc-950"><span class="h-1.5 w-7 rounded-full bg-zinc-600"></span><span class="mt-1 h-1.5 w-4/5 rounded-full bg-zinc-600 opacity-70"></span><span class="h-1.5 w-3/5 rounded-full bg-zinc-600 opacity-70"></span><span class="mt-auto h-3 w-9 rounded-full bg-kikyo-400"></span></span></span></span>
@@ -438,7 +438,7 @@ const steps = [
           <button class="ctl hover:!text-red-600 dark:hover:!text-red-400">Log out</button>
         </form>
       </div>
-      <p class="mt-4 text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">No password lives here: {inbox ? 'a code sent to your email logs you in.' : 'Telegram vouches for you.'} The same login works on ar-va.com and music.ar-va.com, and logging out ends it on both.</p>
+      <p class="mt-4 text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">No password lives here: {inbox ? 'a code sent to your email logs you in.' : 'Telegram vouches for you.'}</p>
       {inbox && (
         <div class="mt-5 flex flex-col gap-4">
           <form method="post" class="flex flex-wrap items-end gap-3">
@@ -524,7 +524,7 @@ const steps = [
   import { setThemeChoice, themeChoice, type ThemeChoice } from '@shared/scripts/theme';
 
   // Theme: the saved choice is ticked, and stays so when a quick switch changes it; picking one spreads from its card.
-  const themeInputs = [...document.querySelectorAll<HTMLInputElement>('[data-theme-choice]')];
+  const themeInputs = [...document.querySelectorAll<HTMLInputElement>('[data-theme-card]')];
   const markTheme = () => themeInputs.forEach((input) => { input.checked = input.value === themeChoice(); });
   markTheme();
   document.addEventListener('themechange', markTheme);

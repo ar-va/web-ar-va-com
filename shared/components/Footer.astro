@@ -1,7 +1,7 @@
 ---
 // One footer for every ARVA site. Its links open in a new tab (user, 2026-11-20). Ko-fi replaced the GitHub link, and
-// the theme switch moved here from the header (user 2026-12-04): the one place everybody can switch, logged in or not.
-import ThemeToggle from './ThemeToggle.astro';
+// the theme picker is here (user 2026-12-04): the one place everybody can pick, logged in or not.
+import ThemePicker from './ThemePicker.astro';
 ---
 <footer class="w-full border-t border-zinc-200 dark:border-zinc-800 mt-auto">
   <div class="max-w-5xl mx-auto px-6 w-full py-4 text-sm text-zinc-600 dark:text-zinc-400 flex flex-col md:flex-row justify-between items-center gap-4">
@@ -21,7 +21,7 @@ import ThemeToggle from './ThemeToggle.astro';
         <svg class="w-4 h-4" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
         Email<span class="sr-only"> (opens in a new tab)</span>
       </a>
-      <ThemeToggle />
+      <ThemePicker />
     </div>
   </div>
 </footer>
