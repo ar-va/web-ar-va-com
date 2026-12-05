@@ -571,6 +571,9 @@ html[data-header-hidden] .stick-under-header { top: 0.75rem; }
   .ctl { --h: 2rem; --pad: 0.875rem; --icon: 1rem; }
   /* Phones: a little tighter, so filters + Sort + the view switch share one row on a 360 px screen. */
   @media (max-width: 639px) { .ctl { --pad: 0.625rem; } }
+  /* A pill that starts with an icon: the words at its other end get the icon's room, so both ends look the same (user
+     2026-12-05: "Wishlist 66" had more space after the number than before the gift). Words-only pills keep --pad. */
+  :is(.ctl, .btn-primary, .chip):has(> :is(svg, img):first-child) { --pad: calc((var(--h) - var(--icon)) / 2); }
 }
 /* The words' room for every round-ended thing with words in it: the pills, and others that state --h and --pad and pad
    with var(--text-edge) (.pill-text for one-off ones: the toast, the reserve box's date field). */

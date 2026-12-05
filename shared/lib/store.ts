@@ -2,7 +2,7 @@
 import { env } from 'cloudflare:workers';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { AstroCookies } from 'astro';
-import { activeLink, channelsFor, giftHides, PHOTO_SQL, TELEGRAM_LINKED_SQL, TELEGRAM_LOGIN_SQL, TELEGRAM_REMOVED_SQL, commentNotices, connectCodeEmail, loginCodeEmail, loginCodeHash, readSigned, signed, type Channel, type NoticeTopic, LOGIN_CODE_SQL, LOGIN_CODES_PER_WINDOW, LOGIN_TRIES_PER_DAY, nameKey, newLoginCode, NOTICE_VERBS, NOTIFICATIONS_SQL, POST_COMMENTS_SQL, SHELF_THREAD, SITE_COMMENTS_SQL, seenUpTo, toSiteComment, type NoticeKind, type SiteComment, randomToken, seal, sha256, shelfView, siteDomain, unseal, type Match, type Overrides, type ReleaseDetail, type ShelfRecord } from './lib';
+import { activeLink, channelsFor, PHOTO_SQL, TELEGRAM_LINKED_SQL, TELEGRAM_LOGIN_SQL, TELEGRAM_REMOVED_SQL, commentNotices, connectCodeEmail, loginCodeEmail, loginCodeHash, readSigned, signed, type Channel, type NoticeTopic, LOGIN_CODE_SQL, LOGIN_CODES_PER_WINDOW, LOGIN_TRIES_PER_DAY, nameKey, newLoginCode, NOTICE_VERBS, NOTIFICATIONS_SQL, POST_COMMENTS_SQL, SHELF_THREAD, SITE_COMMENTS_SQL, seenUpTo, toSiteComment, type NoticeKind, type SiteComment, randomToken, seal, sha256, shelfView, siteDomain, unseal, type Match, type Overrides, type ReleaseDetail, type ShelfRecord } from './lib';
 import { notify, sendEmail } from './notify';
 
 // Tables are created lazily (no migration step in the deploy).
@@ -767,13 +767,7 @@ async function loadDirectory(perShelf: number) {
   const [shelves, records, overrides] = await d.batch([
     d.prepare(`SELECT users.id, users.name, users.username, users.photo_url, users.discogs_username, users.shelf_name, users.shelf_note,
       COUNT(*) AS count, MAX(json_extract(records.data, '$.added')) AS latest,
-      (SELECT COUNT(*) FROM comments WHERE shelf_id = users.id AND instance_id = ${SHELF_THREAD}) AS comments,
-      -- Records on the shown wishlist, gifted ones left out (for its button; shortcut: ones already on the shelf still
-      -- count here, so a list of only owned records shows a button to an empty page; fine until someone notices).
-      (SELECT COUNT(*) FROM wants w WHERE w.user_id = users.id AND users.wishlist_source = 'discogs' AND NOT EXISTS
-        (SELECT 1 FROM reservations r WHERE r.owner_id = users.id AND r.item = 'd:' || w.release_id AND ${giftHides('r.')}))
-      + (SELECT COUNT(*) FROM wishes c WHERE c.user_id = users.id AND users.wishlist_source IS NOT 'discogs' AND NOT EXISTS
-        (SELECT 1 FROM reservations r WHERE r.owner_id = users.id AND r.item = 'c:' || c.id AND ${giftHides('r.')})) AS wishes
+      (SELECT COUNT(*) FROM comments WHERE shelf_id = users.id AND instance_id = ${SHELF_THREAD}) AS comments
       FROM users JOIN records ON records.user_id = users.id
       WHERE discogs_username IS NOT NULL AND ${collectorSql('users.')} GROUP BY users.id ORDER BY latest DESC`),
     d.prepare(latest),
@@ -788,7 +782,7 @@ async function loadDirectory(perShelf: number) {
     byUser.set(row.user_id, list);
   }
   return (shelves.results as { id: number; name: string; username: string | null; photo_url: string | null; discogs_username: string;
-    shelf_name: string | null; shelf_note: string | null; count: number; comments: number; wishes: number }[])
+    shelf_name: string | null; shelf_note: string | null; count: number; comments: number }[])
     .map((s) => ({ ...s, records: (byUser.get(s.id) ?? []).sort((a, b) => b.added.localeCompare(a.added)) }));
 }
 

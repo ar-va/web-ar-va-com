@@ -9,9 +9,12 @@ import WishlistLink from '../components/WishlistLink.astro';
 import Cover from '@shared/components/Cover.astro';
 import Avatar from '@shared/components/Avatar.astro';
 import { directory, shelfSlug } from '@shared/lib/store';
+import { wishCount } from '../lib/wishes';
 
 const SHOWN = 4;
 const shelves = await directory(SHOWN);
+// Each wishlist's count, the same as on the shelf (wishCount: owned and gifted records left out; kept 5 minutes).
+const wishes = await Promise.all(shelves.map((s) => wishCount(shelfSlug(s))));
 const total = shelves.reduce((n, s) => n + s.count, 0);
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 ---
@@ -26,7 +29,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
       <p class="mt-10 text-zinc-500">No shelves yet.</p>
     ) : (
       <ul class="mt-10 flex flex-col gap-6" role="list">
-        {shelves.map((s) => {
+        {shelves.map((s, i) => {
           const href = `/${encodeURIComponent(shelfSlug(s))}`;
           const more = s.count - s.records.length;
           return (
@@ -65,7 +68,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
               <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
                 <span class="inline-flex items-center gap-1.5 text-sm font-medium text-kikyo-600 dark:text-kikyo-400">Browse the shelf</span>
                 <!-- Above the card's own link (relative z-10), so it opens the wishlist, not the shelf. -->
-                {s.wishes > 0 && <WishlistLink href={`${href}/wishlist`} class="relative z-10" />}
+                {wishes[i] > 0 && <WishlistLink href={`${href}/wishlist`} count={wishes[i]} class="relative z-10" />}
               </div>
             </li>
           );
