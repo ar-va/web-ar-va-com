@@ -401,6 +401,11 @@ html { scrollbar-gutter: stable; }
 }
 [data-album-started] .track-row:has(.track-play[aria-current="true"]) .track-title { color: var(--color-kikyo-600); }
 .dark[data-album-started] .track-row:has(.track-play[aria-current="true"]) .track-title { color: var(--color-kikyo-400); }
+/* A track YouTube won't play here (album-player.ts): its number and title greyed in the tracklist (colour, not opacity:
+   the title keeps its copy button's hover), its queue row faded. The row's own listening links stay as they are. */
+.track-row:has(.track-play[data-refused]) :is(.track-play, .track-title) { color: var(--color-zinc-400); }
+.dark .track-row:has(.track-play[data-refused]) :is(.track-play, .track-title) { color: var(--color-zinc-600); }
+[data-bar-list] [data-refused] { opacity: 0.45; }
 .track-eq { align-items: flex-end; gap: 2px; height: 0.8rem; }
 .track-eq i { width: 3px; border-radius: 1px; background: currentColor; }
 .track-eq i:nth-child(1) { height: 55%; } .track-eq i:nth-child(2) { height: 100%; } .track-eq i:nth-child(3) { height: 35%; }

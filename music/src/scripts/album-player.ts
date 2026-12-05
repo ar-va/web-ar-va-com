@@ -43,12 +43,19 @@ export function albumPlayer(tracks: Track[], halt: () => void) {
   let wanted = false;
   let fadeMs = 0; // > 0: fade in over this long once sound actually starts
   let fade = 0;
-  let failures = 0;
+  // Tracks YouTube won't play on this page (its owner blocks other sites: error 150, e.g. a label's "Topic" tracks, user
+  // 2026-12-05: the album skipped to side B in silence). They're dimmed in the tracklist and the queue, skipped, and the
+  // bar says so once the next track starts.
+  const refused = new Set<number>();
+  let skipped = 0; // refused since the last track that played
   const title = $('[data-bar-title]'), note = $('[data-bar-note]');
   const seek = $<HTMLInputElement>('[data-bar-seek]'), card = $('[data-bar-card]');
   const nexts = [...document.querySelectorAll<HTMLButtonElement>('[data-bar-next]')]; // the mini row's and the full card's
   const items = [...document.querySelectorAll<HTMLElement>('[data-bar-go]')];
   const say = (text: string) => { if (note) note.textContent = text || note.dataset.artist || ''; };
+  const skipNote = () => (skipped ? `Skipped ${skipped} track${skipped === 1 ? '' : 's'} YouTube won’t play here` : '');
+  // The next track YouTube may play, going forward (1) or back (−1) from i.
+  const step = (i: number, d: number) => { do i += d; while (refused.has(i)); return i; };
   let current = -1;
   let seeking = false;
   const pageTitle = document.title;
@@ -59,7 +66,7 @@ export function albumPlayer(tracks: Track[], halt: () => void) {
     document.title = on && tracks[current] ? `▶ ${tracks[current].title} · ${pageTitle}` : pageTitle;
     for (const [link, href] of icons) link.href = on ? RECORD_ICON : href;
   };
-  const canNext = () => nexts.forEach((b) => { b.disabled = current >= tracks.length - 1; });
+  const canNext = () => nexts.forEach((b) => { b.disabled = step(current, 1) >= tracks.length; });
   // Mute (the bar's speaker button, key M): YouTube's own mute, so the fades' volume is kept for unmuting; the needle
   // stays quiet too. This page only.
   let muted = false;
@@ -164,20 +171,34 @@ export function albumPlayer(tracks: Track[], halt: () => void) {
         },
         onStateChange: (e: { data: number }) => {
           if (e.data === PLAYING) {
-            failures = 0;
             if (!wanted) return player.pauseVideo();
-            say('');
+            say(skipNote());
+            skipped = 0;
             tab(true);
             if (fadeMs) { ramp(level, fadeMs); fadeMs = 0; }
           }
-          // The album's end: back to the first track, ready for the next play.
-          if (e.data === ENDED && playing() >= tracks.length - 1) { wanted = false; tab(false); halt(); liftNeedle(loud()); player.cuePlaylist(tracks.map((t) => t.id)); }
+          if (e.data === ENDED && playing() >= tracks.length - 1) end();
         },
-        // A track that can't be embedded: skip it; none playable: the record carries on without sound.
-        onError: () => { if (++failures >= tracks.length) { wanted = false; tab(false); liftNeedle(0, true); say(''); } else player.nextVideo(); },
+        // A track YouTube won't play here: skip it (the last one ends the album); none playable: the record carries on
+        // without sound. The refused track: its place in the playlist, as the video can be missing or still the one
+        // before (seen 2026-12-05).
+        onError: () => {
+          const at = player.getPlaylistIndex();
+          const i = at >= 0 ? at : playing();
+          refused.add(i);
+          skipped++;
+          for (const b of items) if (Number(b.dataset.barGo) === i) { b.dataset.refused = ''; b.title = 'YouTube won’t play this track here'; }
+          canNext();
+          if (refused.size >= tracks.length) { wanted = false; tab(false); liftNeedle(0, true); say('YouTube won’t play this album here'); }
+          else if (i >= tracks.length - 1) { say(skipNote()); skipped = 0; end(); }
+          else player.nextVideo();
+        },
       },
     });
   })));
+
+  // The album's end: back to the first track, ready for the next play.
+  const end = () => { wanted = false; tab(false); halt(); liftNeedle(loud()); player.cuePlaylist(tracks.map((t) => t.id)); };
 
   // No sound is coming: the record and the bar stop, and say why.
   const giveUp = (why: string) => {
@@ -200,9 +221,12 @@ export function albumPlayer(tracks: Track[], halt: () => void) {
 
   return {
     go,
-    next: () => go(current + 1),
-    // A few seconds in: back to the start of the track; otherwise the one before.
-    prev: () => (player && player.getCurrentTime() > 3 ? player.seekTo(0, true) : go(Math.max(0, current - 1))),
+    next: () => go(step(current, 1)),
+    // A few seconds in, or nothing playable before it: back to the start of the track; otherwise the one before.
+    prev: () => {
+      const i = step(current, -1);
+      return player && (player.getCurrentTime() > 3 || i < 0) ? player.seekTo(0, true) : go(Math.max(0, i));
+    },
     /** Keyboard ↑ / ↓: moves the bar's volume slider (also when it's hidden on phones), with all its rules. */
     volumeBy: (d: number) => {
       if (!volume) return;
@@ -234,7 +258,7 @@ export function albumPlayer(tracks: Track[], halt: () => void) {
       const check = () => {
         const s = player.getPlayerState();
         if (!wanted || s === PLAYING) return;
-        if (s === BUFFERING && performance.now() - asked < 12000) return void setTimeout(check, 1000);
+        if ((s === BUFFERING || skipped) && performance.now() - asked < 12000) return void setTimeout(check, 1000); // still skipping refused tracks: wait too
         giveUp('Press play to hear the album');
       };
       if (!byUser) setTimeout(check, 3000);
