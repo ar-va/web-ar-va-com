@@ -252,7 +252,7 @@ html { scrollbar-gutter: stable; }
        the grooved band between is the same deep colour: its fine grooves only show in the light (.glare) */
     radial-gradient(circle, transparent 0 16%, var(--vinyl-deep) 16% 24.6%, color-mix(in srgb, var(--vinyl-deep) 98%, white) 24.6% 68.6%, var(--vinyl-deep) 68.6% calc(70.7% - 1px), rgb(255 255 255 / 0.12) calc(70.7% - 1px));
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.05);
-  transition: transform 0.25s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.25s;
+  transition: transform 0.25s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.25s, visibility 0s 0.25s;
 }
 /* Edit page: a small record per colour choice; "another colour" shows the spectrum until one is picked. */
 .vinyl-swatch {
@@ -287,6 +287,13 @@ html { scrollbar-gutter: stable; }
 .shelf-record:focus-visible .glare { transform: translateY(-26%); opacity: 1; }
 .shelf-record:focus-visible .sleeve::before { opacity: 1; }
 .shelf-record:focus-visible :is(.sleeve-face, .sleeve-light) { transform: translateY(-3px); }
+/* At rest a shelf record's vinyl is wholly inside its sleeve, so it isn't drawn at all: drawing it anyway was three
+   quarters of the shelf's drawing while scrolling (Chrome trace, 532 → 139 ms; the user's iPhone stuttered, 2026-12-04).
+   It's drawn from the moment it starts to come out until it has slid back in (the 0.25 s visibility delay on .disc and
+   .glare). The record page's rolled-out vinyl (.sleeve-open) isn't a .shelf-record. */
+.shelf-record :is(.disc, .glare) { visibility: hidden; }
+.shelf-record:focus-visible :is(.disc, .glare) { visibility: visible; transition-delay: 0s; }
+@media (hover: hover) and (pointer: fine) { .shelf-record:hover :is(.disc, .glare) { visibility: visible; transition-delay: 0s; } }
 @media (hover: hover) and (pointer: fine) {
   .shelf-record:hover .disc { transform: translateY(-26%); }
   .shelf-record:hover .glare { transform: translateY(-26%); opacity: 1; }
@@ -318,7 +325,7 @@ html { scrollbar-gutter: stable; }
   mask: radial-gradient(circle, transparent 0 18.5%, rgb(0 0 0 / 0.3) 19.5% 24%, rgb(0 0 0 / 0.7) 27%, #000 48%);
   mix-blend-mode: screen;
   opacity: 0;
-  transition: transform 0.25s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.25s;
+  transition: transform 0.25s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.25s, visibility 0s 0.25s;
 }
 
 /* Record page: the vinyl rolls halfway out of the sleeve's open side, then rests there; the light comes from that side.
