@@ -556,7 +556,8 @@ html[data-header-hidden] .stick-under-header { top: 0.75rem; }
 .dark, .dark [data-tint] { --well: rgb(255 255 255 / 0.08); --well-hover: rgb(255 255 255 / 0.13); --on-bg: color-mix(in srgb, var(--color-kikyo-500) 45%, #1e2029); --on-bg-hover: color-mix(in srgb, var(--color-kikyo-500) 55%, #1e2029); --on-text: var(--color-kikyo-200); }
 /* Pill edges (user 2026-12-05, from a video on pill padding): .ctl, .btn-primary and .chip each state their height
    (--h), the room their words should look like they have (--pad) and their icons' size (--icon). These sit in the
-   components layer, so one pill can retune them with a utility ([--h:1.75rem]); the edges follow from them:
+   components layer, so one pill can retune them with a utility ([--h:1.75rem]); never with !h-… / !px-…, which change the
+   pill but not the sums (the icon lands on the edge; shared/tests/pills.test.js refuses them). The edges follow:
    - words at an end: --pad plus what the round end takes from them, spread over the height: r(1 − π/4), with the real
      radius r = h / 2 (border-radius: 9999px in the formula would give about 2,000 px);
    - an icon at an end: concentric with the round end, (h − icon) / 2 from the edge, the same room all around; a negative

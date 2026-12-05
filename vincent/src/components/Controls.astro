@@ -27,7 +27,7 @@ const hint = 'mt-1.5 text-xs text-zinc-500';
     <div><label for="num-h" class={label}>H</label><input id="num-h" class="v-field" type="number" min="0" max="360" step="1" aria-label="Hue, degrees" /></div>
   </div>
   <div>
-    <label class="ctl w-full justify-center !h-10 cursor-pointer focus-within:outline-2 focus-within:outline-kikyo-500">
+    <label class="ctl w-full justify-center [--h:2.5rem] cursor-pointer focus-within:outline-2 focus-within:outline-kikyo-500">
       <input id="image-input" type="file" accept="image/*" class="sr-only" />
       From a logo or image
     </label>
@@ -48,7 +48,7 @@ const hint = 'mt-1.5 text-xs text-zinc-500';
   <div>
     <div class="flex items-end justify-between gap-2">
       <label for="harmony" class={label}>Harmony</label>
-      <button id="surprise" type="button" class="ctl mb-1.5 !h-7 !px-2.5 text-xs">
+      <button id="surprise" type="button" class="ctl mb-1.5 [--h:1.75rem] [--pad:0.625rem] text-xs">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" /><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" /><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" /><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" /><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor" /><circle cx="12" cy="12" r="1.2" fill="currentColor" /></svg>
         Surprise me
       </button>

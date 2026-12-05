@@ -12,7 +12,7 @@ const path = 'font-medium text-zinc-800 dark:text-zinc-200';
 <dialog id="export-dialog" aria-labelledby="export-title" class="m-auto w-[min(44rem,calc(100vw-2rem))] max-h-[calc(100dvh-2rem)] rounded-2xl bg-white dark:bg-night-surface text-zinc-800 dark:text-zinc-200 p-0 backdrop:bg-black/50 shadow-2xl">
   <div class="sticky top-0 z-10 flex items-center justify-between gap-4 px-6 py-4 bg-white dark:bg-night-surface">
     <h2 id="export-title" class="text-xl font-bold text-zinc-900 dark:text-white">Apply this theme</h2>
-    <button id="export-close" type="button" class="ctl !px-2 !w-8 justify-center" aria-label="Close">
+    <button id="export-close" type="button" class="ctl pill-icon" aria-label="Close">
       <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6 6 18" /></svg>
     </button>
   </div>
@@ -34,7 +34,7 @@ const path = 'font-medium text-zinc-800 dark:text-zinc-200';
               <div class="flex gap-1.5">
                 <span id={`export-${id}-chip`} class="v-swatch !h-10 w-10 shrink-0" aria-hidden="true"></span>
                 <input id={`export-${id}`} class="v-field font-mono" readonly />
-                <button type="button" class="ctl !h-10 shrink-0" data-copy-from={`export-${id}`}>Copy</button>
+                <button type="button" class="ctl [--h:2.5rem] shrink-0" data-copy-from={`export-${id}`}>Copy</button>
               </div>
             </div>
           ))}
@@ -60,7 +60,7 @@ const path = 'font-medium text-zinc-800 dark:text-zinc-200';
         <div class="mt-2 flex gap-1.5">
           <label for="export-recovery" class="sr-only">Recovery command</label>
           <input id="export-recovery" class="v-field font-mono !text-xs" readonly value={RECOVERY} />
-          <button type="button" class="ctl !h-10 shrink-0" data-copy-from="export-recovery">Copy</button>
+          <button type="button" class="ctl [--h:2.5rem] shrink-0" data-copy-from="export-recovery">Copy</button>
         </div>
       </div>
     </li>
