@@ -2,7 +2,9 @@
 import { serve } from '../../shared/worker';
 import { siteDomain } from '../../shared/lib/lib';
 import { dbRequest } from '../../shared/lib/store';
-import { connectWebhook } from '../../shared/lib/notify';
+import { connectWebhook, notify } from '../../shared/lib/notify';
+import { adminTelegramId } from '../../shared/lib/store';
+import { buildMessage, type BuildEvent } from './lib/builds';
 import { endExpiredReservations, sendReminders } from './lib/wishes';
 
 // The cron has no request to take the host from.
@@ -29,5 +31,16 @@ export default {
       console.log(`wishlist reservations ended: ${await endExpiredReservations(`https://${HOST}`)}`);
       console.log(`wishlist reminders sent: ${await sendReminders(`https://${HOST}`)}`);
     }));
+  },
+  // Every Worker's builds (started, live, failed, cancelled) come through the `worker-builds` queue as a Telegram
+  // message to the admin. A message Telegram didn't take is retried (3 times, then dropped).
+  async queue(batch) {
+    for (const message of batch.messages) {
+      const built = buildMessage(message.body as BuildEvent);
+      if (!built) { message.ack(); continue; }
+      const buttons = built.url ? [[{ text: 'Open build', url: built.url }]] : undefined;
+      const [sent] = await notify([{ chatId: adminTelegramId(), text: built.text, buttons }]);
+      if (sent) message.ack(); else message.retry();
+    }
   },
 } satisfies ExportedHandler<Env>;
