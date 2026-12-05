@@ -8,6 +8,8 @@
   "routes": [{ "pattern": "music.ar-va.com", "custom_domain": true }],
   // The same database as ar-va.com (accounts, sessions and comments are shared; see the root wrangler.jsonc).
   "d1_databases": [{ "binding": "DB", "database_name": "ar-va-music-na", "database_id": "96eed6b4-2463-4d7b-835a-63f90db32ad8" }],
+  // Profile photos people upload in settings (accounts step 5): private, served by this Worker at /avatars/<key>.
+  "r2_buckets": [{ "binding": "AVATARS", "bucket_name": "ar-va-avatars" }],
   "vars": {
     "TELEGRAM_BOT_NAME": "arvasitebot",
     "ADMIN_TELEGRAM_ID": "284024981"

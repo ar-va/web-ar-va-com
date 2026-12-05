@@ -1,6 +1,6 @@
 # Accounts: email first, Telegram second, one account either way
 
-Date: 2026-12-05. Status: steps 1–4 built (2026-12-05); 5 not yet.
+Date: 2026-12-05. Status: built (2026-12-05), steps 1–5.
 
 ## Why
 
@@ -134,7 +134,9 @@ Built per kind of message (the user's change: checkmarks for what goes to email 
   (the name step) counts as chosen too.
 - Photo source: `users.photo_source TEXT` (`'upload' | 'telegram' | 'none'`). Telegram logins keep refreshing the
   Telegram photo only while the source is `'telegram'`. Settings: upload a photo, use the Telegram photo (when
-  connected), or no photo.
+  connected), or no photo. Built 2026-12-05 with null for "Telegram's" (every account before step 5 is that), plus
+  `users.telegram_photo`, which every Telegram login updates, so "Use Telegram photo" works at once. Removing Telegram
+  clears its photo. The field says "Display name" (user).
 
 ### 6. Photo uploads (R2)
 
@@ -188,6 +190,6 @@ Passwords, passkeys, Apple / Google sign-in, Gravatar, merging accounts, logging
 
 ## Open items
 
-- Enable R2 on the Cloudflare account (step 5).
+- ~~Enable R2 on the Cloudflare account (step 5).~~ It was on; bucket `ar-va-avatars` created 2026-12-05.
 - Resend's free plan is 100 emails a day for codes and messages together; with email first, codes count more.
   Upgrade path is in `shared/lib/notify.ts`.

@@ -1,6 +1,6 @@
 ---
 // The owner's card, on a shelf (about the collection) and under each album (about the record), the same on both (user
-// 2026-11-21): a soft Kashiwa box headed by their photo, a title ("Artur Doyle’s records" on a shelf, the page's h1;
+// 2026-11-21): a soft Kashiwa box headed by their photo, a title ("Artur’s records" on a shelf, the page's h1;
 // "Artur’s note" under an album) and one line of counts (records: the list on a shelf, the shelf from an album; comments;
 // Telegram), then their note: two lines, the whole note when tapped anywhere (or "View more"). The owner gets "Edit" (or
 // "Add a note…" when empty), which opens ?note: a form rendered by the server here (no script needed) that posts
@@ -11,9 +11,10 @@ import Avatar from '@shared/components/Avatar.astro';
 
 interface Props {
   note: string | null;
-  /** The owner's full name (the avatar's initial when there's no photo). */
+  /** The owner's full name. */
   by: string;
-  /** Their Telegram photo (else their initial). */
+  /** Their account id and photo (no photo: the leaf avatar, Avatar.astro). */
+  id: number;
   photo?: string | null;
   /** The card's title, and its heading level (the shelf's is the page's h1). */
   heading: string;
@@ -32,7 +33,7 @@ interface Props {
   placeholder: string;
   class?: string;
 }
-const { note, by, photo, heading, level = 'h2', stats, always = false, about, base, canEdit, editing, addText, placeholder, class: className = '' } = Astro.props;
+const { note, by, id, photo, heading, level = 'h2', stats, always = false, about, base, canEdit, editing, addText, placeholder, class: className = '' } = Astro.props;
 const Heading = level;
 const pencil = '<svg class="w-4 h-4 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.9 4.1a2.1 2.1 0 0 1 3 3L8.5 18.5 4 20l1.5-4.5z" /></svg>';
 const statLink = 'inline-flex items-center gap-1.5 py-0.5 tabular-nums hover:text-kikyo-600 dark:hover:text-kikyo-400 transition-colors';
@@ -47,7 +48,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
   <section id="note" data-note={note && !editing ? '' : undefined} class={`max-w-3xl scroll-mt-6 rounded-2xl bg-kashiwa/[0.07] dark:bg-kashiwa-light/[0.07] px-4 py-4 sm:px-5 ${className}`}>
     <!-- The head: the photo beside the title and its counts line, one block (user 2026-11-21: they felt disconnected). -->
     <div class="flex items-center gap-4">
-      <Avatar photo={photo} name={by} px={64} class="w-16 h-16 sm:w-[3.625rem] sm:h-[3.625rem]" />
+      <Avatar photo={photo} id={id} px={64} class="w-16 h-16 sm:w-[3.625rem] sm:h-[3.625rem]" />
       <div class="min-w-0 flex-1">
         <Heading class="text-2xl font-bold leading-tight text-zinc-900 dark:text-white">{heading}</Heading>
         <!-- Icons and numbers: records, comments (jumps to them), Telegram. -->

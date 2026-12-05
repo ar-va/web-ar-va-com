@@ -10,7 +10,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT NOT NULL, username TEXT, photo_url TEXT,
     is_collector INTEGER NOT NULL DEFAULT 0, discogs_username TEXT UNIQUE COLLATE NOCASE, discogs_token TEXT,
     synced_at INTEGER, sync_error TEXT, created_at INTEGER NOT NULL, shelf_name TEXT, shelf_note TEXT, invited_by INTEGER, shelf_request_at INTEGER,
-    wishlist_source TEXT, notifications_seen_at INTEGER, notify TEXT, name_set INTEGER NOT NULL DEFAULT 0)`,
+    wishlist_source TEXT, notifications_seen_at INTEGER, notify TEXT, name_set INTEGER NOT NULL DEFAULT 0, photo_source TEXT, telegram_photo TEXT)`,
   `CREATE UNIQUE INDEX IF NOT EXISTS users_shelf_name ON users (shelf_name)`,
   `CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires_at INTEGER NOT NULL)`,
   // Invite links since 2026-10-30, like Discord's: expiry and number of uses chosen by the creator; the code is kept
@@ -70,7 +70,8 @@ const SCHEMA = [
 const COLUMNS = ['ALTER TABLE users ADD COLUMN shelf_note TEXT', 'ALTER TABLE users ADD COLUMN invited_by INTEGER', 'ALTER TABLE users ADD COLUMN shelf_request_at INTEGER', 'DROP TABLE IF EXISTS invites',
   'ALTER TABLE users ADD COLUMN wishlist_source TEXT', 'ALTER TABLE users ADD COLUMN notifications_seen_at INTEGER',
   'ALTER TABLE email_codes ADD COLUMN link_hash TEXT', 'ALTER TABLE email_codes ADD COLUMN connect_user INTEGER',
-  'ALTER TABLE users ADD COLUMN notify TEXT', 'ALTER TABLE users ADD COLUMN name_set INTEGER NOT NULL DEFAULT 0'];
+  'ALTER TABLE users ADD COLUMN notify TEXT', 'ALTER TABLE users ADD COLUMN name_set INTEGER NOT NULL DEFAULT 0',
+  'ALTER TABLE users ADD COLUMN photo_source TEXT', 'ALTER TABLE users ADD COLUMN telegram_photo TEXT'];
 
 let ready: Promise<unknown> | null = null;
 
@@ -124,6 +125,11 @@ export interface User {
   notify: string | null;
   /** 1 once they chose their name here (settings, or a new email account's first step): Telegram logins keep it. */
   name_set: number;
+  /** Where photo_url comes from (accounts step 5): null = Telegram's (or none while there's no Telegram), 'upload' = one
+   *  they uploaded (R2, music's /avatars/), 'none' = they chose none (the ARVA leaf shows). */
+  photo_source: 'upload' | 'none' | null;
+  /** Telegram's photo, kept while another one is chosen, so "Use my Telegram photo" can bring it back. */
+  telegram_photo: string | null;
 }
 
 /** The address a shelf is linked under: the chosen name, else the Discogs username. */
@@ -132,11 +138,12 @@ export const shelfSlug = (u: { shelf_name: string | null; discogs_username: stri
 export const isAdmin = (u: User | null) => !!u && !!env.ADMIN_TELEGRAM_ID && String(u.id) === env.ADMIN_TELEGRAM_ID;
 export const canCollect = (u: User | null) => !!u && (u.is_collector === 1 || isAdmin(u));
 
-/** A Telegram account's login: its name (unless they chose their own here), @username and photo from Telegram. */
+/** A Telegram account's login: its name and photo from Telegram (unless they chose their own here), its @username. */
 export async function saveTelegramUser(u: { id: number; name: string; username: string | null; photoUrl: string | null }) {
   return (await (await db()).prepare(
-    `INSERT INTO users (id, name, username, photo_url, created_at) VALUES (?1, ?2, ?3, ?4, ?5)
-     ON CONFLICT (id) DO UPDATE SET name = IIF(name_set = 1, name, ?2), username = ?3, photo_url = ?4 RETURNING *`,
+    `INSERT INTO users (id, name, username, photo_url, telegram_photo, created_at) VALUES (?1, ?2, ?3, ?4, ?4, ?5)
+     ON CONFLICT (id) DO UPDATE SET name = IIF(name_set = 1, name, ?2), username = ?3, telegram_photo = ?4,
+       photo_url = IIF(photo_source IS NULL, ?4, photo_url) RETURNING *`,
   ).bind(u.id, u.name, u.username, u.photoUrl, now()).first<User>())!;
 }
 
@@ -150,7 +157,7 @@ const SESSION_DAYS = 30;
 // Browsers refuse Domain=localhost, so locally each host keeps its own cookie.
 const cookieDomain = (hostname: string) => (siteDomain(hostname) === 'localhost' ? undefined : siteDomain(hostname));
 
-// Readable by the header script on every page (pre-rendered ones too), it grants nothing: first name, photo, and for
+// Readable by the header script on every page (pre-rendered ones too), it grants nothing: first name, photo, id, and for
 // collectors their shelf address (s) or that Discogs still needs connecting (d), for the account menu.
 const WHO_COOKIE = 'who';
 const cookieOptions = (hostname: string) => ({ secure: true, sameSite: 'lax', path: '/', maxAge: SESSION_DAYS * 86400, domain: cookieDomain(hostname) } as const);
@@ -158,7 +165,8 @@ const cookieOptions = (hostname: string) => ({ secure: true, sameSite: 'lax', pa
 /** Writes the header's `who` cookie; settings refreshes it on each visit (after connecting Discogs, a new address…). */
 export function setWho(cookies: AstroCookies, user: User, hostname: string) {
   const shelf = canCollect(user) ? (user.discogs_username ? { s: shelfSlug(user) } : { d: 1 }) : {};
-  cookies.set(WHO_COOKIE, JSON.stringify({ n: user.name.split(' ')[0], p: user.photo_url, ...shelf }), cookieOptions(hostname));
+  // i: the account id, only to pick the same leaf avatar as everywhere else (lib avatarSrc) while there's no photo.
+  cookies.set(WHO_COOKIE, JSON.stringify({ n: user.name.split(' ')[0], p: user.photo_url, i: user.id, ...shelf }), cookieOptions(hostname));
 }
 
 export async function startSession(cookies: AstroCookies, user: { id: number; name: string; photoUrl: string | null }, hostname: string) {
@@ -302,6 +310,22 @@ export async function setName(user: User, name: unknown) {
   return null;
 }
 
+/**
+ * Settings → photo (accounts step 5): an uploaded one (its URL), 'none' (the ARVA leaf), or 'telegram' (Telegram's
+ * again). Telegram's photo is kept aside meanwhile (telegram_photo). Returns the address of an upload it replaced, for
+ * the caller to delete from R2.
+ */
+export async function setPhoto(user: User, choice: { upload: string } | 'none' | 'telegram') {
+  const source = typeof choice === 'object' ? 'upload' : choice === 'none' ? 'none' : null;
+  // Following Telegram (source null), the photo shown is Telegram's: telegram_photo, or photo_url on accounts from
+  // before step 5, which have no telegram_photo yet.
+  await (await db()).prepare(`UPDATE users SET telegram_photo = IIF(photo_source IS NULL, COALESCE(telegram_photo, photo_url), telegram_photo),
+      photo_url = CASE WHEN ?2 = 'upload' THEN ?3 WHEN ?2 = 'none' THEN NULL ELSE IIF(photo_source IS NULL, photo_url, telegram_photo) END,
+      photo_source = ?4 WHERE id = ?1`)
+    .bind(user.id, typeof choice === 'object' ? 'upload' : choice, typeof choice === 'object' ? choice.upload : null, source).run();
+  return user.photo_source === 'upload' ? user.photo_url : null;
+}
+
 // ---- One account, two ways in (docs/superpowers/specs/2026-12-05-accounts-design.md) ----
 
 type TelegramProfile = { id: number; name: string; username: string | null; photoUrl: string | null };
@@ -318,14 +342,14 @@ export async function telegramLogin(tg: TelegramProfile): Promise<User | 'remove
     const linked = await userByTelegram(tg.id);
     if (linked) {
       if (linked.id === tg.id) return saveTelegramUser(tg);
-      return (await d.prepare('UPDATE users SET username = ?, photo_url = COALESCE(photo_url, ?) WHERE id = ? RETURNING *')
-        .bind(tg.username, tg.photoUrl, linked.id).first<User>())!;
+      return (await d.prepare(`UPDATE users SET username = ?1, telegram_photo = ?2, photo_url = IIF(photo_source IS NULL, ?2, photo_url)
+        WHERE id = ?3 RETURNING *`).bind(tg.username, tg.photoUrl, linked.id).first<User>())!;
     }
     if (await userById(tg.id)) return 'removed';
     try {
       // One transaction: a second login at the same moment rolls this back, and the loop finds the account it made.
       const [made] = await d.batch([
-        d.prepare('INSERT INTO users (id, name, username, photo_url, created_at) VALUES (?, ?, ?, ?, ?) RETURNING *').bind(tg.id, tg.name, tg.username, tg.photoUrl, now()),
+        d.prepare('INSERT INTO users (id, name, username, photo_url, telegram_photo, created_at) VALUES (?1, ?2, ?3, ?4, ?4, ?5) RETURNING *').bind(tg.id, tg.name, tg.username, tg.photoUrl, now()),
         d.prepare('INSERT INTO telegram_accounts (telegram_id, user_id) VALUES (?, ?)').bind(tg.id, tg.id),
       ]);
       return made.results[0] as User;
@@ -373,8 +397,12 @@ export async function removeEmail(user: User) {
   return r.meta.changes > 0;
 }
 export async function removeTelegram(user: User) {
-  const r = await (await db()).prepare('DELETE FROM telegram_accounts WHERE user_id = ?1 AND EXISTS (SELECT 1 FROM email_accounts WHERE user_id = ?1)').bind(user.id).run();
-  return r.meta.changes > 0;
+  const d = await db();
+  const r = await d.prepare('DELETE FROM telegram_accounts WHERE user_id = ?1 AND EXISTS (SELECT 1 FROM email_accounts WHERE user_id = ?1)').bind(user.id).run();
+  if (!r.meta.changes) return false;
+  // Its photo goes with it (spec: removing a way in removes its data); an uploaded one stays.
+  await d.prepare('UPDATE users SET telegram_photo = NULL, photo_url = IIF(photo_source IS NULL, NULL, photo_url) WHERE id = ?').bind(user.id).run();
+  return true;
 }
 
 // Connecting Telegram (spec: accounts step 2). Settings (music) starts it: a signed, 10-minute token for this account
@@ -420,7 +448,7 @@ export async function connectTelegram(cookies: AstroCookies, user: User, p: Pend
   try {
     await d.batch([
       d.prepare('INSERT INTO telegram_accounts (telegram_id, user_id) VALUES (?, ?)').bind(p.t, user.id),
-      d.prepare('UPDATE users SET username = ?, photo_url = COALESCE(photo_url, ?) WHERE id = ?').bind(p.un, p.p, user.id),
+      d.prepare('UPDATE users SET username = ?1, telegram_photo = ?2, photo_url = IIF(photo_source IS NULL, ?2, photo_url) WHERE id = ?3').bind(p.un, p.p, user.id),
     ]);
     return 'ok';
   } catch {
@@ -847,11 +875,11 @@ export async function commentForm(t: Thread, form: FormData, user: User, about: 
 }
 
 /** An alert in the header's bell (music.ar-va.com/api/notifications). */
-export interface Alert { id: number; verb: string; title: string; url: string; created_at: number; body: string; name: string; photo_url: string | null; unread: boolean }
+export interface Alert { id: number; verb: string; title: string; url: string; created_at: number; body: string; author_id: number; name: string; photo_url: string | null; unread: boolean }
 
 export async function listAlerts(user: User): Promise<Alert[]> {
   const { results } = await (await db()).prepare(NOTIFICATIONS_SQL).bind(user.id)
-    .all<{ id: number; kind: NoticeKind; title: string; url: string; created_at: number; body: string; name: string; photo_url: string | null }>();
+    .all<{ id: number; kind: NoticeKind; title: string; url: string; created_at: number; body: string; author_id: number; name: string; photo_url: string | null }>();
   return results.map(({ kind, body, ...r }) => ({
     ...r, verb: NOTICE_VERBS[kind] ?? NOTICE_VERBS.comment, body: body.length > 200 ? `${body.slice(0, 200)}…` : body, unread: r.created_at > (user.notifications_seen_at ?? 0),
   }));

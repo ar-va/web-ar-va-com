@@ -22,7 +22,7 @@ if (Astro.request.method === 'POST' && pending) {
       <h1 class="text-3xl font-bold text-zinc-900 dark:text-white">Connect this Telegram?</h1>
       <p class="mt-2 text-zinc-600 dark:text-zinc-400 leading-relaxed">Then you can log in with it too, into the same account, and choose where your messages go.</p>
       <div class="mt-6 flex items-center gap-4 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-night-surface p-4">
-        <Avatar photo={pending.p} name={pending.n} px={48} class="w-12 h-12" />
+        <Avatar photo={pending.p} id={pending.u} px={48} class="w-12 h-12" />
         <span class="min-w-0">
           <span class="block font-medium text-zinc-900 dark:text-white truncate">{pending.n}</span>
           <span class="block text-sm text-zinc-500 truncate">{pending.un ? `@${pending.un}` : 'Telegram account'}</span>

@@ -1,7 +1,7 @@
 // The header's bell on music.ar-va.com (Header.astro shows it when logged in): the person's comment alerts from
 // /api/notifications, in a menu that opens like the account menu. Opening it marks them seen (up to the newest shown);
 // their dots stay until the next page. Everything from the server goes in as text (textContent), never as HTML.
-import { timeAgo } from '../lib/lib';
+import { avatarSrc, timeAgo } from '../lib/lib';
 import type { Alert } from '../lib/store';
 import { growFrom, shrinkTo } from './grow';
 
@@ -20,10 +20,8 @@ if (bell && menu && !bell.hidden) {
     return e;
   };
 
-  // Same face as the header's avatar: the Telegram photo, else the first letter.
-  const face = (a: Alert) => a.photo_url?.startsWith('https://')
-    ? Object.assign(el('img', 'w-8 h-8 rounded-full object-cover shrink-0'), { src: a.photo_url, alt: '', width: 32, height: 32, referrerPolicy: 'no-referrer' })
-    : el('span', 'w-8 h-8 rounded-full bg-(--on-bg) text-(--on-text) text-xs grid place-items-center shrink-0', a.name.charAt(0));
+  // Same face as everywhere: their photo, else the ARVA leaf (lib avatarSrc).
+  const face = (a: Alert) => Object.assign(el('img', 'w-8 h-8 rounded-full object-cover shrink-0'), { src: avatarSrc(a.photo_url, a.author_id), alt: '', width: 32, height: 32, referrerPolicy: 'no-referrer' });
 
   function row(a: Alert) {
     const link = el('a', 'relative flex gap-3 px-3 py-2.5 rounded-xl hover:bg-(--well) focus-visible:outline-2 focus-visible:outline-kikyo-500 transition-colors');

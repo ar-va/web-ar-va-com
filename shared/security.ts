@@ -11,6 +11,10 @@ export const SECURITY_HEADERS: Record<string, string> = {
 
 export function withSecurityHeaders(response: Response) {
   const out = new Response(response.body, response); // a copy: responses from fetch() or the assets have fixed headers
-  for (const [name, value] of Object.entries(SECURITY_HEADERS)) out.headers.set(name, value);
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+    // A response with its own policy (uploaded photos: default-src 'none') keeps it, with frame-ancestors added.
+    const own = name === 'Content-Security-Policy' && out.headers.get(name);
+    out.headers.set(name, own ? `${own}; ${value}` : value);
+  }
   return out;
 }

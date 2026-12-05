@@ -32,7 +32,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
           return (
             <li class="group/card relative rounded-3xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-night-surface p-5 sm:p-7 hover:border-kikyo-300 dark:hover:border-kikyo-500/40 transition-colors">
               <div class="flex items-start gap-4">
-                <Avatar photo={s.photo_url} name={s.name} px={48} class="w-12 h-12" />
+                <Avatar photo={s.photo_url} id={s.id} px={48} class="w-12 h-12" />
                 <div class="min-w-0 flex-1">
                   <h2 class="text-xl font-bold text-zinc-900 dark:text-white">
                     <!-- The heading's link covers the whole card (after:inset-0), so the card is one link. -->

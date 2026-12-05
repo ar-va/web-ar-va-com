@@ -56,7 +56,7 @@ const ring = (width: string) => `rounded-full ${width} ring-white dark:ring-nigh
         <!-- The invite card -->
         <section class="rounded-3xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-night-surface px-6 pt-8 pb-7 sm:px-9 text-center shadow-sm dark:shadow-none" aria-labelledby="invite-title">
           <div class="flex justify-center">
-            <Avatar photo={invite.photo_url} name={invite.name} px={72} class={`w-18 h-18 ${ring('ring-4')}`} />
+            <Avatar photo={invite.photo_url} id={invite.id} px={72} class={`w-18 h-18 ${ring('ring-4')}`} />
           </div>
           <p class="mt-4 text-sm text-zinc-500"><span class="font-medium text-zinc-800 dark:text-zinc-200">{invite.name}</span> invited you</p>
           <h1 id="invite-title" class="mt-1 text-2xl sm:text-3xl font-bold leading-tight text-zinc-900 dark:text-white">Your records are missing from the shelf</h1>
@@ -76,7 +76,7 @@ const ring = (width: string) => `rounded-full ${width} ring-white dark:ring-nigh
           <!-- Everyone already here: a row of faces and the totals. -->
           <div class="mt-6 flex items-center justify-center gap-3">
             <span class="flex -space-x-2.5" aria-hidden="true">
-              {shelves.slice(0, 5).map((s) => <Avatar photo={s.photo_url} name={s.name} px={32} class={`w-8 h-8 ${ring('ring-2')}`} />)}
+              {shelves.slice(0, 5).map((s) => <Avatar photo={s.photo_url} id={s.id} px={32} class={`w-8 h-8 ${ring('ring-2')}`} />)}
             </span>
             <span class="text-sm text-zinc-500">{plural(shelves.length, 'collector')} sharing {plural(records, 'record')}</span>
           </div>

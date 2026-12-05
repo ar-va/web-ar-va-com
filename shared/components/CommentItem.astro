@@ -23,7 +23,7 @@ const act = 'text-zinc-500 hover:text-zinc-900 dark:hover:text-white transition-
 const hint = 'ml-auto hidden sm:inline text-xs text-zinc-400 dark:text-zinc-500';
 ---
 <div id={`comment-${c.id}`} class="flex gap-3" data-comment>
-  <Avatar photo={c.photo_url} name={c.name} px={small ? 28 : 36} lazy class={small ? 'w-7 h-7' : 'w-9 h-9'} />
+  <Avatar photo={c.photo_url} id={c.author_id} px={small ? 28 : 36} lazy class={small ? 'w-7 h-7' : 'w-9 h-9'} />
   <div class="min-w-0 flex-grow">
     <div class="text-sm flex flex-wrap items-baseline gap-x-2">
       {c.username

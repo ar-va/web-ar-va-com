@@ -1,6 +1,7 @@
 ---
 import ThemePicker from './ThemePicker.astro';
 import { HOME_PUBLIC, MAIN_SITE_PUBLIC } from '../site';
+import { avatarSrc } from '../lib/lib';
 
 // `label` names the site next to the logo ("anon"), `home` is where the logo leads; `minimal` drops the menu and the
 // account link (anon.ar-va.com: nobody logs in there, and a visitor's own name on an anonymous site would feel like
@@ -8,6 +9,9 @@ import { HOME_PUBLIC, MAIN_SITE_PUBLIC } from '../site';
 // in the account menu and the footer (user 2026-12-04: out of the header bar).
 export interface Props { label?: string; home?: string; minimal?: boolean }
 const { label, home: homeHref, minimal = false } = Astro.props;
+// The four leaf avatars, for the script below (it runs before paint, so it can't import lib's avatarSrc): the same one
+// as on every other page, picked by the account id in the `who` cookie.
+const leaves = [0, 1, 2, 3].map((i) => avatarSrc(null, i));
 
 // On music.ar-va.com the main site's links must leave the subdomain.
 const onMusic = Astro.url.hostname.startsWith('music.');
@@ -119,7 +123,7 @@ const menu = MAIN_SITE_PUBLIC && !minimal;
 </nav>
 </div>
 
-<script is:inline>
+<script is:inline define:vars={{ leaves }}>
   // Runs before paint, so there's no flash of "Log in" for someone already logged in.
   // The `who` cookie (first name + photo, set at login on ar-va.com) is display-only; the session cookie stays HttpOnly.
   (() => {
@@ -147,8 +151,9 @@ const menu = MAIN_SITE_PUBLIC && !minimal;
       a.title = 'Your account';
       a.setAttribute('aria-label', `Your account (${who.n})`);
       a.className = 'min-w-0 flex items-center gap-2 h-8 text-zinc-600 dark:text-zinc-300 hover:text-kikyo-500 dark:hover:text-kikyo-400 transition-colors';
-      const pic = typeof who.p === 'string' && who.p.startsWith('https://') ? Object.assign(document.createElement('img'), { src: who.p, alt: '', width: 24, height: 24, referrerPolicy: 'no-referrer', className: 'w-6 h-6 rounded-full object-cover' })
-        : Object.assign(document.createElement('span'), { textContent: who.n.charAt(0), className: 'w-6 h-6 rounded-full bg-(--on-bg) text-(--on-text) text-xs grid place-items-center' });
+      // Their photo, else the ARVA leaf (lib avatarSrc: https only, http on localhost).
+      const photo = typeof who.p === 'string' && /^(https:\/\/|http:\/\/localhost[:/])/.test(who.p) ? who.p : leaves[Math.abs(Number(who.i) || 0) % 4];
+      const pic = Object.assign(document.createElement('img'), { src: photo, alt: '', width: 24, height: 24, referrerPolicy: 'no-referrer', className: 'w-6 h-6 rounded-full object-cover' });
       const name = Object.assign(document.createElement('span'), { textContent: who.n, className: 'compact' in a.dataset ? 'sr-only sm:not-sr-only' : 'truncate' });
       // A dot on the avatar while Discogs still needs connecting: the menu says what to do.
       const face = Object.assign(document.createElement('span'), { className: 'relative shrink-0' });
@@ -162,7 +167,7 @@ const menu = MAIN_SITE_PUBLIC && !minimal;
       // that step, in the accent; someone without a shelf: their name and their account.
       const shelf = typeof who.s === 'string' ? `${music}/${encodeURIComponent(who.s)}` : null;
       const big = pic.cloneNode(true);
-      big.className = big.className.replace('w-6 h-6', 'w-8 h-8').replace('text-xs', 'text-sm');
+      big.className = big.className.replace('w-6 h-6', 'w-8 h-8');
       menu.querySelector('[data-who-face]').append(big);
       const where = menu.querySelector('[data-who-where]');
       menu.querySelector('[data-who-name]').textContent = shelf || who.d ? 'My shelf' : who.n;

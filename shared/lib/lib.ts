@@ -731,7 +731,7 @@ export const NOTICE_VERBS: Record<NoticeKind, string> = { reply: 'replied to you
  * One person's newest saved alerts (bound: their user id), read through to the comment itself: its current text and
  * author, and a deleted comment (or a reply deleted with it) drops out.
  */
-export const NOTIFICATIONS_SQL = `SELECT n.id, n.kind, n.title, n.url, n.created_at, COALESCE(c.body, p.body) AS body, u.name, u.photo_url
+export const NOTIFICATIONS_SQL = `SELECT n.id, n.kind, n.title, n.url, n.created_at, COALESCE(c.body, p.body) AS body, u.id AS author_id, u.name, u.photo_url
   FROM notifications n
   LEFT JOIN comments c ON n.source = 'comments' AND c.id = n.comment_id
   LEFT JOIN post_comments p ON n.source = 'post_comments' AND p.id = n.comment_id
@@ -745,22 +745,22 @@ export const SHELF_THREAD = 0;
  * The admin's "All comments" (settings): the newest 50 of each table, read newest id first so the database stops at 50
  * (ids only grow, like the time they were posted). `shelf` is the shelf's address as shelfSlug gives it ('' = none).
  */
-export const SITE_COMMENTS_SQL = `SELECT c.id, c.body, c.created_at, c.parent_id, c.instance_id, a.name, a.photo_url, o.name AS owner,
+export const SITE_COMMENTS_SQL = `SELECT c.id, c.body, c.created_at, c.parent_id, c.instance_id, c.author_id, a.name, a.photo_url, o.name AS owner,
     COALESCE(NULLIF(o.shelf_name, ''), NULLIF(o.discogs_username, ''), '') AS shelf,
     COALESCE(json_extract(ov.data, '$.title'), json_extract(r.data, '$.title')) AS record
   FROM comments c JOIN users a ON a.id = c.author_id LEFT JOIN users o ON o.id = c.shelf_id
   LEFT JOIN records r ON r.user_id = c.shelf_id AND r.instance_id = c.instance_id
   LEFT JOIN overrides ov ON ov.user_id = c.shelf_id AND ov.instance_id = c.instance_id
   ORDER BY c.id DESC LIMIT 50`;
-export const POST_COMMENTS_SQL = `SELECT c.id, c.body, c.created_at, c.parent_id, c.slug AS post, a.name, a.photo_url
+export const POST_COMMENTS_SQL = `SELECT c.id, c.body, c.created_at, c.parent_id, c.slug AS post, c.author_id, a.name, a.photo_url
   FROM post_comments c JOIN users a ON a.id = c.author_id ORDER BY c.id DESC LIMIT 50`;
 
 /** A comment anywhere on the site, for the admin. `href` is null when its shelf has no address any more. */
-export interface SiteComment { id: number; body: string; created_at: number; reply: boolean; name: string; photo_url: string | null; place: string; href: string | null }
+export interface SiteComment { id: number; body: string; created_at: number; reply: boolean; author_id: number; name: string; photo_url: string | null; place: string; href: string | null }
 
-export function toSiteComment(c: { id: number; body: string; created_at: number; parent_id: number | null; name: string; photo_url: string | null;
+export function toSiteComment(c: { id: number; body: string; created_at: number; parent_id: number | null; author_id: number; name: string; photo_url: string | null;
   instance_id?: number; owner?: string | null; shelf?: string; record?: string | null; post?: string }): SiteComment {
-  const base = { id: c.id, body: c.body, created_at: c.created_at, reply: !!c.parent_id, name: c.name, photo_url: c.photo_url };
+  const base = { id: c.id, body: c.body, created_at: c.created_at, reply: !!c.parent_id, author_id: c.author_id, name: c.name, photo_url: c.photo_url };
   if (c.post !== undefined) return { ...base, place: `the blog post ${c.post}`, href: `https://ar-va.com/blog/${encodeURIComponent(c.post)}#comment-${c.id}` };
   const whose = (what: string) => (c.owner ? `${c.owner}’s ${what}` : 'a removed shelf');
   const onShelf = c.instance_id === SHELF_THREAD;
@@ -898,6 +898,15 @@ export const youtubeId = (url: string | undefined) =>
 
 /** "4.5M", "820K", "950": plays, short. */
 export const shortCount = (n: number) => (n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}K` : String(n));
+
+/**
+ * A person's picture (accounts step 5, 2026-12-05): their photo (uploaded here or from Telegram; https only, and
+ * http://localhost for local runs), else the ARVA leaf on one of four brand colours, picked by account so people in a
+ * list stay apart. Avatar.astro, the header's script and the bell use it.
+ */
+const LEAVES = ['kashiwa', 'kikyo', 'bengara', 'black'];
+export const avatarSrc = (photo: string | null | undefined, id: number) =>
+  photo && /^(https:\/\/|http:\/\/localhost[:/])/.test(photo) ? photo : `/brand/avatars/arva-avatar-leaf-${LEAVES[Math.abs(id) % 4]}-white.svg`;
 
 /** Cover images come only from Discogs or Apple's artwork servers. */
 export function safeCoverUrl(value: string | null | undefined) {

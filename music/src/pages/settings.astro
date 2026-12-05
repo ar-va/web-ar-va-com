@@ -14,7 +14,9 @@ import { channelsFor, checkShelfName, displayDate, escapeHtml, loginHref, NOTICE
 import { myReservations } from '../lib/wishes';
 import { reservationEnds } from '@shared/lib/wishlist';
 import { connectWebhook, notify } from '@shared/lib/notify';
-import { OPEN_INVITES_MAX, adminTelegramId, allComments, connectEmail, emailOf, removeEmail, removeTelegram, requestConnectCode, startTelegramConnect, telegramOf, setNotify, setName, inviteOptions, requestShelf, canCollect, createInvite, currentUser, endSession, isAdmin, listCollectors, listInvites, removeShelf, revokeInvite, setShelfName, setWho, shelfSlug } from '@shared/lib/store';
+import { OPEN_INVITES_MAX, adminTelegramId, allComments, connectEmail, emailOf, removeEmail, removeTelegram, requestConnectCode, startTelegramConnect, telegramOf, setNotify, setName, inviteOptions, requestShelf, canCollect, createInvite, currentUser, endSession, isAdmin, listCollectors, listInvites, removeShelf, revokeInvite, setShelfName, setWho, shelfSlug, setPhoto, userById } from '@shared/lib/store';
+import { deleteAvatar } from '../lib/avatars';
+import { MAX_ZOOM } from '../lib/crop';
 
 const user = await currentUser(Astro.cookies);
 if (!user) return Astro.redirect(loginHref(Astro.url));
@@ -63,7 +65,7 @@ if (Astro.url.searchParams.has('request') && Astro.request.method === 'GET') {
 }
 if (Astro.url.searchParams.has('requested')) notice = `Request sent! You’ll get an invite link ${by}.`;
 if (Astro.url.searchParams.has('asked')) notice = `You’ve already asked this week: your invite link will come ${by}.`;
-if (Astro.url.searchParams.has('renamed')) notice = 'Your name is saved.';
+if (Astro.url.searchParams.has('renamed')) notice = 'Your display name is saved.';
 // Adding and removing ways to log in.
 const ways: Record<string, [string, boolean?]> = {
   'email=added': ['Your email is added: you can log in with it too.'],
@@ -82,6 +84,10 @@ const ways: Record<string, [string, boolean?]> = {
   'telegram=has': ['This account already has a Telegram.'],
   'last=1': ['One way to log in always stays: add the other one first.', true],
   'notify=saved': ['Your notification choices are saved.'],
+  'photo=saved': ['Your photo is saved.'],
+  'photo=removed': ['Your photo is removed: the ARVA leaf shows instead.'],
+  'photo=telegram': ['Your Telegram photo is back.'],
+  'photo=theirs': ['Their photo is removed.'],
 };
 for (const [key, [text, stays]] of Object.entries(ways)) {
   const [k, v] = key.split('=');
@@ -97,12 +103,23 @@ if (Astro.request.method === 'POST') {
   }
   if (action === 'name') {
     const problem = await setName(user, form.get('name'));
-    if (!problem) return Astro.redirect('/settings?renamed#your-account', 303);
+    if (!problem) return Astro.redirect('/settings?renamed#profile', 303);
     notice = problem;
     persist = true;
     Astro.response.status = 400;
   }
   const back = (query: string) => Astro.redirect(`/settings?${query}#your-account`, 303);
+  // Photo (accounts step 5): none (the leaf), or Telegram's again; an upload it replaces is deleted from R2. Uploads
+  // themselves go to /api/avatar.
+  if (action === 'photo-none' || (action === 'photo-telegram' && telegram && user.telegram_photo)) {
+    Astro.locals.cfContext.waitUntil(deleteAvatar(env.AVATARS, await setPhoto(user, action === 'photo-none' ? 'none' : 'telegram')));
+    return Astro.redirect(`/settings?photo=${action === 'photo-none' ? 'removed' : 'telegram'}#profile`, 303);
+  }
+  if (isAdmin(user) && action === 'photo-remove-user') {
+    const them = await userById(Number(form.get('id')));
+    if (them) Astro.locals.cfContext.waitUntil(deleteAvatar(env.AVATARS, await setPhoto(them, 'none')));
+    return Astro.redirect('/settings?photo=theirs#collectors', 303);
+  }
   if (action === 'add-email' && !inbox) {
     const email = normalizeEmail(form.get('email'));
     if (!email) return back('email=bad');
@@ -194,13 +211,13 @@ const lastDay = new Date(Date.now() + 365 * 86400_000).toISOString().slice(0, 10
 const since = new Date(user.created_at * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 const shelfUrl = `/${encodeURIComponent(shelfSlug(user))}`;
 const shared: [string, string][] = [
-  ['Name', user.name],
+  ['Display name', user.name],
   ...(inbox ? [['Email', inbox.email]] as [string, string][] : []),
   ...(telegram ? [
     ['Telegram username', user.username ? `@${user.username}` : 'none set in Telegram'],
     ['Telegram ID', String(telegram.telegram_id)],
   ] as [string, string][] : []),
-  ['Profile photo', user.photo_url ? 'yes, shown next to your comments' : 'none'],
+  ['Photo', user.photo_source === 'upload' ? 'one you uploaded' : user.photo_url ? 'from Telegram' : 'none (the ARVA leaf shows)'],
   ['Messages', topics.map((t) => `${t.label}: ${channels(t.key).map((c) => (c === 'email' ? 'email' : 'Telegram')).join(' and ') || 'off'}`).join('; ')],
 ];
 const primary = 'btn-primary';
@@ -220,7 +237,7 @@ const steps = [
     <Breadcrumbs items={[{ label: 'Shelves', href: '/' }, { label: 'Settings' }]} />
 
     <header class="flex items-center gap-4 mt-2">
-      <Avatar photo={user.photo_url} name={first} px={56} class="w-14 h-14" />
+      <Avatar photo={user.photo_url} id={user.id} px={56} class="w-14 h-14" />
       <div class="min-w-0">
         <h1 class="text-3xl font-bold text-zinc-900 dark:text-white">Hi, {first}</h1>
         <p class="mt-0.5 text-zinc-500">{canCollect(user) ? (connected ? 'Your shelf, your invites and your account, all in one place.' : 'Let’s get your records on the shelf.') : 'Your account on music.ar-va.com.'}</p>
@@ -550,23 +567,65 @@ const steps = [
         </li>
       </ul>
       <p class="mt-1 text-sm text-zinc-500 leading-relaxed">{inbox && telegram ? 'Log in with either: it’s the same account. No password lives here.' : 'No password lives here. Add the other way to log in with either; one always stays.'}</p>
-      <!-- Everyone names themselves (accounts step 4, 2026-12-05); a Telegram account's name came from Telegram, and once
-           changed here its logins keep it (store's saveTelegramUser). -->
+      <!-- Profile (accounts steps 4 and 5, 2026-12-05): the photo and the display name, which people see next to comments
+           and on the shelf. A Telegram account's name and photo come from Telegram until changed here; its logins then
+           leave them (store's saveTelegramUser). A new photo is cropped in the browser (the script below, lib/crop.ts)
+           and sent to /api/avatar; none shows the ARVA leaf. -->
+      <!-- #profile: where a saved photo or name lands, so they're near the top and the toast (at the bottom) is clear of
+           them. The buttons go in a row under the picture: beside it, a phone stacked them in a narrow column. -->
+      <h3 id="profile" class="mt-6 scroll-mt-6 text-sm font-semibold text-zinc-900 dark:text-white">Profile</h3>
+      <div class="mt-3 flex items-center gap-4">
+        <Avatar photo={user.photo_url} id={user.id} px={64} class="w-16 h-16" />
+        <p class="min-w-0 text-sm text-zinc-500">{user.photo_source === 'upload' ? 'Your own photo.' : user.photo_url ? 'Your photo from Telegram.' : 'No photo: the ARVA leaf shows instead.'}</p>
+      </div>
+      <div class="mt-3 flex flex-wrap gap-2">
+        <button type="button" class="ctl" data-photo-pick>{user.photo_url ? 'Change photo' : 'Add a photo'}</button>
+        {telegram && user.telegram_photo && user.photo_source && (
+          <form method="post"><input type="hidden" name="action" value="photo-telegram" /><button class="ctl">Use Telegram photo</button></form>
+        )}
+        {user.photo_url && (
+          <form method="post"><input type="hidden" name="action" value="photo-none" /><button class="ctl">Remove</button></form>
+        )}
+        <input type="file" accept="image/*" data-photo-file hidden />
+      </div>
+      <p data-photo-problem role="alert" hidden class="mt-2 text-sm text-red-600 dark:text-red-400"></p>
       <!-- Field and button on one row at every width, so the hint is always right under the field. -->
       <form method="post" class="mt-5">
         <input type="hidden" name="action" value="name" />
         <div class="flex items-end gap-3">
-          <label class="flex flex-col gap-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-300 grow min-w-0">Your name
+          <label class="flex flex-col gap-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-300 grow min-w-0">Display name
             <input name="name" required maxlength="64" autocomplete="name" value={user.name} aria-describedby="name-hint"
               class="h-10 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-night-surface px-3 font-normal text-zinc-900 dark:text-white focus:outline-none focus:border-kikyo-500" />
           </label>
           <button class="ctl shrink-0">Save name</button>
         </div>
         <p id="name-hint" class="mt-2 text-sm text-zinc-500 leading-relaxed">
-          People see it next to your comments{canCollect(user) ? ' and on your shelf' : ''}.
+          People see your display name and photo next to your comments{canCollect(user) ? ' and on your shelf' : ''}.
           {user.id > 0 && !user.name_set && ' It’s your name from Telegram until you change it here; then logging in with Telegram leaves it as it is.'}
         </p>
       </form>
+      <!-- Moving and zooming a new photo in the round frame (the script below). The stage's square is what's saved; the
+           circle shows what an avatar keeps of it. -->
+      <dialog data-photo-dialog aria-labelledby="photo-heading" class="m-auto w-[min(24rem,calc(100vw-2rem))] rounded-3xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-night-surface p-6 text-zinc-700 dark:text-zinc-300 shadow-2xl backdrop:bg-black/40">
+        <h2 id="photo-heading" class="text-lg font-bold text-zinc-900 dark:text-white">Your photo</h2>
+        <p class="mt-1 text-sm text-zinc-500">Drag to move it and zoom to fit. The circle is what people see.</p>
+        <div data-photo-stage tabindex="0" aria-label="The photo. Drag it, or move it with the arrow keys; + and − zoom."
+          class="relative mt-4 aspect-square w-full overflow-hidden rounded-2xl bg-zinc-900 touch-none cursor-grab active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kikyo-500">
+          <img data-photo-img alt="" draggable="false" class="absolute left-0 top-0 max-w-none origin-top-left select-none pointer-events-none" />
+          <span aria-hidden="true" class="photo-ring pointer-events-none absolute inset-0 rounded-full"></span>
+        </div>
+        <label class="mt-4 flex items-center gap-3 text-zinc-500">
+          <span class="sr-only">Zoom</span>
+          <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12" /></svg>
+          <input data-photo-zoom type="range" min="1" max={MAX_ZOOM} step="0.01" value="1" class="grow accent-kikyo-600 dark:accent-kikyo-400" />
+          <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12M12 6v12" /></svg>
+        </label>
+        <p data-photo-error role="alert" hidden class="mt-3 text-sm text-red-600 dark:text-red-400"></p>
+        <div class="mt-5 flex justify-end gap-2">
+          <button type="button" class="ctl" data-photo-cancel>Cancel</button>
+          <button type="button" class="btn-primary btn-sm" data-photo-save>Save photo</button>
+        </div>
+      </dialog>
       <Disclosure title="What this site knows about you" class="text-sm mt-4">
         <dl class="mt-3 grid grid-cols-1 sm:grid-cols-[9rem_1fr] gap-x-6 gap-y-1 sm:gap-y-2">
           {shared.map(([k, v]) => (
@@ -578,7 +637,7 @@ const steps = [
           <dt class="text-zinc-500 mt-2 sm:mt-0">Never shared</dt>
           <dd class="text-zinc-800 dark:text-zinc-200">{[inbox && 'Your email address isn’t shown on the site (the admin sees it only if you ask for a shelf).', telegram && 'Your phone number, contacts and chats: Telegram doesn’t give those to sites.'].filter(Boolean).join(' ')}</dd>
         </dl>
-        {user.id > 0 && telegram && <p class="mt-3 text-xs text-zinc-500">{user.name_set ? 'Your photo updates each time you log in with Telegram; your name stays as you set it.' : 'Your name and photo update each time you log in with Telegram, until you change your name above.'}</p>}
+        {user.id > 0 && telegram && <p class="mt-3 text-xs text-zinc-500">{user.name_set && user.photo_source ? 'Your name and photo stay as you set them; Telegram doesn’t change them.' : user.name_set ? 'Your photo updates each time you log in with Telegram; your name stays as you set it.' : 'Your name and photo update each time you log in with Telegram, until you change them above.'}</p>}
       </Disclosure>
     </section>
 
@@ -618,15 +677,22 @@ const steps = [
     </section>
 
     {isAdmin(user) && (
-      <section class={card} aria-labelledby="collectors-heading">
+      <section id="collectors" class={`${card} scroll-mt-6`} aria-labelledby="collectors-heading">
         <h2 id="collectors-heading" class={cardTitle}>Collectors</h2>
         <ul class="mt-4 flex flex-col">
           {collectors.map((c) => (
             <li class="flex items-center justify-between gap-4 py-2.5 border-b border-zinc-100 dark:border-zinc-800/40 last:border-none">
-              <span class="min-w-0 truncate text-zinc-800 dark:text-zinc-200">
+              <Avatar photo={c.photo_url} id={c.id} px={32} class="w-8 h-8" lazy />
+              <span class="min-w-0 grow truncate text-zinc-800 dark:text-zinc-200">
                 {c.name}{c.username && <span class="text-zinc-500"> @{c.username}</span>}
                 <span class="text-sm text-zinc-500">, {c.discogs_username ? `Discogs: ${c.discogs_username}, synced ${ago(c.synced_at)}` : 'Discogs not connected'}{c.invited_by_name && `, invited by ${c.invited_by_name}`}</span>
               </span>
+              {c.photo_source === 'upload' && (
+                <form method="post" class="shrink-0">
+                  <input type="hidden" name="action" value="photo-remove-user" /><input type="hidden" name="id" value={c.id} />
+                  <button class="text-sm text-zinc-400 hover:text-red-600 dark:hover:text-red-400 transition-colors" onclick="return confirm('Remove the photo they uploaded?')">Remove photo</button>
+                </form>
+              )}
               {c.id !== user.id && (
                 <form method="post">
                   <input type="hidden" name="action" value="revoke" /><input type="hidden" name="id" value={c.id} />
@@ -647,7 +713,7 @@ const steps = [
           <ul class="mt-4 flex flex-col">
             {comments.map((c) => (
               <li class="flex gap-3 py-3 border-b border-zinc-100 dark:border-zinc-800/40 last:border-none">
-                <Avatar photo={c.photo_url} name={c.name} px={32} class="w-8 h-8" lazy />
+                <Avatar photo={c.photo_url} id={c.author_id} px={32} class="w-8 h-8" lazy />
                 <div class="min-w-0 flex flex-col gap-0.5">
                   <p class="text-zinc-600 dark:text-zinc-400">
                     <span class="font-medium text-zinc-900 dark:text-white">{c.name}</span> {c.reply ? 'replied on' : 'on'} {c.href ? <a href={c.href} class="font-medium text-kikyo-600 dark:text-kikyo-400 hover:underline underline-offset-4">{c.place}</a> : <span class="font-medium text-zinc-800 dark:text-zinc-200">{c.place}</span>}
@@ -664,9 +730,126 @@ const steps = [
   </div>
 </Layout>
 
+<style>
+  /* The photo dialog's frame: the stage darkened outside a circle, which has a thin light edge. */
+  .photo-ring { box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.5), inset 0 0 0 2px rgb(255 255 255 / 0.85); }
+</style>
+
 <script>
   import { startConnect, syncShelf } from '../lib/sync';
   import { setThemeChoice, themeChoice, type ThemeChoice } from '@shared/scripts/theme';
+  import { clampView, cropRect, scaleOf, startView, zoomTo, type View } from '../lib/crop';
+
+  // Photo (accounts step 5): pick a picture, move and zoom it in the round frame (drag, pinch, the wheel, the slider or
+  // the keys), and it's drawn at 256 × 256 and sent to /api/avatar as WebP (JPEG where the browser can't make WebP), so
+  // the server never processes images.
+  const pick = document.querySelector<HTMLButtonElement>('[data-photo-pick]');
+  const file = document.querySelector<HTMLInputElement>('[data-photo-file]');
+  const dialog = document.querySelector<HTMLDialogElement>('[data-photo-dialog]');
+  if (pick && file && dialog) {
+    const stage = dialog.querySelector<HTMLElement>('[data-photo-stage]')!;
+    const img = dialog.querySelector<HTMLImageElement>('[data-photo-img]')!;
+    const zoom = dialog.querySelector<HTMLInputElement>('[data-photo-zoom]')!;
+    const save = dialog.querySelector<HTMLButtonElement>('[data-photo-save]')!;
+    const error = dialog.querySelector<HTMLElement>('[data-photo-error]')!;
+    const problem = document.querySelector<HTMLElement>('[data-photo-problem]')!;
+    let view: View | null = null;
+    const show = (v: View) => {
+      view = v;
+      img.style.transform = `translate(${v.x}px, ${v.y}px) scale(${scaleOf(v)})`;
+      zoom.value = String(v.zoom);
+    };
+    pick.addEventListener('click', () => file.click());
+    file.addEventListener('change', () => {
+      const chosen = file.files?.[0];
+      file.value = ''; // the same file again still counts as a change
+      if (!chosen) return;
+      problem.hidden = true;
+      img.onload = () => {
+        error.hidden = true;
+        img.style.width = `${img.naturalWidth}px`;
+        dialog.showModal();
+        show(startView(img.naturalWidth, img.naturalHeight, stage.clientWidth));
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(img.src);
+        problem.textContent = 'That picture can’t be opened here. Try a JPEG or PNG.';
+        problem.hidden = false;
+      };
+      img.src = URL.createObjectURL(chosen);
+    });
+
+    // One finger or the mouse moves it; two fingers zoom around the point between them.
+    const pointers = new Map<number, { x: number; y: number }>();
+    const local = (e: MouseEvent) => { const r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    stage.addEventListener('pointerdown', (e) => { stage.setPointerCapture(e.pointerId); pointers.set(e.pointerId, local(e)); });
+    stage.addEventListener('pointermove', (e) => {
+      const was = pointers.get(e.pointerId);
+      if (!was || !view) return;
+      const now = local(e);
+      const other = [...pointers].find(([id]) => id !== e.pointerId)?.[1];
+      if (other) {
+        const k = Math.hypot(now.x - other.x, now.y - other.y) / (Math.hypot(was.x - other.x, was.y - other.y) || 1);
+        show(zoomTo(view, view.zoom * k, (now.x + other.x) / 2, (now.y + other.y) / 2));
+      } else show(clampView({ ...view, x: view.x + now.x - was.x, y: view.y + now.y - was.y }));
+      pointers.set(e.pointerId, now);
+    });
+    const lift = (e: PointerEvent) => pointers.delete(e.pointerId);
+    stage.addEventListener('pointerup', lift);
+    stage.addEventListener('pointercancel', lift);
+    stage.addEventListener('wheel', (e) => {
+      if (!view) return;
+      e.preventDefault();
+      const at = local(e);
+      show(zoomTo(view, view.zoom * Math.exp(-e.deltaY * 0.002), at.x, at.y));
+    }, { passive: false });
+    zoom.addEventListener('input', () => { if (view) show(zoomTo(view, Number(zoom.value))); });
+    stage.addEventListener('keydown', (e) => {
+      if (!view) return;
+      const step = 12;
+      const move = ({ ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] } as Record<string, number[]>)[e.key];
+      if (move) show(clampView({ ...view, x: view.x + move[0], y: view.y + move[1] }));
+      else if (e.key === '+' || e.key === '=') show(zoomTo(view, view.zoom * 1.15));
+      else if (e.key === '-' || e.key === '−') show(zoomTo(view, view.zoom / 1.15));
+      else return;
+      e.preventDefault();
+    });
+
+    save.addEventListener('click', async () => {
+      if (!view) return;
+      const label = save.textContent;
+      save.disabled = true;
+      save.textContent = 'Saving…';
+      error.hidden = true;
+      const size = 256;
+      const canvas = Object.assign(document.createElement('canvas'), { width: size, height: size });
+      const ctx = canvas.getContext('2d')!;
+      ctx.fillStyle = '#fff'; // a see-through picture gets a white ground, as JPEG would anyway
+      ctx.fillRect(0, 0, size, size);
+      ctx.imageSmoothingQuality = 'high';
+      const r = cropRect(view);
+      ctx.drawImage(img, r.sx, r.sy, r.size, r.size, 0, 0, size, size);
+      const encode = (type: string, quality: number) => new Promise<Blob | null>((done) => canvas.toBlob(done, type, quality));
+      let photo = await encode('image/webp', 0.85);
+      if (!photo || photo.type !== 'image/webp') photo = await encode('image/jpeg', 0.88);
+      const res = photo && await fetch('/api/avatar', { method: 'POST', body: photo, headers: { 'Content-Type': photo.type } }).catch(() => null);
+      if (res?.ok) {
+        location.href = '/settings?photo=saved#profile';
+        return;
+      }
+      const said = (await res?.json().catch(() => null)) as { error?: string } | null;
+      error.textContent = said?.error ?? 'The photo couldn’t be saved just now. Try again.';
+      error.hidden = false;
+      save.disabled = false;
+      save.textContent = label;
+    });
+    dialog.querySelector('[data-photo-cancel]')!.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => {
+      if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
+      view = null;
+      pointers.clear();
+    });
+  }
 
   // Theme: the saved choice is ticked, and stays so when a quick switch changes it; picking one spreads from its card.
   const themeInputs = [...document.querySelectorAll<HTMLInputElement>('[data-theme-card]')];
