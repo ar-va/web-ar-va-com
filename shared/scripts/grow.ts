@@ -6,8 +6,8 @@
 // window.growFrom), Sort, Filter, the listen menus and the edit page's track links.
 
 /** A spring like Sileo's, quicker (user, 2026-11-21: Sileo's 0.6 s felt slow): framer-motion's model with bounce 0.28
- *  over 0.38 s, a ~4 % overshoot, as a CSS linear() easing sampled once. */
-const BOUNCE = 0.28, SETTLE = 0.3; // seconds (0.38 until user 2026-11-21: a little quicker)
+ *  over 0.2 s, a ~4 % overshoot, as a CSS linear() easing sampled once. */
+const BOUNCE = 0.28, SETTLE = 0.2; // seconds (0.38, then 0.3 until user 2026-12-04: menus faster)
 export const spring = (() => {
   const bounce = BOUNCE, duration = SETTLE;
   const w0 = (2 * Math.PI) / duration, zeta = 1 - bounce, wd = w0 * Math.sqrt(1 - zeta * zeta);
@@ -17,8 +17,9 @@ export const spring = (() => {
   return `linear(${Array.from({ length: 41 }, (_, i) => x((i / 40) * SETTLE * 1.3).toFixed(4)).join(', ')})`;
 })();
 export const DURATION = SETTLE * 1.3 * 1000; // sampled a little past SETTLE, where it has come to rest
-/** Closing: quicker than opening and without the bounce, accelerating away (menus, folding parts). */
-export const CLOSE_MS = 160, CLOSE_EASE = 'cubic-bezier(0.5, 0, 0.75, 0)';
+/** Closing: quicker than opening and without the bounce (menus, folding parts). Ease-out, so it moves at once (it
+ *  accelerated away, 160 ms, until 2026-12-04, which read as slow). */
+export const CLOSE_MS = 120, CLOSE_EASE = 'cubic-bezier(0.23, 1, 0.32, 1)';
 // The same spring for CSS transitions elsewhere (the player's volume capsule): var(--spring) over var(--spring-time).
 document.documentElement.style.setProperty('--spring', spring);
 document.documentElement.style.setProperty('--spring-time', `${Math.round(DURATION)}ms`);
@@ -68,18 +69,18 @@ export function growFrom(el: HTMLElement, from?: Element | null) {
   // (data-grow-keep: a child that stays put, like the listen menu's twin of its button)
   [...el.children].filter((c) => !c.hasAttribute('data-grow-keep')).forEach((child, i) => child.animate(
     [{ opacity: 0, transform: `translateY(${p.below ? -4 : 4}px)` }, { opacity: 1, transform: 'none' }],
-    { duration: 180, delay: 20 + i * 12, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'backwards' },
+    { duration: 120, delay: 10 + i * 8, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'backwards' },
   ));
 }
 
 /** Closing (user, 2026-11-21: "extend and subtract"): the panel shrinks back into its button, quicker than it opened
- *  and without the bounce (CLOSE_MS, accelerating), its content fading first; then `hide()` really hides it. Opening it
+ *  and without the bounce (CLOSE_MS), its content fading first; then `hide()` really hides it. Opening it
  *  again meanwhile (growFrom) cancels this, and the hide with it. */
 export function shrinkTo(el: HTMLElement, from: Element | null | undefined, hide: () => void) {
   stopClosing(el);
   const p = !still() && pill(el, from);
   if (!p) return hide();
-  const content = [...el.children].filter((c) => !c.hasAttribute('data-grow-keep')).map((child) => child.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90, easing: 'ease-in', fill: 'forwards' }));
+  const content = [...el.children].filter((c) => !c.hasAttribute('data-grow-keep')).map((child) => child.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 60, easing: 'ease-out', fill: 'forwards' }));
   const shape = el.animate(
     [
       { clipPath: p.full, transform: 'none', transformOrigin: p.origin, opacity: 1 },

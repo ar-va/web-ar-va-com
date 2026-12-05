@@ -283,7 +283,7 @@ const side = `w-9 h-9 sm:w-10 sm:h-10 ${base} bg-[var(--well)] hover:bg-[var(--w
     content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 100%; border-radius: 9999px; pointer-events: none;
     background: linear-gradient(var(--well-hover), var(--well-hover)), rgb(253 253 251 / 0.9);
     /* closing (these apply when hover ends): like a menu shrinking back (grow.ts CLOSE_MS / CLOSE_EASE), no bounce */
-    opacity: 0; transition: height 0.16s cubic-bezier(0.5, 0, 0.75, 0), opacity 0.08s 0.08s, box-shadow 0.16s;
+    opacity: 0; transition: height 0.12s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.06s 0.06s, box-shadow 0.12s;
   }
   .dark .player-volume::before { background: linear-gradient(var(--well-hover), var(--well-hover)), rgb(30 32 41 / 0.9); }
   /* opening: the menus' spring (shared/scripts/grow.ts sets --spring; without it, a plain ease-out) */

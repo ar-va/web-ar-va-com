@@ -3,14 +3,15 @@
 // 2026-11-25: in-page notices pushed everything down). Announced to screen readers. It fades out after a few seconds,
 // except a refusal or one holding a link (`persist`, or any <a> inside), which stays until closed. The address loses its
 // ?query so a reload doesn't show it again.
-// It keeps clear of the next thing to click (user 2026-11-25): bottom of the screen unless that would cover the spot the
-// page jumped to (#…), the focused field, or anything marked `data-toast-avoid` (sticky save bars, the player,
-// toolbars); then the top. Re-placed while scrolling.
+// Like Sonner (user 2026-12-04: it used to jump to the top of the screen): always at the bottom centre, sliding up from
+// the edge, above any bar docked at the bottom (`data-toast-avoid`: the editor's Save bar, the player), so it doesn't
+// cover the next action and never moves. Swipe it down or sideways, or flick it, to dismiss it; its timer waits while
+// it's hovered, focused or the tab is hidden. Several on one page stack upwards.
 interface Props { persist?: boolean; class?: string }
 const { persist = false, class: className = '' } = Astro.props;
 ---
 <div data-toast data-persist={persist ? '' : undefined} role="status"
-  class={`glass glass-dark fixed left-1/2 bottom-6 z-50 -translate-x-1/2 w-max max-w-[calc(100vw-2rem)] flex items-center gap-3 rounded-3xl pl-5 pr-2 py-2 text-sm text-white shadow-lg motion-safe:animate-[arrive_0.3s_cubic-bezier(0.2,0.7,0.2,1)_both] ${className}`}>
+  class={`glass glass-dark fixed left-1/2 bottom-6 z-50 -translate-x-1/2 w-max max-w-[calc(100vw-2rem)]! flex items-center gap-3 rounded-3xl pl-5 pr-2 py-2 text-sm text-white shadow-lg touch-none select-none motion-safe:animate-[toast-in_0.4s_ease_both] ${className}`}>
   <span class="py-1 [&_a]:underline [&_a]:underline-offset-4"><slot /></span>
   <button type="button" data-toast-close aria-label="Close" class="grid w-7 h-7 shrink-0 place-items-center rounded-full hover:bg-white/10 cursor-pointer">
     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
@@ -18,41 +19,99 @@ const { persist = false, class: className = '' } = Astro.props;
 </div>
 
 <script>
-  const GAP = 24;
-  const overlaps = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-  // What the person will most likely use next: where the page jumped to, the focused field, marked sticky controls.
-  const keepClear = () => {
-    const hash = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
-    const focused = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
-    return [hash, focused, ...document.querySelectorAll('[data-toast-avoid]')]
-      .filter((el): el is Element => !!el && !el.closest('[data-toast]'))
-      .map((el) => el.getBoundingClientRect())
-      .filter((r) => r.width && r.height && r.bottom > 0 && r.top < innerHeight);
+  const EDGE = 24, ABOVE_BAR = 12, STACKED = 8, SWIPE = 45, FLICK = 0.11; // px; px per ms
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const moving = 'transform 0.4s ease';
+  // Each toast's offset: `lift` up the stack, `dx` / `dy` while it's being swiped.
+  const state = new Map<HTMLElement, { lift: number; dx: number; dy: number }>();
+  const paint = (t: HTMLElement) => { const s = state.get(t)!; t.style.transform = `translate(${s.dx}px, ${s.dy - s.lift}px)`; };
+
+  // Above every bar that docks at the bottom of the screen, docked right now or not, so the toast keeps one place.
+  const bottom = () => Math.max(EDGE, ...[...document.querySelectorAll<HTMLElement>('[data-toast-avoid]')].map((el) => {
+    const s = getComputedStyle(el);
+    return /sticky|fixed/.test(s.position) && s.bottom !== 'auto' && el.offsetHeight ? parseFloat(s.bottom) + el.offsetHeight + ABOVE_BAR : 0;
+  }));
+  // The first toast at the bottom, the others above it.
+  const layout = () => {
+    let lift = 0;
+    const b = `${bottom()}px`;
+    for (const [t, s] of state) { t.style.bottom = b; s.lift = lift; paint(t); lift += t.offsetHeight + STACKED; }
   };
-  const place = (toast: HTMLElement) => {
-    const h = toast.offsetHeight, w = toast.offsetWidth, left = (innerWidth - w) / 2;
-    const atBottom = new DOMRect(left, innerHeight - GAP - h, w, h), atTop = new DOMRect(left, GAP, w, h);
-    const clear = keepClear();
-    const top = clear.some((r) => overlaps(r, atBottom)) && !clear.some((r) => overlaps(r, atTop));
-    toast.style.top = top ? `${GAP}px` : '';
-    toast.style.bottom = top ? 'auto' : '';
+  // Away, the way it was going (down unless swiped sideways), quicker than it came; the rest of the stack closes up.
+  const leave = (t: HTMLElement, x = '0px', y = '100%') => {
+    const s = state.get(t);
+    if (!s) return;
+    state.delete(t);
+    const done = () => { t.remove(); layout(); };
+    if (still()) return done();
+    t.animate(
+      [{ transform: t.style.transform, opacity: 1 }, { transform: `translate(calc(${s.dx}px + ${x}), calc(${s.dy - s.lift}px + ${y}))`, opacity: 0 }],
+      { duration: 200, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'forwards' },
+    ).finished.then(done);
   };
 
-  for (const toast of document.querySelectorAll<HTMLElement>('[data-toast]')) {
-    let frame = 0;
-    const replace = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => place(toast)); };
-    const close = () => {
-      removeEventListener('scroll', replace); removeEventListener('resize', replace);
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { toast.remove(); return; }
-      toast.animate([{ opacity: 1 }, { opacity: 0, translate: '-50% 8px' }], { duration: 200, easing: 'ease-in', fill: 'forwards' }).finished.then(() => toast.remove());
+  for (const t of document.querySelectorAll<HTMLElement>('[data-toast]')) {
+    state.set(t, { lift: 0, dx: 0, dy: 0 });
+    if (!still()) t.style.transition = moving;
+    t.querySelector('[data-toast-close]')!.addEventListener('click', () => leave(t));
+
+    // The timer runs only while nobody is looking at or holding the toast.
+    const timed = !t.querySelector('a') && !t.hasAttribute('data-persist');
+    let left = 4500, since = 0, timer = 0, hovered = false, focused = false, dragging = false;
+    const tick = () => {
+      const hold = hovered || focused || dragging || document.hidden;
+      if (hold && timer) { clearTimeout(timer); timer = 0; left -= Date.now() - since; }
+      else if (!hold && !timer && timed && state.has(t)) { since = Date.now(); timer = setTimeout(() => leave(t), left); }
     };
-    // After the browser's own jump to #…, which happens once the page has laid out.
-    requestAnimationFrame(() => requestAnimationFrame(() => place(toast)));
-    addEventListener('scroll', replace, { passive: true });
-    addEventListener('resize', replace);
-    toast.querySelector('[data-toast-close]')?.addEventListener('click', close);
-    if (!toast.querySelector('a') && !toast.hasAttribute('data-persist')) setTimeout(close, 4500);
+    t.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { hovered = true; tick(); } });
+    t.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { hovered = false; tick(); } });
+    t.addEventListener('focusin', () => { focused = true; tick(); });
+    t.addEventListener('focusout', (e) => { focused = t.contains(e.relatedTarget as Node | null); tick(); });
+    document.addEventListener('visibilitychange', tick);
+
+    // Swipe: it follows the finger down or sideways and resists going up. Far enough, or a flick, dismisses it; otherwise
+    // it settles back. A tap isn't a swipe, so a link inside still opens; the close button never starts one.
+    let start: { x: number; y: number; at: number; id: number } | null = null, axis: 'x' | 'y' | null = null;
+    t.addEventListener('pointerdown', (e) => {
+      if (start || !e.isPrimary || e.button !== 0 || (e.target as Element).closest('button')) return;
+      start = { x: e.clientX, y: e.clientY, at: e.timeStamp, id: e.pointerId };
+    });
+    t.addEventListener('pointermove', (e) => {
+      const s = state.get(t);
+      if (!start || !s || e.pointerId !== start.id) return;
+      const x = e.clientX - start.x, y = e.clientY - start.y;
+      if (!axis) {
+        if (Math.hypot(x, y) < 4) return;
+        axis = Math.abs(x) > Math.abs(y) ? 'x' : 'y';
+        t.setPointerCapture(e.pointerId);
+        t.style.transition = 'none';
+        dragging = true; tick();
+      }
+      s.dx = axis === 'x' ? x : 0;
+      s.dy = axis === 'y' ? (y > 0 ? y : y / (1.5 + Math.abs(y) / 20)) : 0;
+      paint(t);
+    });
+    const release = (e: PointerEvent) => {
+      if (!start || e.pointerId !== start.id) return;
+      const s = state.get(t), swiped = axis, at = start.at;
+      start = null; axis = null;
+      if (!swiped || !s) return;
+      dragging = false;
+      const moved = swiped === 'x' ? s.dx : s.dy;
+      const away = swiped === 'x' || moved > 0;
+      if (e.type === 'pointerup' && away && (Math.abs(moved) >= SWIPE || Math.abs(moved) / Math.max(1, e.timeStamp - at) > FLICK)) {
+        leave(t, swiped === 'x' ? `${Math.sign(moved) * 100}%` : '0px', swiped === 'y' ? '100%' : '0px');
+        return;
+      }
+      if (!still()) t.style.transition = moving;
+      s.dx = s.dy = 0; paint(t); tick();
+    };
+    t.addEventListener('pointerup', release);
+    t.addEventListener('pointercancel', release);
+    tick();
   }
+  layout();
+  addEventListener('resize', layout);
   // The query only carried the message: drop it, keep the #anchor.
-  if (document.querySelector('[data-toast]') && location.search) history.replaceState(history.state, '', location.pathname + location.hash);
+  if (state.size && location.search) history.replaceState(history.state, '', location.pathname + location.hash);
 </script>

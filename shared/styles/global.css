@@ -490,11 +490,15 @@ html { scroll-padding-top: 1.5rem; }
 /* Shelf reveal (RecordBrowser.astro): below the fold a record waits as a faint blur, so there's visibly more to
    scroll to, then rises and sharpens the first time it scrolls into view. */
 .reveal-pending { opacity: 0.45; filter: blur(12px); transform: translateY(14px); }
-.reveal-in { animation: reveal-in 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.reveal-in { animation: reveal-in 0.35s cubic-bezier(0.23, 1, 0.32, 1) both; }
 @keyframes reveal-in {
   from { opacity: 0.45; filter: blur(12px); transform: translateY(14px); }
   to { opacity: 1; filter: blur(0); transform: none; }
 }
+
+/* Toast (shared/components/Toast.astro) slides up from just below its spot, like Sonner. It animates `translate`, so
+   a swipe (`transform`) takes over at once, even mid-way. */
+@keyframes toast-in { from { opacity: 0; translate: -50% 100%; } }
 
 /* The filters panel is mostly text: a denser glass, so covers behind it don't show through the words. */
 #filters-panel { background: rgb(253 253 251 / 0.92); }
