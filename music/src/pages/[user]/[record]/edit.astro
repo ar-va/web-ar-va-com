@@ -296,11 +296,12 @@ const dated = new Set(['released', 'vinylRelease', 'added']);
         </div>
       </template>
 
-      <!-- Save stays in reach at the bottom of the screen while editing. The glass is on a ::before layer (glass-under), as
-           on the header and the list toolbars: Safari's engine (every iPhone browser) lost a sticky element carrying its
-           own backdrop-filter while scrolling (user 2026-12-05: the bar disappeared on the phone). 44 px: the 32 px
-           buttons sit (44 − 32) / 2 = 6 px in, concentric with the round ends. -->
-      <div data-toast-avoid class="glass-under pill-text [--h:2.75rem] [--pad:1.25rem] sticky bottom-4 z-30 mt-3 rounded-full flex items-center gap-2 p-1.5 pl-(--text-edge)">
+      <!-- Save stays in reach at the bottom of the screen while editing. Phones: fixed to the screen, in line with the
+           form (24 px in), not sticky: on the user's iPhone (Brave, Safari's engine) the sticky bar flickered in and out
+           while scrolling (2026-12-05, screen recording); fixed bars like the toast don't. The page's 96 px bottom
+           padding keeps the last fields clear of it. Wider screens: sticky (it stays put there). The glass is on a
+           ::before layer (glass-under), like the header's. 44 px: the 32 px buttons sit (44 − 32) / 2 = 6 px in. -->
+      <div data-toast-avoid data-save-bar class="glass-under pill-text [--h:2.75rem] [--pad:1.25rem] sticky max-sm:fixed max-sm:inset-x-6 bottom-4 z-30 mt-3 rounded-full flex items-center gap-2 p-1.5 pl-(--text-edge)">
         <span class="text-sm text-zinc-500 truncate">
           <span class="sm:hidden">{edited > 0 ? `${edited} edited` : 'From Discogs'}</span>
           <span class="hidden sm:inline">{edited > 0 ? `${edited} field${edited === 1 ? '' : 's'} changed from Discogs` : 'All values from Discogs'}</span>
@@ -524,3 +525,10 @@ const dated = new Set(['released', 'vinylRelease', 'added']);
     editor.classList.replace('hidden', 'flex');
   }
 </script>
+
+<style is:global>
+  /* Phones: the Save bar is fixed to the screen (above), so the page ends with room for it: its 44 px, the 16 px below
+     it and 16 px of air, or it would sit over the footer at the very end. Only where the bar is (:has): Astro may put
+     this style in a stylesheet other pages share. */
+  @media (max-width: 639px) { body:has([data-save-bar]) { padding-bottom: 4.75rem; } }
+</style>
