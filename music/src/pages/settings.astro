@@ -95,7 +95,7 @@ if (Astro.request.method === 'POST') {
     await endSession(Astro.cookies, Astro.url.hostname);
     return Astro.redirect(`${Astro.url.protocol}//${Astro.url.host.replace(/^music\./, '')}/`, 303);
   }
-  if (action === 'name' && user.id < 0) {
+  if (action === 'name') {
     const problem = await setName(user, form.get('name'));
     if (!problem) return Astro.redirect('/settings?renamed#your-account', 303);
     notice = problem;
@@ -550,20 +550,23 @@ const steps = [
         </li>
       </ul>
       <p class="mt-1 text-sm text-zinc-500 leading-relaxed">{inbox && telegram ? 'Log in with either: it’s the same account. No password lives here.' : 'No password lives here. Add the other way to log in with either; one always stays.'}</p>
-      {user.id < 0 && (
-        <div class="mt-5 flex flex-col gap-4">
-          {user.id < 0 && (
-          <form method="post" class="flex flex-wrap items-end gap-3">
-            <input type="hidden" name="action" value="name" />
-            <label class="flex flex-col gap-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-300 grow min-w-48">Your name
-              <input name="name" required maxlength="64" autocomplete="name" value={user.name}
-                class="h-10 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-night-surface px-3 font-normal text-zinc-900 dark:text-white focus:outline-none focus:border-kikyo-500" />
-            </label>
-            <button class="ctl">Save name</button>
-          </form>
-          )}
+      <!-- Everyone names themselves (accounts step 4, 2026-12-05); a Telegram account's name came from Telegram, and once
+           changed here its logins keep it (store's saveTelegramUser). -->
+      <!-- Field and button on one row at every width, so the hint is always right under the field. -->
+      <form method="post" class="mt-5">
+        <input type="hidden" name="action" value="name" />
+        <div class="flex items-end gap-3">
+          <label class="flex flex-col gap-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-300 grow min-w-0">Your name
+            <input name="name" required maxlength="64" autocomplete="name" value={user.name} aria-describedby="name-hint"
+              class="h-10 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-night-surface px-3 font-normal text-zinc-900 dark:text-white focus:outline-none focus:border-kikyo-500" />
+          </label>
+          <button class="ctl shrink-0">Save name</button>
         </div>
-      )}
+        <p id="name-hint" class="mt-2 text-sm text-zinc-500 leading-relaxed">
+          People see it next to your comments{canCollect(user) ? ' and on your shelf' : ''}.
+          {user.id > 0 && !user.name_set && ' It’s your name from Telegram until you change it here; then logging in with Telegram leaves it as it is.'}
+        </p>
+      </form>
       <Disclosure title="What this site knows about you" class="text-sm mt-4">
         <dl class="mt-3 grid grid-cols-1 sm:grid-cols-[9rem_1fr] gap-x-6 gap-y-1 sm:gap-y-2">
           {shared.map(([k, v]) => (
@@ -575,7 +578,7 @@ const steps = [
           <dt class="text-zinc-500 mt-2 sm:mt-0">Never shared</dt>
           <dd class="text-zinc-800 dark:text-zinc-200">{[inbox && 'Your email address isn’t shown on the site (the admin sees it only if you ask for a shelf).', telegram && 'Your phone number, contacts and chats: Telegram doesn’t give those to sites.'].filter(Boolean).join(' ')}</dd>
         </dl>
-        {user.id > 0 && telegram && <p class="mt-3 text-xs text-zinc-500">Your name and photo update each time you log in with Telegram.</p>}
+        {user.id > 0 && telegram && <p class="mt-3 text-xs text-zinc-500">{user.name_set ? 'Your photo updates each time you log in with Telegram; your name stays as you set it.' : 'Your name and photo update each time you log in with Telegram, until you change your name above.'}</p>}
       </Disclosure>
     </section>
 

@@ -1,6 +1,6 @@
 # Accounts: email first, Telegram second, one account either way
 
-Date: 2026-12-05. Status: steps 1–3 built (2026-12-05); 4 and 5 not yet.
+Date: 2026-12-05. Status: steps 1–4 built (2026-12-05); 5 not yet.
 
 ## Why
 
@@ -129,7 +129,9 @@ Built per kind of message (the user's change: checkmarks for what goes to email 
 ### 5. Profile
 
 - Name: editable by everyone in settings (`setName` without the email-only condition). Telegram logins stop overwriting
-  it once it has been edited (`users.name_set INTEGER`).
+  it once it has been edited (`users.name_set INTEGER`). Built 2026-12-05: the field says who sees the name, and for a
+  Telegram account whose name still comes from Telegram, that a change here sticks. A new email account's first name
+  (the name step) counts as chosen too.
 - Photo source: `users.photo_source TEXT` (`'upload' | 'telegram' | 'none'`). Telegram logins keep refreshing the
   Telegram photo only while the source is `'telegram'`. Settings: upload a photo, use the Telegram photo (when
   connected), or no photo.

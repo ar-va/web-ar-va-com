@@ -10,7 +10,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT NOT NULL, username TEXT, photo_url TEXT,
     is_collector INTEGER NOT NULL DEFAULT 0, discogs_username TEXT UNIQUE COLLATE NOCASE, discogs_token TEXT,
     synced_at INTEGER, sync_error TEXT, created_at INTEGER NOT NULL, shelf_name TEXT, shelf_note TEXT, invited_by INTEGER, shelf_request_at INTEGER,
-    wishlist_source TEXT, notifications_seen_at INTEGER, notify TEXT)`,
+    wishlist_source TEXT, notifications_seen_at INTEGER, notify TEXT, name_set INTEGER NOT NULL DEFAULT 0)`,
   `CREATE UNIQUE INDEX IF NOT EXISTS users_shelf_name ON users (shelf_name)`,
   `CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires_at INTEGER NOT NULL)`,
   // Invite links since 2026-10-30, like Discord's: expiry and number of uses chosen by the creator; the code is kept
@@ -70,7 +70,7 @@ const SCHEMA = [
 const COLUMNS = ['ALTER TABLE users ADD COLUMN shelf_note TEXT', 'ALTER TABLE users ADD COLUMN invited_by INTEGER', 'ALTER TABLE users ADD COLUMN shelf_request_at INTEGER', 'DROP TABLE IF EXISTS invites',
   'ALTER TABLE users ADD COLUMN wishlist_source TEXT', 'ALTER TABLE users ADD COLUMN notifications_seen_at INTEGER',
   'ALTER TABLE email_codes ADD COLUMN link_hash TEXT', 'ALTER TABLE email_codes ADD COLUMN connect_user INTEGER',
-  'ALTER TABLE users ADD COLUMN notify TEXT'];
+  'ALTER TABLE users ADD COLUMN notify TEXT', 'ALTER TABLE users ADD COLUMN name_set INTEGER NOT NULL DEFAULT 0'];
 
 let ready: Promise<unknown> | null = null;
 
@@ -122,6 +122,8 @@ export interface User {
   notifications_seen_at: number | null;
   /** Where each kind of message goes (JSON, topic → channels; null: not chosen yet). lib's channelsFor. */
   notify: string | null;
+  /** 1 once they chose their name here (settings, or a new email account's first step): Telegram logins keep it. */
+  name_set: number;
 }
 
 /** The address a shelf is linked under: the chosen name, else the Discogs username. */
@@ -130,10 +132,11 @@ export const shelfSlug = (u: { shelf_name: string | null; discogs_username: stri
 export const isAdmin = (u: User | null) => !!u && !!env.ADMIN_TELEGRAM_ID && String(u.id) === env.ADMIN_TELEGRAM_ID;
 export const canCollect = (u: User | null) => !!u && (u.is_collector === 1 || isAdmin(u));
 
+/** A Telegram account's login: its name (unless they chose their own here), @username and photo from Telegram. */
 export async function saveTelegramUser(u: { id: number; name: string; username: string | null; photoUrl: string | null }) {
   return (await (await db()).prepare(
     `INSERT INTO users (id, name, username, photo_url, created_at) VALUES (?1, ?2, ?3, ?4, ?5)
-     ON CONFLICT (id) DO UPDATE SET name = ?2, username = ?3, photo_url = ?4 RETURNING *`,
+     ON CONFLICT (id) DO UPDATE SET name = IIF(name_set = 1, name, ?2), username = ?3, photo_url = ?4 RETURNING *`,
   ).bind(u.id, u.name, u.username, u.photoUrl, now()).first<User>())!;
 }
 
@@ -289,12 +292,13 @@ export async function setNotify(user: User, chosen: Partial<Record<NoticeTopic, 
   await (await db()).prepare('UPDATE users SET notify = ? WHERE id = ?').bind(JSON.stringify({ ...had, ...chosen }), user.id).run();
 }
 
-/** An email account names itself (Telegram accounts get theirs from Telegram). Returns an error message or null. */
+/** Anyone names themselves (accounts step 4, 2026-12-05); from then on Telegram logins keep it (saveTelegramUser).
+ *  Returns an error message or null. */
 export async function setName(user: User, name: unknown) {
   const clean = cleanName(name);
   if (!clean) return 'Write your name first.';
   if (clean.length > NAME_MAX) return `Names can be up to ${NAME_MAX} characters.`;
-  await (await db()).prepare('UPDATE users SET name = ? WHERE id = ? AND id < 0').bind(clean, user.id).run();
+  await (await db()).prepare('UPDATE users SET name = ?, name_set = 1 WHERE id = ?').bind(clean, user.id).run();
   return null;
 }
 
@@ -305,8 +309,8 @@ type TelegramProfile = { id: number; name: string; username: string | null; phot
 /**
  * The account a Telegram login is for: the one that Telegram is connected to (an email account's too). Otherwise a new
  * Telegram account (its id is the Telegram id), unless an account with that id had Telegram removed: 'removed', it
- * logs in by email and connects Telegram again. Telegram accounts keep their name and photo from Telegram (until
- * accounts step 4); an account that started with email gets the @username, and the photo while it has none.
+ * logs in by email and connects Telegram again. Telegram accounts take their name (until they choose one here) and
+ * photo from Telegram; an account that started with email gets the @username, and the photo while it has none.
  */
 export async function telegramLogin(tg: TelegramProfile): Promise<User | 'removed'> {
   const d = await db();
