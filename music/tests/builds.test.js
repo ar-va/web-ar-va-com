@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyEvent, pushKey, pushText, site } from '../src/lib/builds.ts';
+import { applyEvent, finished, pushKey, pushText, site } from '../src/lib/builds.ts';
 
 const event = (kind, worker = 'web-music-ar-va-com', uuid = `b-${worker}`, branch = 'main') => ({
   type: `cf.workersBuilds.worker.build.${kind}`,
@@ -41,4 +41,17 @@ test('other branches upload a preview; cancelled and unknown events', () => {
   assert.match(pushText(applyEvent(null, event('canceled'))), /⏹ .*cancelled$/);
   assert.equal(applyEvent(null, { type: 'cf.workersBuilds.worker.build.queued' }), null);
   assert.equal(pushText(applyEvent(null, { type: 'cf.workersBuilds.worker.build.started' })), '⏳ worker building');
+});
+
+test('finished: only when every build went live or was cancelled', () => {
+  const live = applyEvent(applyEvent(null, event('succeeded')), event('canceled', 'web-ar-va-com'));
+  assert.equal(finished(live), true);
+  assert.equal(finished(applyEvent(live, event('started', 'web-anon-ar-va-com'))), false);
+  const failed = applyEvent(live, event('failed', 'web-anon-ar-va-com'));
+  assert.equal(finished(failed), false);
+  // A rebuild that fixes it finishes the push again, and the replies are kept with it.
+  failed.replies = [7];
+  const fixed = applyEvent(failed, event('succeeded', 'web-anon-ar-va-com', 'b-again'));
+  assert.equal(finished(fixed), true);
+  assert.deepEqual(fixed.replies, [7]);
 });

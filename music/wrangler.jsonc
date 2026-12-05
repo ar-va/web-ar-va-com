@@ -16,8 +16,12 @@
   // Wishlist reminders on Telegram, daily at 09:00 UTC (music/src/worker.ts).
   "triggers": { "crons": ["0 9 * * *"] },
   // Workers Builds events of every Worker (one subscription per Worker on this queue) → Telegram (music/src/worker.ts).
-  // One batch at a time: two events of the same push must not both send its message.
-  "queues": { "consumers": [{ "queue": "worker-builds", "max_concurrency": 1 }] }
+  // One batch at a time: two events of the same push must not both send its message. The Worker also sends to it
+  // (BUILDS): a cleanup note an hour ahead, which deletes a finished push's message.
+  "queues": {
+    "producers": [{ "binding": "BUILDS", "queue": "worker-builds" }],
+    "consumers": [{ "queue": "worker-builds", "max_concurrency": 1 }]
+  }
   // Secrets (wrangler secret put / .dev.vars): TELEGRAM_BOT_TOKEN, DISCOGS_CONSUMER_KEY, DISCOGS_CONSUMER_SECRET,
   // TOKEN_KEY (must stay the same value: it unlocks the stored Discogs tokens and invite codes), YOUTUBE_API_KEY;
   // optional SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET.

@@ -10,8 +10,14 @@ export type BuildEvent = {
   metadata?: { accountId?: string };
 };
 type Status = 'started' | 'succeeded' | 'failed' | 'canceled';
-/** What's known about one push: its commit and each Worker's latest build. */
-export type Push = { commit: string; subject: string; branch: string; builds: Record<string, { status: Status; uuid?: string; url: string | null }> };
+/** What's known about one push: its commit, each Worker's latest build, and the failure replies sent about it. */
+export type Push = {
+  commit: string; subject: string; branch: string; builds: Record<string, { status: Status; uuid?: string; url: string | null }>;
+  replies?: number[];
+};
+/** Our own note on the same queue, sent an hour ahead: delete this push's message if it's still all done. */
+export const CLEANUP = 'build-message-cleanup';
+export type Cleanup = { type: typeof CLEANUP; key: string };
 
 const SHOWN: Record<Status, string> = { started: '⏳ {} building', succeeded: '✅ {} live', failed: '❌ {} failed', canceled: '⏹ {} cancelled' };
 
@@ -23,6 +29,9 @@ export function site(worker: string) {
   const m = worker.match(/^web-(?:(.+)-)?ar-va-com$/);
   return !m ? worker : m[1] ? `${m[1]}.ar-va.com` : 'ar-va.com';
 }
+
+/** Every build of the push went live or was cancelled: none still running, none failed. */
+export const finished = (push: Push) => Object.values(push.builds).every((b) => b.status === 'succeeded' || b.status === 'canceled');
 
 /** The push with this event in it, or null for an event type it doesn't know. */
 export function applyEvent(push: Push | null, event: BuildEvent): Push | null {
