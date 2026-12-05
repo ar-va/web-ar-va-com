@@ -98,13 +98,15 @@ const faq = [
     <form method="post" id="write" tabindex="-1" class="compose-form mt-8 sm:mt-10 text-left outline-none" data-compose>
       <label for="body" class="sr-only">Your message</label>
       <!-- One line that grows with what's written, Send inside it (like a chat box). -->
-      <div class="compose flex items-end gap-2 pr-2">
+      <!-- Its corners are 28 px round (1 px border): Send (40 px) sits concentric with the bottom-right one, 28 − 20 = 8 px
+           from the outer edges; the words take the pill rule's room for that radius. -->
+      <div class="compose pill-text [--h:3.5rem] [--pad:1.25rem] [--bw:1px] flex items-end gap-2 pr-[7px]">
         <textarea id="body" name="body" required maxlength={BODY_MAX} rows="1" autofocus={!!error}
           placeholder="Write freely"
           aria-describedby={error ? 'send-error body-count' : 'body-count'}
-          class="block flex-1 min-w-0 bg-transparent pl-5 py-3.5 text-[17px] leading-relaxed text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none resize-none max-h-[60vh]">{draft.body}</textarea>
+          class="block flex-1 min-w-0 bg-transparent pl-(--text-edge) py-3.5 text-[17px] leading-relaxed text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none resize-none max-h-[60vh]">{draft.body}</textarea>
         <button aria-label="Send anonymously" title="Send anonymously" data-send
-          class="btn-primary shrink-0 mb-2 w-10 px-0">
+          class="btn-primary pill-icon [--icon:18px] shrink-0 mb-[7px]">
           <svg class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5" /></svg>
         </button>
       </div>

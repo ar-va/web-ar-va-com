@@ -24,13 +24,14 @@ export async function currentAdmin(cookies: AstroCookies): Promise<Admin | null>
 
 const safePhoto = (url: string | null) => (url?.startsWith('https://') ? url : null);
 
-let face: Promise<{ name: string; photo: string | null }> | null = null;
+let face: Promise<{ id: number; name: string; photo: string | null }> | null = null;
 /** Who answers on the page: the admin's first name and Telegram photo, read once per Worker instance. */
 export function answerer() {
-  face ??= env.AUTH.prepare('SELECT name, photo_url FROM users WHERE id = ?').bind(Number(env.ADMIN_TELEGRAM_ID) || 0)
+  const id = Number(env.ADMIN_TELEGRAM_ID) || 0; // the account id, for the leaf avatar's colour when there's no photo
+  face ??= env.AUTH.prepare('SELECT name, photo_url FROM users WHERE id = ?').bind(id)
     .first<{ name: string; photo_url: string | null }>()
-    .then((r) => ({ name: r?.name.split(' ')[0] || 'Artur', photo: safePhoto(r?.photo_url ?? null) }))
-    .catch(() => { face = null; return { name: 'Artur', photo: null }; });
+    .then((r) => ({ id, name: r?.name.split(' ')[0] || 'Artur', photo: safePhoto(r?.photo_url ?? null) }))
+    .catch(() => { face = null; return { id, name: 'Artur', photo: null }; });
   return face;
 }
 

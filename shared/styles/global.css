@@ -634,6 +634,8 @@ html[data-header-hidden] .stick-under-header { top: 0.75rem; }
 @media (max-width: 639px) {
   :is(.ctl, .btn-primary, .chip).pill-icon-sm { padding-inline: calc((var(--h) - var(--icon)) / 2 - var(--bw)); justify-content: center; }
   :is(.ctl, .btn-primary, .chip).pill-icon-sm > :is(svg, img) { margin-inline: 0; }
+  /* Stretched full width on phones with its contents centred (anon's "Copy link"): no end to pull an icon toward. */
+  :is(.ctl, .btn-primary, .chip).pill-wide-sm > :is(svg, img) { margin-inline: 0; }
 }
 .dark .ctl:disabled { color: var(--color-zinc-600); }
 

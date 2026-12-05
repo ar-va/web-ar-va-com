@@ -31,7 +31,8 @@ const emailNote = q.get('bad') === 'email' ? 'That doesn’t look like an email 
   : q.has('expired') ? 'That code has run out or was tried too many times. Ask for a new one.'
   : q.has('gone') ? 'That took a while: ask for a new code.' : null;
 const anotherCode = `/login?return=${encodeURIComponent(returnTo)}#email`;
-const field = 'w-full h-12 rounded-full border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-night-surface px-5 text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-kikyo-500 transition-colors';
+// pill-text: the words' room from the pill rule (global.css "Pill edges"), measured from the outer edge of its border.
+const field = 'pill-text [--h:3rem] [--pad:1.25rem] [--bw:1px] w-full h-(--h) rounded-full border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-night-surface px-(--text-edge) text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-kikyo-500 transition-colors';
 
 const musicOrigin = `${Astro.url.protocol}//music.${Astro.url.host}`;
 const back = new URL(returnTo, Astro.url);

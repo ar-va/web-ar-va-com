@@ -37,7 +37,9 @@ const side = `w-9 h-9 sm:w-10 sm:h-10 ${base} bg-[var(--well)] hover:bg-[var(--w
   <!-- Minimised (.mini, user 2026-11-21): the cover, or a swipe / drag right, shrinks it to the cover and the previous /
        play / next pill at the right, at the same height; the cover again, a swipe left, or music started from the page
        (the record, a track) bring it back. -->
-  <section data-bar-card aria-label="Album player" class="player-card glass pointer-events-auto absolute inset-x-0 bottom-3 rounded-3xl pl-2.5 pr-3 pt-2.5 pb-3.5 sm:pr-4">
+  <section data-bar-card aria-label="Album player" class="player-card glass pointer-events-auto absolute inset-x-0 bottom-3 rounded-3xl pl-2.5 pr-2.5 pt-2.5 pb-3.5">
+    <!-- Both ends 11 px in (its 1 px rim + 10 px): the cover and the last control match (2026-12-05; a circle at the
+         same distance already looks a little further off than the cover's square, so more on the right looked lopsided). -->
     <!-- The row: the cover minimises / restores the player (user 2026-11-21: no separate button); the track opens / closes
          the queue (keyboards: both are buttons). -->
     <div data-bar-head class="flex items-center gap-3 cursor-pointer">
@@ -60,7 +62,7 @@ const side = `w-9 h-9 sm:w-10 sm:h-10 ${base} bg-[var(--well)] hover:bg-[var(--w
         </span>
       </button>
       <!-- Everything after the track: its clicks stay its own (the row would open the queue). -->
-      <div data-bar-controls class="flex items-center gap-1 sm:gap-2 shrink-0 -mr-1">
+      <div data-bar-controls class="flex items-center gap-1 sm:gap-2 shrink-0">
         <!-- Previous / play / next together in a pill. -->
         <!-- px-1: the end buttons sit as far from the sides as from the top and bottom, concentric with the round ends. -->
         <div class="flex items-center gap-0.5 rounded-full bg-[var(--well)] px-1 py-0.5">

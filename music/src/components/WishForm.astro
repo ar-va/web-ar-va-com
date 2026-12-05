@@ -35,15 +35,17 @@ const hint = 'font-normal text-zinc-500';
   <!-- The box searches Apple Music as you type (user 2026-11-25: "nothing was the same by drake"); picking a suggestion
        fills everything. -->
   <div class="relative">
-    <div class="compose flex items-center gap-2 pr-1.5">
+    <!-- pill-text: a 50 px pill (1 px border) whose ends hold a 20 px icon and a 40 px button, each concentric with its end:
+         (50 − 20) / 2 and (50 − 40) / 2 from the outer edge; the edit-mode words take the pill rule's room. -->
+    <div class="compose pill-text [--h:3.125rem] [--pad:1.25rem] [--bw:1px] h-(--h) flex items-center gap-2 pr-1">
       {editId ? (
-        <span class="flex-1 min-w-0 truncate pl-5 py-3 font-medium text-zinc-900 dark:text-white">Editing {values.artist} – {values.title}</span>
+        <span class="flex-1 min-w-0 truncate pl-(--text-edge) font-medium text-zinc-900 dark:text-white">Editing {values.artist} – {values.title}</span>
       ) : (
-        <WishIcon name="search" class="shrink-0 ml-4 w-5 h-5 text-zinc-400 dark:text-zinc-500" />
+        <WishIcon name="search" class="shrink-0 ml-3.5 w-5 h-5 text-zinc-400 dark:text-zinc-500" />
         <input name="link" data-wish-link autocomplete="off" aria-label="Search for an album, or paste a link to one"
           role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="wish-suggest"
           placeholder="Search for an album, or paste a link"
-          class="flex-1 min-w-0 bg-transparent pl-1 py-3 text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none" />
+          class="flex-1 min-w-0 bg-transparent pl-1 self-stretch text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none" />
       )}
       <button class="btn-primary pill-icon shrink-0 [--icon:18px]" aria-label={editId ? 'Save' : 'Add to the wishlist'} title={editId ? 'Save' : 'Add to the wishlist'}>
         {editId

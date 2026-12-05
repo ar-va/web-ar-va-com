@@ -10,7 +10,7 @@ import { REPLY_MAX, ago, day, linkify, plural } from '../lib/core';
 interface Props {
   message: Message;
   mode: 'public' | 'owner' | 'admin';
-  answerer: { name: string; photo: string | null };
+  answerer: { id: number; name: string; photo: string | null };
   /** Admin forms come back here after posting. */
   back?: string;
   /** Unread when the inbox was opened (admin). */
@@ -48,9 +48,9 @@ const primary = 'btn-primary shrink-0';
       </p>
     </div>
     <div class="flex shrink-0 items-center gap-2">
-      {fresh && <span class="rounded-full bg-bengara-tint px-2 py-0.5 text-xs font-medium text-bengara dark:bg-bengara-tint-dark dark:text-bengara-light">New</span>}
+      {fresh && <span class="chip text-xs [--h:1.25rem] [--pad:0.5rem] bg-bengara-tint text-bengara dark:bg-bengara-tint-dark dark:text-bengara-light">New</span>}
       {badge && (
-        <span class:list={['inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium', badge.on ? 'bg-(--on-bg) text-(--on-text)' : 'bg-(--well) text-zinc-600 dark:text-zinc-300']}>
+        <span class:list={['chip text-xs gap-1.5', badge.on ? 'bg-(--on-bg) text-(--on-text)' : 'bg-(--well) text-zinc-600 dark:text-zinc-300']}>
           <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icons[badge.icon]} /></svg>
           {badge.text}
         </span>
@@ -112,7 +112,7 @@ const primary = 'btn-primary shrink-0';
         <ul class="flex flex-col gap-4" id={`answers-${m.id}`}>
           {m.replies.map((r) => (
             <li id={`r-${r.id}`} class="flex gap-3" data-reply>
-              <Avatar photo={answerer.photo} name={answerer.name} px={32} lazy class="w-8 h-8" />
+              <Avatar photo={answerer.photo} id={answerer.id} px={32} lazy class="w-8 h-8" />
               <div class="min-w-0 flex-1">
                 <p class="text-sm flex flex-wrap items-baseline gap-x-2">
                   <span class="font-medium text-zinc-900 dark:text-white">{answerer.name}</span>
@@ -152,7 +152,7 @@ const primary = 'btn-primary shrink-0';
       {admin && (
         <form method="post" action="/admin" class:list={['flex items-end gap-2.5', { 'mt-4': m.replies.length > 0 }]}>
           <input type="hidden" name="action" value="reply" /><input type="hidden" name="id" value={m.id} /><input type="hidden" name="back" value={`${back}#m-${m.id}`} />
-          <Avatar photo={answerer.photo} name={answerer.name} px={32} class="w-8 h-8 mb-1.5" />
+          <Avatar photo={answerer.photo} id={answerer.id} px={32} class="w-8 h-8 mb-1.5" />
           <textarea name="body" rows="1" required maxlength={REPLY_MAX} aria-label="Write an answer"
             placeholder={published ? 'Answer publicly…' : m.wants_public ? 'Answer (public once you publish)…' : 'Answer privately…'}
             class={`${field} min-w-0 flex-1`}></textarea>
