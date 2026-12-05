@@ -1,26 +1,45 @@
 ---
-// One footer for every ARVA site. Its links open in a new tab (user, 2026-11-20). Ko-fi replaced the GitHub link, and
-// the theme picker is here (user 2026-12-04): the one place everybody can pick, logged in or not.
+// One footer for every ARVA site (user 2026-12-04: helpful, informative, clean and concise). Two rows: what this site is
+// (a line of its own, from the site's layout, with one useful link where there is one) and how to reach me (Telegram and
+// Email as icons, "Buy me a coffee" the one labelled link: the one thing it asks); then the fine print and the theme
+// picker. Each site's line speaks only about that site. Telegram and Ko-fi open in a new tab (user, 2026-11-20).
 import ThemePicker from './ThemePicker.astro';
+
+export interface Props {
+  /** What this site is, in one line. */
+  about?: string;
+  /** One useful link of this site's own, after the line. */
+  link?: { href: string; label: string };
+}
+const { about, link } = Astro.props;
+const icon = 'grid w-8 h-8 place-items-center rounded-full hover:bg-(--well) hover:text-zinc-900 dark:hover:text-white focus-visible:outline-2 focus-visible:outline-kikyo-500 transition-colors';
 ---
 <footer class="w-full border-t border-zinc-200 dark:border-zinc-800 mt-auto">
-  <div class="max-w-5xl mx-auto px-6 w-full py-4 text-sm text-zinc-600 dark:text-zinc-400 flex flex-col md:flex-row justify-between items-center gap-4">
-    <div>
-      © 2026 ARVA
+  <div class="max-w-5xl mx-auto px-6 w-full py-5 flex flex-col gap-4 text-sm text-zinc-600 dark:text-zinc-400">
+    <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
+      {about && (
+        <p class="flex items-start gap-2.5 min-w-0">
+          <img src="/brand/arva-mark-small-ink-kashiwa.svg" alt="" width="18" height="18" class="w-[18px] h-[18px] mt-px shrink-0 dark:hidden" />
+          <img src="/brand/arva-mark-small-washi-kashiwa.svg" alt="" width="18" height="18" class="w-[18px] h-[18px] mt-px shrink-0 hidden dark:block" />
+          <span>{about}{link && <> <a href={link.href} class="whitespace-nowrap font-medium text-kikyo-600 dark:text-kikyo-400 hover:underline underline-offset-4">{link.label}</a></>}</span>
+        </p>
+      )}
+      <div class="flex items-center gap-1 -ml-1.5">
+        <a target="_blank" rel="noopener noreferrer" href="https://t.me/artuo" class={icon} title="Telegram" aria-label="Telegram (opens in a new tab)">
+          <svg class="w-4 h-4" aria-hidden="true" viewBox="0 0 48 48" fill="currentColor"><path d="M41.4193 7.30899C41.4193 7.30899 45.3046 5.79399 44.9808 9.47328C44.8729 10.9883 43.9016 16.2908 43.1461 22.0262L40.5559 39.0159C40.5559 39.0159 40.3401 41.5048 38.3974 41.9377C36.4547 42.3705 33.5408 40.4227 33.0011 39.9898C32.5694 39.6652 24.9068 34.7955 22.2086 32.4148C21.4531 31.7655 20.5897 30.4669 22.3165 28.9519L33.6487 18.1305C34.9438 16.8319 36.2389 13.8019 30.8426 17.4812L15.7331 27.7616C15.7331 27.7616 14.0063 28.8437 10.7686 27.8698L3.75342 25.7055C3.75342 25.7055 1.16321 24.0823 5.58815 22.459C16.3807 17.3729 29.6555 12.1786 41.4193 7.30899Z"/></svg>
+        </a>
+        <!-- mailto opens the mail app, not a page: no new tab (an empty one was left behind). -->
+        <a href="mailto:contact@ar-va.com" class={icon} title="Email" aria-label="Email">
+          <svg class="w-4 h-4" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+        </a>
+        <a target="_blank" rel="noopener noreferrer" href="https://ko-fi.com/arva" class="ctl ml-1.5">
+          <svg class="w-4 h-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h12v4.5a5.5 5.5 0 0 1-5.5 5.5h-1A5.5 5.5 0 0 1 4 13.5V9Z" /><path d="M16 10h1.5a2.75 2.75 0 0 1 0 5.5H16" /><path d="M8 3.5v2M12 3.5v2" /></svg>
+          Buy me a coffee<span class="sr-only"> (opens in a new tab)</span>
+        </a>
+      </div>
     </div>
-    <div class="flex flex-wrap justify-center items-center gap-x-6 gap-y-2">
-      <a target="_blank" rel="noopener noreferrer" href="https://ko-fi.com/arva" class="flex items-center gap-2 hover:text-kikyo-500 dark:hover:text-white transition-colors">
-        <svg class="w-4 h-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h12v4.5a5.5 5.5 0 0 1-5.5 5.5h-1A5.5 5.5 0 0 1 4 13.5V9Z" /><path d="M16 10h1.5a2.75 2.75 0 0 1 0 5.5H16" /><path d="M8 3.5v2M12 3.5v2" /></svg>
-        Buy me a coffee<span class="sr-only"> (opens in a new tab)</span>
-      </a>
-      <a target="_blank" rel="noopener noreferrer" href="https://t.me/artuo" class="flex items-center gap-2 hover:text-kikyo-500 dark:hover:text-white transition-colors">
-        <svg class="w-4 h-4" aria-hidden="true" viewBox="0 0 48 48" fill="currentColor"><path d="M41.4193 7.30899C41.4193 7.30899 45.3046 5.79399 44.9808 9.47328C44.8729 10.9883 43.9016 16.2908 43.1461 22.0262L40.5559 39.0159C40.5559 39.0159 40.3401 41.5048 38.3974 41.9377C36.4547 42.3705 33.5408 40.4227 33.0011 39.9898C32.5694 39.6652 24.9068 34.7955 22.2086 32.4148C21.4531 31.7655 20.5897 30.4669 22.3165 28.9519L33.6487 18.1305C34.9438 16.8319 36.2389 13.8019 30.8426 17.4812L15.7331 27.7616C15.7331 27.7616 14.0063 28.8437 10.7686 27.8698L3.75342 25.7055C3.75342 25.7055 1.16321 24.0823 5.58815 22.459C16.3807 17.3729 29.6555 12.1786 41.4193 7.30899Z"/></svg>
-        Telegram<span class="sr-only"> (opens in a new tab)</span>
-      </a>
-      <a target="_blank" rel="noopener noreferrer" href="mailto:contact@ar-va.com" class="flex items-center gap-2 hover:text-kikyo-500 dark:hover:text-white transition-colors">
-        <svg class="w-4 h-4" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
-        Email<span class="sr-only"> (opens in a new tab)</span>
-      </a>
+    <div class="flex items-center justify-between gap-4 text-xs text-zinc-500">
+      <span>© 2026 ARVA</span>
       <ThemePicker />
     </div>
   </div>

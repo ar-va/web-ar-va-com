@@ -1,11 +1,12 @@
 ---
-// music's pages on the shared ARVA layout (shared/layouts/Layout.astro), with what the music site adds on every page:
+// music's pages on the shared ARVA layout (shared/layouts/Layout.astro), with what the music site adds on every page: its
+// own line in the footer with "Ask for a shelf" (settings, which asks visitors to log in first), and
 // "Update from Discogs" in the account menu runs right there and shows its progress (scripts/account-update.ts), since
 // the update itself (lib/sync.ts) is music's own code.
 import Base from '@shared/layouts/Layout.astro';
 import type { ComponentProps } from 'astro/types';
 type Props = ComponentProps<typeof Base>;
 ---
-<Base {...Astro.props}><slot /></Base>
+<Base {...Astro.props} footer={{ about: 'Vinyl collections, straight from their owners’ Discogs.', link: { href: '/settings#shelf', label: 'Ask for a shelf' } }}><slot /></Base>
 
 <script>import '../scripts/account-update';</script>

@@ -1,0 +1,11 @@
+---
+// ar-va.com's pages on the shared ARVA layout (shared/layouts/Layout.astro), with its own line in the footer.
+import Base from '@shared/layouts/Layout.astro';
+import type { ComponentProps } from 'astro/types';
+type Props = ComponentProps<typeof Base>;
+---
+<Base {...Astro.props} footer={{ about: 'Digital craft, evermore.' }}>
+  <slot name="head" slot="head" />
+  <slot name="header-actions" slot="header-actions" />
+  <slot />
+</Base>

@@ -1,0 +1,11 @@
+---
+// brand's pages on the shared ARVA layout (shared/layouts/Layout.astro), with its own line in the footer and the rules file as its link.
+import Base from '@shared/layouts/Layout.astro';
+import type { ComponentProps } from 'astro/types';
+type Props = ComponentProps<typeof Base>;
+---
+<Base {...Astro.props} footer={{ about: 'ARVA’s design language: the logo, colours, type and voice.', link: { href: '/ARVA-brand-rules.md', label: 'The rules file' } }}>
+  <slot name="head" slot="head" />
+  <slot name="header-actions" slot="header-actions" />
+  <slot />
+</Base>

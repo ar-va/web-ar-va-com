@@ -2,7 +2,7 @@
 // Opened from the login email's "Log in" button: says whose account (partly hidden) and logs in on one press, on any
 // device. Opening the page changes nothing: mail scanners open every link in an email, and a link that logged in by
 // itself would be used up before the person saw it (or log someone into an account they didn't ask for).
-import Layout from '@shared/layouts/Layout.astro';
+import Layout from '../../layouts/Layout.astro';
 import { maskEmail, safeReturnPath } from '@shared/lib/lib';
 import { finishEmailLogin, loginLinkEmail, useLoginLink } from '@shared/lib/store';
 export const prerender = false;
