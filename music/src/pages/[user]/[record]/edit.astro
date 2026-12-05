@@ -296,8 +296,11 @@ const dated = new Set(['released', 'vinylRelease', 'added']);
         </div>
       </template>
 
-      <!-- Save stays in reach at the bottom of the screen while editing. -->
-      <div data-toast-avoid class="glass pill-text [--h:2.875rem] [--pad:1.25rem] sticky bottom-4 z-30 mt-3 rounded-full flex items-center gap-2 p-1.5 pl-(--text-edge)">
+      <!-- Save stays in reach at the bottom of the screen while editing. The glass is on a ::before layer (glass-under), as
+           on the header and the list toolbars: Safari's engine (every iPhone browser) lost a sticky element carrying its
+           own backdrop-filter while scrolling (user 2026-12-05: the bar disappeared on the phone). 44 px: the 32 px
+           buttons sit (44 − 32) / 2 = 6 px in, concentric with the round ends. -->
+      <div data-toast-avoid class="glass-under pill-text [--h:2.75rem] [--pad:1.25rem] sticky bottom-4 z-30 mt-3 rounded-full flex items-center gap-2 p-1.5 pl-(--text-edge)">
         <span class="text-sm text-zinc-500 truncate">
           <span class="sm:hidden">{edited > 0 ? `${edited} edited` : 'From Discogs'}</span>
           <span class="hidden sm:inline">{edited > 0 ? `${edited} field${edited === 1 ? '' : 's'} changed from Discogs` : 'All values from Discogs'}</span>
