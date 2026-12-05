@@ -546,11 +546,13 @@ html[data-header-hidden] .stick-under-header { top: 0.75rem; }
    - the same "on" tint for the switch knobs (theme, view) and the filter count badge (2026-10-29: one colour for every
      on-state); solid violet only for primary buttons.
    Toolbar controls are 2rem pills. */
-:root { --well: rgb(31 35 53 / 0.06); --well-hover: rgb(31 35 53 / 0.1); --on-bg: var(--color-kikyo-100); --on-bg-hover: var(--color-kikyo-200); --on-text: var(--color-kikyo-700); }
+/* [data-tint]: a part with its own Kikyō scale (the album player, in its cover's colour) re-reads the "on" colours
+   from it. */
+:root, [data-tint] { --well: rgb(31 35 53 / 0.06); --well-hover: rgb(31 35 53 / 0.1); --on-bg: var(--color-kikyo-100); --on-bg-hover: var(--color-kikyo-200); --on-text: var(--color-kikyo-700); }
 /* Dark "on": violet-500 mixed 45 % into the dark surface, opaque (at 25 % it had the grey wells' brightness and
    only the hue set it apart; user 2026-10-29: "indistinguishable"); violet-900 was too bold, the
    first 22 % violet-400 mix a little too pale. */
-.dark { --well: rgb(255 255 255 / 0.08); --well-hover: rgb(255 255 255 / 0.13); --on-bg: color-mix(in srgb, var(--color-kikyo-500) 45%, #1e2029); --on-bg-hover: color-mix(in srgb, var(--color-kikyo-500) 55%, #1e2029); --on-text: var(--color-kikyo-200); }
+.dark, .dark [data-tint] { --well: rgb(255 255 255 / 0.08); --well-hover: rgb(255 255 255 / 0.13); --on-bg: color-mix(in srgb, var(--color-kikyo-500) 45%, #1e2029); --on-bg-hover: color-mix(in srgb, var(--color-kikyo-500) 55%, #1e2029); --on-text: var(--color-kikyo-200); }
 .ctl {
   display: inline-flex; align-items: center; gap: 0.375rem; height: 2rem; padding: 0 0.875rem; border-radius: 9999px;
   font-size: 0.875rem; font-weight: 500; color: var(--color-zinc-700); background: var(--well);

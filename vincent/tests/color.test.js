@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   composite, contrast, fitContrast, hexToOklch, hexToRgbList, maxChroma, oklchToHex, parseColor,
-} from '../src/lib/color.ts';
+} from '../../shared/lib/color.ts';
 
 test('converts a known colour', () => {
   const c = hexToOklch('#3b82f6');

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { composite, contrast, hexToOklch, hexToRgbList, oklchToHex } from '../src/lib/color.ts';
+import { composite, contrast, hexToOklch, hexToRgbList, oklchToHex } from '../../shared/lib/color.ts';
 import { harmonyColors } from '../src/lib/harmony.ts';
 import { NEXTCLOUD_COLOR_VARS } from '../src/lib/nextcloud-vars.ts';
 import { CONTRAST_PAIRS, DEFAULT_CHOICES, checkPairs, decodeChoices, encodeChoices, generateTheme } from '../src/lib/theme.ts';
@@ -218,7 +218,7 @@ test('notes name the colour the person chose, and only for a visible change', ()
 });
 
 test('the dark search bar label stays readable on every page background', async () => {
-  const { composite } = await import('../src/lib/color.ts');
+  const { composite } = await import('../../shared/lib/color.ts');
   for (let h = 0; h < 360; h += 30) for (const l of [0.2, 0.5, 0.8]) for (const c of [0, 0.1, 0.18]) for (const page of ['neutral', 'primary', 'secondary']) {
     const t = generateTheme({ ...DEFAULT_CHOICES, primary: oklchToHex({ l, c, h }), page }).dark;
     const plain = t['--color-background-plain'];

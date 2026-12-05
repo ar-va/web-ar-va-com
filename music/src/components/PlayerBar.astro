@@ -22,7 +22,7 @@ const side = `w-9 h-9 sm:w-10 sm:h-10 ${base} bg-[var(--well)] hover:bg-[var(--w
 <!-- Sticky: at the bottom of the screen until the page reaches the end of the tracklist, where it rests (and scrolls away
      with the page into the comments). Its height in the page is the closed card's (the script keeps it so) and the card
      sits at its bottom, so the queue grows it upward. -->
-<div data-player-bar data-toast-avoid class="sticky bottom-0 z-40 mt-8 h-[4.75rem] pointer-events-none">
+<div data-player-bar data-cover={cover} data-toast-avoid class="sticky bottom-0 z-40 mt-8 h-[4.75rem] pointer-events-none">
   <!-- The cover, blurred, right behind the card and its shape: the glass rim (see .glass) takes the album's colours even
        over the plain page (user 2026-11-21: the player's rim should glow like the toolbar's over covers); the card's
        0.85 inside only shows a hint of it. Kept the card's height by the script below. -->
@@ -118,6 +118,8 @@ const side = `w-9 h-9 sm:w-10 sm:h-10 ${base} bg-[var(--well)] hover:bg-[var(--w
 
 <script>
   import { spring, DURATION } from '@shared/scripts/grow';
+  import { accentScale, parseColor } from '@shared/lib/color';
+  import { dominantColors } from '@shared/lib/image';
   // The queue: the track row, Q (RecordHero), Esc or a click outside. Closed, the list is inert (not tabbable).
   const card = document.querySelector<HTMLElement>('[data-bar-card]');
   const head = document.querySelector<HTMLElement>('[data-bar-head]');
@@ -148,6 +150,32 @@ const side = `w-9 h-9 sm:w-10 sm:h-10 ${base} bg-[var(--well)] hover:bg-[var(--w
     if (ambient && card) { ambient.style.height = `${card.offsetHeight}px`; ambient.style.width = `${card.getBoundingClientRect().width}px`; }
   };
   if (card) new ResizeObserver(fit).observe(card);
+
+  // The cover's colour (user 2026-12-05, like Android's Material You): the bar gets its own Kikyō scale in the cover's
+  // main colour, so the play button, the "on" states, the progress line and the focus rings take it on, with the site's
+  // lightness and contrast (lib accentScale; global.css re-reads the "on" colours under [data-tint]). A grey cover, or
+  // one that can't be read, keeps the site's violet. The image comes through /api/cover: Discogs' own isn't readable.
+  if (wrap?.dataset.cover) {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.src = `/api/cover?u=${encodeURIComponent(wrap.dataset.cover)}`;
+    img.decode().then(() => {
+      const size = 48;
+      const ctx = Object.assign(document.createElement('canvas'), { width: size, height: size }).getContext('2d', { willReadFrequently: true });
+      if (!ctx) return;
+      ctx.drawImage(img, 0, 0, size, size);
+      const root = getComputedStyle(document.documentElement);
+      // Only the shades the site's CSS has (Tailwind leaves out unused ones).
+      const brand = Object.fromEntries([50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950]
+        .map((n) => [n, parseColor(root.getPropertyValue(`--color-kikyo-${n}`))]).filter(([, hex]) => hex));
+      // The best colour with a hue: on a busy cover a dark, grey area can outrank every colourful one (Material You
+      // skips grey ones too).
+      const scale = dominantColors(ctx.getImageData(0, 0, size, size).data, 6).map((hex) => accentScale(brand, hex)).find(Boolean);
+      if (!scale) return;
+      for (const [n, hex] of Object.entries(scale)) wrap.style.setProperty(`--color-kikyo-${n}`, hex);
+      wrap.dataset.tint = '';
+    }, () => {});
+  }
 
   // Minimised: just the cover and the previous / play / next pill, at the right (user 2026-11-21). The card stays
   // anchored right while its width springs between the two sizes, so it shrinks into the pill and grows out of it.

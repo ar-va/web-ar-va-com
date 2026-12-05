@@ -1,4 +1,4 @@
-import { maxChroma, type Oklch } from './color.ts';
+import { maxChroma, type Oklch } from '../../../shared/lib/color.ts';
 
 // The wheel: hue is the angle (0 at the top, clockwise), distance is the share of the most colourful value a screen can
 // show at that hue and lightness, so every point on it is a real colour. x and y are measured from the centre.

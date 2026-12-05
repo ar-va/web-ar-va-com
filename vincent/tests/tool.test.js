@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hexToOklch, maxChroma } from '../src/lib/color.ts';
-import { dominantColors } from '../src/lib/image.ts';
+import { hexToOklch, maxChroma } from '../../shared/lib/color.ts';
+import { dominantColors } from '../../shared/lib/image.ts';
 import { colorToPoint, pointToColor } from '../src/lib/wheel.ts';
 
 const R = 140;

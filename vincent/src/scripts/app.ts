@@ -1,7 +1,7 @@
-import { contrast, hexToOklch, maxChroma, oklchToHex, oklchToRgb, parseColor, type Oklch } from '../lib/color';
+import { contrast, hexToOklch, maxChroma, oklchToHex, oklchToRgb, parseColor, type Oklch } from '@shared/lib/color';
 import { exportCss, settings } from '../lib/export';
 import { HARMONIES, OFFSETS, type Harmony } from '../lib/harmony';
-import { dominantColors } from '../lib/image';
+import { dominantColors } from '@shared/lib/image';
 import { checkPairs, decodeChoices, encodeChoices, generateTheme, type Mode, type Page, type Style, type Theme } from '../lib/theme';
 import { colorToPoint, pointToColor } from '../lib/wheel';
 import { DURATION, spring } from '../../../shared/scripts/grow';

@@ -1,4 +1,4 @@
-import { oklchToHex, parseColor, type Oklch } from './color.ts';
+import { oklchToHex, parseColor, type Oklch } from '../../../shared/lib/color.ts';
 
 export type Harmony = 'complementary' | 'split' | 'analogous' | 'accented' | 'triadic' | 'tetradic' | 'rectangle' | 'monochromatic' | 'custom';
 

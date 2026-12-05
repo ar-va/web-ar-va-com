@@ -1,6 +1,6 @@
 // Turns a few choices into every Nextcloud colour variable, for light and dark. Colours are fitted to their backgrounds
 // by lightness only, so hue and character survive and every pair in CONTRAST_PAIRS passes.
-import { composite, contrast, fitContrast, hexToOklch, hexToRgbList, oklchToHex, type Oklch } from './color.ts';
+import { composite, contrast, fitContrast, hexToOklch, hexToRgbList, oklchToHex, type Oklch } from '../../../shared/lib/color.ts';
 import { HARMONIES, harmonyColors, type Harmony } from './harmony.ts';
 import { NEXTCLOUD_COLOR_VARS } from './nextcloud-vars.ts';
 

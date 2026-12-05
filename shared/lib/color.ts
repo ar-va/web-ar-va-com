@@ -1,4 +1,5 @@
-// Colour maths for Vincent: OKLCH (uniform, so harmonies and ramps look even) in, sRGB hex out. No browser APIs.
+// Colour maths for every site (Vincent's tool, the album player's cover colours): OKLCH (uniform, so harmonies and
+// ramps look even) in, sRGB hex out. No browser APIs.
 
 export interface Oklch { l: number; c: number; h: number }
 
@@ -139,4 +140,20 @@ export function fitContrast(color: Oklch, against: string[], min: number): Oklch
     }
   }
   return { ...color, l: best };
+}
+
+/**
+ * A brand accent scale in another colour's hue (the album player takes its cover's, user 2026-12-05, as Android's
+ * Material You does): every shade keeps the brand's lightness, so contrast and weight stay the site's, and at most its
+ * chroma, less for a muted colour; where sRGB can't show that hue so colourful, it's fitted. Null for a colour too grey
+ * to have a hue worth taking (the brand's scale stays).
+ */
+export function accentScale(scale: Record<string, string>, from: string): Record<string, string> | null {
+  const { c, h } = hexToOklch(from);
+  if (c < 0.04) return null;
+  const k = clamp(c / 0.12, 0.45, 1);
+  return Object.fromEntries(Object.entries(scale).map(([shade, hex]) => {
+    const base = hexToOklch(hex);
+    return [shade, oklchToHex({ l: base.l, c: base.c * k, h })];
+  }));
 }
