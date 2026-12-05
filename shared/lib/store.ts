@@ -10,7 +10,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT NOT NULL, username TEXT, photo_url TEXT,
     is_collector INTEGER NOT NULL DEFAULT 0, discogs_username TEXT UNIQUE COLLATE NOCASE, discogs_token TEXT,
     synced_at INTEGER, sync_error TEXT, created_at INTEGER NOT NULL, shelf_name TEXT, shelf_note TEXT, invited_by INTEGER, shelf_request_at INTEGER,
-    wishlist_source TEXT, notifications_seen_at INTEGER, notify TEXT, name_set INTEGER NOT NULL DEFAULT 0, photo_source TEXT, telegram_photo TEXT)`,
+    wishlist_source TEXT, notifications_seen_at INTEGER, notify TEXT, name_set INTEGER NOT NULL DEFAULT 0, photo_source TEXT, telegram_photo TEXT,
+    collection_hash TEXT)`,
   `CREATE UNIQUE INDEX IF NOT EXISTS users_shelf_name ON users (shelf_name)`,
   `CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires_at INTEGER NOT NULL)`,
   // Invite links since 2026-10-30, like Discord's: expiry and number of uses chosen by the creator; the code is kept
@@ -73,7 +74,7 @@ const COLUMNS = ['ALTER TABLE users ADD COLUMN shelf_note TEXT', 'ALTER TABLE us
   'ALTER TABLE email_codes ADD COLUMN link_hash TEXT', 'ALTER TABLE email_codes ADD COLUMN connect_user INTEGER',
   'ALTER TABLE users ADD COLUMN notify TEXT', 'ALTER TABLE users ADD COLUMN name_set INTEGER NOT NULL DEFAULT 0',
   'ALTER TABLE users ADD COLUMN photo_source TEXT', 'ALTER TABLE users ADD COLUMN telegram_photo TEXT',
-  'ALTER TABLE email_codes ADD COLUMN tries_at INTEGER NOT NULL DEFAULT 0'];
+  'ALTER TABLE email_codes ADD COLUMN tries_at INTEGER NOT NULL DEFAULT 0', 'ALTER TABLE users ADD COLUMN collection_hash TEXT'];
 
 let ready: Promise<unknown> | null = null;
 
@@ -132,6 +133,8 @@ export interface User {
   photo_source: 'upload' | 'none' | null;
   /** Telegram's photo, kept while another one is chosen, so "Use my Telegram photo" can bring it back. */
   telegram_photo: string | null;
+  /** SHA-256 of the last collection upload (music api/discogs.ts): the same one again isn't read (audit 2026-12-05). */
+  collection_hash: string | null;
 }
 
 /** The address a shelf is linked under: the chosen name, else the Discogs username. */
@@ -582,7 +585,8 @@ export async function removeShelf(userId: number, revoke: boolean) {
     // The albums added on the site, reservations and stars only when the admin removes the collector: disconnecting
     // Discogs to reconnect must not lose them (nobody is told: the shelf itself is gone).
     ...(revoke ? ['wishes WHERE user_id', 'reservations WHERE owner_id', 'wish_stars WHERE owner_id'].map((t) => d.prepare(`DELETE FROM ${t} = ?`).bind(userId)) : []),
-    d.prepare(`UPDATE users SET discogs_username = NULL, discogs_token = NULL, synced_at = NULL, sync_error = NULL${revoke ? ', is_collector = 0' : ''} WHERE id = ?`).bind(userId),
+    // collection_hash too: the shelf is empty now, so the next upload must be saved in full.
+    d.prepare(`UPDATE users SET discogs_username = NULL, discogs_token = NULL, synced_at = NULL, sync_error = NULL, collection_hash = NULL${revoke ? ', is_collector = 0' : ''} WHERE id = ?`).bind(userId),
     // Someone no longer a collector can't bring in others with links they made before.
     ...(revoke ? [d.prepare('UPDATE invite_links SET revoked_at = ? WHERE created_by = ? AND revoked_at IS NULL').bind(now(), userId)] : []),
   ]);

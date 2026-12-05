@@ -949,8 +949,10 @@ export const shortCount = (n: number) => (n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M`
  * list stay apart. Avatar.astro, the header's script and the bell use it.
  */
 const LEAVES = ['kashiwa', 'kikyo', 'bengara', 'black'];
+/** A photo address that may be shown (the header's inline script gets this rule's source, so there's one rule). */
+export const PHOTO_RULE = /^(https:\/\/|http:\/\/localhost[:/])/;
 export const avatarSrc = (photo: string | null | undefined, id: number) =>
-  photo && /^(https:\/\/|http:\/\/localhost[:/])/.test(photo) ? photo : `/brand/avatars/arva-avatar-leaf-${LEAVES[Math.abs(id) % 4]}-white.svg`;
+  photo && PHOTO_RULE.test(photo) ? photo : `/brand/avatars/arva-avatar-leaf-${LEAVES[Math.abs(id) % 4]}-white.svg`;
 
 /** Cover images come only from Discogs or Apple's artwork servers. */
 export function safeCoverUrl(value: string | null | undefined) {

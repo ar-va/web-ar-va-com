@@ -1,8 +1,9 @@
 // What the collector's browser asks of the site while it talks to Discogs (see src/music/sync.ts).
 import type { APIRoute } from 'astro';
+import { sha256 } from '@shared/lib/lib';
 import { canCollect, currentUser } from '@shared/lib/store';
 import {
-  accessTokenRequest, backfillYoutube, missingReleases, requestTokenRequest, saveCollection, saveWants, saveMatch, savePending, saveRelease, saveToken, setUsername, signFor, unmatchedReleases,
+  accessTokenRequest, backfillYoutube, collectionUnchanged, missingReleases, requestTokenRequest, saveCollection, saveWants, saveMatch, savePending, saveRelease, saveToken, setUsername, signFor, unmatchedReleases,
 } from '../../lib/discogs';
 
 export const prerender = false;
@@ -15,7 +16,16 @@ export const POST: APIRoute = async ({ request, cookies, url, locals }) => {
   if (request.headers.get('origin') !== url.origin) return json({ error: 'Forbidden' }, 403);
   const user = await currentUser(cookies);
   if (!user || !canCollect(user)) return json({ error: 'Only collectors can connect Discogs.' }, 403);
-  const body = await request.json().catch(() => ({}));
+  const raw = await request.text();
+  // The same collection upload as last time (most syncs): only the time is noted, before the body is even read.
+  // Parsing and comparing 2,000 records took about all of the free plan's 10 ms of CPU (audit 2026-12-05); a hash of the
+  // raw body takes 1 to 3. Only collection uploads set this hash, so no other request can match it.
+  // shortcut: trusts that a shelf's rows change only through saveCollection, removeShelf and setUsername (each keeps or
+  // clears the hash); anything new that writes `records` must clear users.collection_hash too.
+  const hash = await sha256(raw);
+  if (hash === user.collection_hash) return json(await collectionUnchanged(user));
+  let body: any = {};
+  try { body = JSON.parse(raw); } catch {}
 
   try {
     switch (body.action) {
@@ -50,7 +60,7 @@ export const POST: APIRoute = async ({ request, cookies, url, locals }) => {
         return signed ? json(signed) : json({ error: 'Connect Discogs first.' }, 400);
       }
       case 'collection':
-        return json(await saveCollection(user, body.fields, body.releases));
+        return json(await saveCollection(user, body.fields, body.releases, hash));
       case 'wants':
         return json(await saveWants(user, body.wants));
       case 'release':

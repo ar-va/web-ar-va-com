@@ -724,3 +724,14 @@ test('names and photos: Telegram fills them until the person chooses, uploads an
   db.prepare(TELEGRAM_REMOVED_SQL).run(-1);
   assert.equal(row(-1).photo_url, UP); // an upload stays through both
 });
+
+test('avatarSrc: a safe photo address, else the leaf on one of four colours by account (negative ids too)', async () => {
+  const { avatarSrc, PHOTO_RULE } = await import('../lib/lib.ts');
+  assert.equal(avatarSrc('https://t.me/i/userpic/320/a.jpg', 1), 'https://t.me/i/userpic/320/a.jpg');
+  assert.equal(avatarSrc('http://localhost:4323/avatars/abc', 1), 'http://localhost:4323/avatars/abc');
+  for (const bad of ['http://evil.example/a.jpg', 'javascript:alert(1)', 'data:image/svg+xml,<svg/>', '', null]) {
+    assert.match(avatarSrc(bad, 6), /^\/brand\/avatars\/arva-avatar-leaf-bengara-white\.svg$/, String(bad));
+  }
+  assert.equal(avatarSrc(null, -1), avatarSrc(null, 1)); // |id| % 4
+  assert.equal(new RegExp(PHOTO_RULE.source).test('https://x'), true); // what the header's inline script rebuilds
+});

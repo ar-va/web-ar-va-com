@@ -57,7 +57,8 @@ export async function setUsername(user: User, username: string) {
   const address = isReservedAddress(username) ? `${username.toLowerCase()}-shelf` : null;
   await d.batch([
     ...(switched ? [d.prepare('DELETE FROM records WHERE user_id = ?').bind(user.id), d.prepare('DELETE FROM wants WHERE user_id = ?').bind(user.id)] : []),
-    d.prepare('UPDATE users SET discogs_username = ?, shelf_name = COALESCE(shelf_name, ?), sync_error = NULL WHERE id = ?').bind(username, address, user.id),
+    // collection_hash: the next upload is read in full (a switched account starts with an empty shelf).
+    d.prepare('UPDATE users SET discogs_username = ?, shelf_name = COALESCE(shelf_name, ?), sync_error = NULL, collection_hash = NULL WHERE id = ?').bind(username, address, user.id),
   ]);
   return null;
 }
@@ -73,7 +74,18 @@ export async function signFor(user: User, path: string) {
 const RELEASE_MAX_AGE = 30 * 86400;
 
 /** Replaces the user's records; returns which releases still need details (tracklist etc.). */
-export async function saveCollection(user: User, fields: CollectionField[], items: any[]) {
+/** A collection upload byte for byte the same as the last one (api/discogs.ts compares their hashes first). */
+export async function collectionUnchanged(user: User) {
+  const d = await db();
+  const [, count] = await d.batch([
+    d.prepare('UPDATE users SET synced_at = ?, sync_error = NULL WHERE id = ?').bind(now(), user.id),
+    d.prepare('SELECT COUNT(*) AS n FROM records WHERE user_id = ?').bind(user.id),
+  ]);
+  return { count: (count.results[0] as { n: number }).n, missing: await missingReleases(user) };
+}
+
+/** Replaces the shelf with an uploaded collection, and keeps the upload's hash (`hash`) to know it again next time. */
+export async function saveCollection(user: User, fields: CollectionField[], items: any[], hash: string) {
   if (!Array.isArray(fields) || !Array.isArray(items) || items.length > 10_000) throw new Error('Unexpected collection data');
   const records = items.map((i) => toShelfRecord(i, fields));
   if (records.some((r) => !Number.isSafeInteger(r.instanceId) || !Number.isSafeInteger(r.releaseId))) throw new Error('Unexpected collection data');
@@ -83,7 +95,7 @@ export async function saveCollection(user: User, fields: CollectionField[], item
   const { results } = await d.prepare('SELECT data FROM records WHERE user_id = ?').bind(user.id).all<{ data: string }>();
   const stored = results.map((r) => r.data).sort();
   if (stored.length === rows.length && stored.every((s, i) => s === rows[i])) {
-    await d.prepare('UPDATE users SET synced_at = ?, sync_error = NULL WHERE id = ?').bind(now(), user.id).run();
+    await d.prepare('UPDATE users SET synced_at = ?, sync_error = NULL, collection_hash = ? WHERE id = ?').bind(now(), hash, user.id).run();
     return { count: records.length, missing: await missingReleases(user) };
   }
   const inserts = [];
@@ -96,7 +108,7 @@ export async function saveCollection(user: User, fields: CollectionField[], item
   await d.batch([
     d.prepare('DELETE FROM records WHERE user_id = ?').bind(user.id),
     ...inserts,
-    d.prepare('UPDATE users SET synced_at = ?, sync_error = NULL WHERE id = ?').bind(now(), user.id),
+    d.prepare('UPDATE users SET synced_at = ?, sync_error = NULL, collection_hash = ? WHERE id = ?').bind(now(), hash, user.id),
   ]);
   // A wished-for record that's now on the shelf: whoever reserved it is told, and the reservation closes.
   await closeOwnedReservations(user);

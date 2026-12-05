@@ -1,7 +1,7 @@
 ---
 import ThemePicker from './ThemePicker.astro';
 import { HOME_PUBLIC, MAIN_SITE_PUBLIC } from '../site';
-import { avatarSrc } from '../lib/lib';
+import { avatarSrc, PHOTO_RULE } from '../lib/lib';
 
 // `label` names the site next to the logo ("anon"), `home` is where the logo leads; `minimal` drops the menu and the
 // account link (anon.ar-va.com: nobody logs in there, and a visitor's own name on an anonymous site would feel like
@@ -9,9 +9,10 @@ import { avatarSrc } from '../lib/lib';
 // in the account menu and the footer (user 2026-12-04: out of the header bar).
 export interface Props { label?: string; home?: string; minimal?: boolean }
 const { label, home: homeHref, minimal = false } = Astro.props;
-// The four leaf avatars, for the script below (it runs before paint, so it can't import lib's avatarSrc): the same one
-// as on every other page, picked by the account id in the `who` cookie.
+// The four leaf avatars and the photo rule, for the script below (it runs before paint, so it can't import lib's
+// avatarSrc): the same picture as on every other page, the leaf picked by the account id in the `who` cookie.
 const leaves = [0, 1, 2, 3].map((i) => avatarSrc(null, i));
+const photoRule = PHOTO_RULE.source;
 
 // On music.ar-va.com the main site's links must leave the subdomain.
 const onMusic = Astro.url.hostname.startsWith('music.');
@@ -123,7 +124,7 @@ const menu = MAIN_SITE_PUBLIC && !minimal;
 </nav>
 </div>
 
-<script is:inline define:vars={{ leaves }}>
+<script is:inline define:vars={{ leaves, photoRule }}>
   // Runs before paint, so there's no flash of "Log in" for someone already logged in.
   // The `who` cookie (first name + photo, set at login on ar-va.com) is display-only; the session cookie stays HttpOnly.
   (() => {
@@ -151,8 +152,8 @@ const menu = MAIN_SITE_PUBLIC && !minimal;
       a.title = 'Your account';
       a.setAttribute('aria-label', `Your account (${who.n})`);
       a.className = 'min-w-0 flex items-center gap-2 h-8 text-zinc-600 dark:text-zinc-300 hover:text-kikyo-500 dark:hover:text-kikyo-400 transition-colors';
-      // Their photo, else the ARVA leaf (lib avatarSrc: https only, http on localhost).
-      const photo = typeof who.p === 'string' && /^(https:\/\/|http:\/\/localhost[:/])/.test(who.p) ? who.p : leaves[Math.abs(Number(who.i) || 0) % 4];
+      // Their photo, else the ARVA leaf: lib's avatarSrc, with its PHOTO_RULE passed in.
+      const photo = typeof who.p === 'string' && new RegExp(photoRule).test(who.p) ? who.p : leaves[Math.abs(Number(who.i) || 0) % 4];
       const pic = Object.assign(document.createElement('img'), { src: photo, alt: '', width: 24, height: 24, referrerPolicy: 'no-referrer', className: 'w-6 h-6 rounded-full object-cover' });
       const name = Object.assign(document.createElement('span'), { textContent: who.n, className: 'compact' in a.dataset ? 'sr-only sm:not-sr-only' : 'truncate' });
       // A dot on the avatar while Discogs still needs connecting: the menu says what to do.
