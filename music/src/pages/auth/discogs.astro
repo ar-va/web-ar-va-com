@@ -1,7 +1,7 @@
 ---
 // Discogs sends the collector back here after "Authorize"; the browser finishes the sign-in (see src/music/sync.ts).
 export const prerender = false;
-import Layout from '@shared/layouts/Layout.astro';
+import Layout from '../../layouts/Layout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import { loginHref } from '@shared/lib/lib';
 import { canCollect, currentUser } from '@shared/lib/store';

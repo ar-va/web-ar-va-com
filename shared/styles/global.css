@@ -483,19 +483,19 @@ iframe[id^="telegram-login"] { color-scheme: light dark; }
 
 /* Theme switch: hovering (or keyboard focus) previews the other theme, whose icon comes alive: the sun turns and
    swells in dark mode, the moon rocks in light mode. Reduced motion: it only brightens. */
-:root:not(.dark) #theme-toggle:focus-visible .tt-moon { color: var(--color-zinc-700); }
-.dark #theme-toggle:focus-visible .tt-sun { color: var(--color-zinc-100); }
+:root:not(.dark) [data-theme-toggle]:focus-visible .tt-moon { color: var(--color-zinc-700); }
+.dark [data-theme-toggle]:focus-visible .tt-sun { color: var(--color-zinc-100); }
 @media (prefers-reduced-motion: no-preference) {
-  :root:not(.dark) #theme-toggle:focus-visible .tt-moon { animation: tt-moon 1.4s ease-in-out infinite; }
-  .dark #theme-toggle:focus-visible .tt-sun { animation: tt-sun 2.4s ease-in-out infinite; }
+  :root:not(.dark) [data-theme-toggle]:focus-visible .tt-moon { animation: tt-moon 1.4s ease-in-out infinite; }
+  .dark [data-theme-toggle]:focus-visible .tt-sun { animation: tt-sun 2.4s ease-in-out infinite; }
 }
 @media (hover: hover) and (pointer: fine) {
-  :root:not(.dark) #theme-toggle:hover .tt-moon { color: var(--color-zinc-700); }
-  .dark #theme-toggle:hover .tt-sun { color: var(--color-zinc-100); }
+  :root:not(.dark) [data-theme-toggle]:hover .tt-moon { color: var(--color-zinc-700); }
+  .dark [data-theme-toggle]:hover .tt-sun { color: var(--color-zinc-100); }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  :root:not(.dark) #theme-toggle:hover .tt-moon { animation: tt-moon 1.4s ease-in-out infinite; }
-  .dark #theme-toggle:hover .tt-sun { animation: tt-sun 2.4s ease-in-out infinite; }
+  :root:not(.dark) [data-theme-toggle]:hover .tt-moon { animation: tt-moon 1.4s ease-in-out infinite; }
+  .dark [data-theme-toggle]:hover .tt-sun { animation: tt-sun 2.4s ease-in-out infinite; }
 }
 @keyframes tt-sun {
   0% { transform: rotate(0deg) scale(1); }

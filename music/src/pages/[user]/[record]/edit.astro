@@ -2,7 +2,7 @@
 // The owner's edit form for one record. Discogs' values stay underneath: each edited field shows the Discogs value
 // (to the owner only) with a Revert button. An empty field means "use Discogs".
 export const prerender = false;
-import Layout from '@shared/layouts/Layout.astro';
+import Layout from '../../../layouts/Layout.astro';
 import Breadcrumbs from '../../../components/Breadcrumbs.astro';
 import Toast from '@shared/components/Toast.astro';
 import { CLEAR_VINYL, NOTE_MAX, VINYL_SWATCHES, cleanNote, loginHref, recordDefaults, safeCoverUrl, safeDay, safeStreamingUrl, vinylName, vinylPick, type Overrides } from '@shared/lib/lib';

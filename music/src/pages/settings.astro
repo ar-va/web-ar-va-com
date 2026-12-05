@@ -3,7 +3,7 @@
 // card until Discogs is connected, then the shelf (sync, address, tips); invites; the Telegram account with what the
 // site knows folded away; the collectors list for the admin. Each visit refreshes the header's `who` cookie.
 export const prerender = false;
-import Layout from '@shared/layouts/Layout.astro';
+import Layout from '../layouts/Layout.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
 import Disclosure from '@shared/components/Disclosure.astro';
 import Toast from '@shared/components/Toast.astro';
@@ -387,6 +387,36 @@ const steps = [
       </section>
     )}
 
+    <!-- Theme (user 2026-12-04): System, Light or Dark, each with a small picture of a page in it (System: half each). The
+         same choice as the quick switches in the account menu and footer, which flip between light and dark; it's a
+         cookie for every ARVA site in this browser (shared/scripts/theme.ts), so nothing is posted here. -->
+    <section id="theme" class={`${card} scroll-mt-6`} aria-labelledby="theme-heading">
+      <h2 id="theme-heading" class={cardTitle}>Theme</h2>
+      <p class={lead}>How the ARVA sites look in this browser.</p>
+      <fieldset class="mt-5 grid grid-cols-3 gap-2.5 sm:gap-3">
+        <legend class="sr-only">Theme</legend>
+        {[
+          { value: 'system', label: 'System', hint: 'Follows your device' },
+          { value: 'light', label: 'Light' },
+          { value: 'dark', label: 'Dark' },
+        ].map(({ value, label, hint }) => (
+          <label class="group cursor-pointer rounded-2xl border border-zinc-200 dark:border-zinc-800 p-1.5 sm:p-2 hover:border-zinc-300 dark:hover:border-zinc-700 has-[:checked]:border-kikyo-500 has-[:checked]:ring-1 has-[:checked]:ring-kikyo-500 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-kikyo-500 transition-colors">
+            <input type="radio" name="theme" value={value} data-theme-choice class="sr-only" />
+            <span aria-hidden="true" class="block aspect-[4/3] overflow-hidden rounded-xl border border-zinc-200/80 dark:border-zinc-700/60">
+              {value === 'system'
+                ? <span class="grid h-full grid-cols-2"><span class="overflow-hidden"><span class="flex h-full flex-col gap-1.5 p-2.5 bg-paper"><span class="h-1.5 w-7 rounded-full bg-zinc-300"></span><span class="mt-1 h-1.5 w-4/5 rounded-full bg-zinc-300 opacity-70"></span><span class="h-1.5 w-3/5 rounded-full bg-zinc-300 opacity-70"></span><span class="mt-auto h-3 w-9 rounded-full bg-kikyo-600"></span></span></span><span class="overflow-hidden"><span class="flex h-full flex-col gap-1.5 p-2.5 bg-zinc-950"><span class="h-1.5 w-7 rounded-full bg-zinc-600"></span><span class="mt-1 h-1.5 w-4/5 rounded-full bg-zinc-600 opacity-70"></span><span class="h-1.5 w-3/5 rounded-full bg-zinc-600 opacity-70"></span><span class="mt-auto h-3 w-9 rounded-full bg-kikyo-400"></span></span></span></span>
+                : value === 'light' ? <span class="flex h-full flex-col gap-1.5 p-2.5 bg-paper"><span class="h-1.5 w-7 rounded-full bg-zinc-300"></span><span class="mt-1 h-1.5 w-4/5 rounded-full bg-zinc-300 opacity-70"></span><span class="h-1.5 w-3/5 rounded-full bg-zinc-300 opacity-70"></span><span class="mt-auto h-3 w-9 rounded-full bg-kikyo-600"></span></span> : <span class="flex h-full flex-col gap-1.5 p-2.5 bg-zinc-950"><span class="h-1.5 w-7 rounded-full bg-zinc-600"></span><span class="mt-1 h-1.5 w-4/5 rounded-full bg-zinc-600 opacity-70"></span><span class="h-1.5 w-3/5 rounded-full bg-zinc-600 opacity-70"></span><span class="mt-auto h-3 w-9 rounded-full bg-kikyo-400"></span></span>}
+            </span>
+            <span class="mt-2 flex items-center gap-2 px-1 text-sm font-medium text-zinc-900 dark:text-white">
+              <span class="grid w-4 h-4 shrink-0 place-items-center rounded-full border border-zinc-300 dark:border-zinc-600 group-has-[:checked]:border-kikyo-500"><span class="hidden w-2 h-2 rounded-full bg-kikyo-500 group-has-[:checked]:block"></span></span>
+              {label}
+            </span>
+            {hint && <span class="mt-0.5 block px-1 text-xs text-zinc-500">{hint}</span>}
+          </label>
+        ))}
+      </fieldset>
+    </section>
+
     <section id="your-account" class={`${card} scroll-mt-6`} aria-labelledby="account-heading">
       <div class="flex flex-wrap items-center justify-between gap-4">
         <div class="min-w-0">
@@ -491,6 +521,17 @@ const steps = [
 
 <script>
   import { startConnect, syncShelf } from '../lib/sync';
+  import { setThemeChoice, themeChoice, type ThemeChoice } from '@shared/scripts/theme';
+
+  // Theme: the saved choice is ticked, and stays so when a quick switch changes it; picking one spreads from its card.
+  const themeInputs = [...document.querySelectorAll<HTMLInputElement>('[data-theme-choice]')];
+  const markTheme = () => themeInputs.forEach((input) => { input.checked = input.value === themeChoice(); });
+  markTheme();
+  document.addEventListener('themechange', markTheme);
+  themeInputs.forEach((input) => input.addEventListener('change', () => {
+    const box = input.closest('label')!.getBoundingClientRect();
+    setThemeChoice(input.value as ThemeChoice, { x: box.left + box.width / 2, y: box.top + box.height / 2 });
+  }));
   const status = document.getElementById('sync-status');
   const say = (message: string) => { if (status) status.textContent = message; };
 
