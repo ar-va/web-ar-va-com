@@ -53,18 +53,18 @@ type Button = { text: string; url: string } | { text: string; callback_data: str
  * and a photo Telegram can't fetch sends the text alone. Returns, per message, whether it reached them anywhere.
  */
 export async function notify(messages: { userId: number; topic: NoticeTopic; text: string; buttons?: Button[][]; photo?: string | null }[]) {
-  // Each person's choice, Telegram and address, in one query. Where the account tables can't be read (anon's own
-  // database has none), the old way: a positive id is a Telegram chat.
+  // Each person's choice, Telegram and address, in one query.
   const ids = [...new Set(messages.map((m) => m.userId))];
-  const found = ids.length ? await env.DB.prepare(`SELECT u.id, u.notify, t.telegram_id, e.email, e.messages FROM users u
+  const found = ids.length ? (await env.DB.prepare(`SELECT u.id, u.notify, t.telegram_id, e.email, e.messages FROM users u
       LEFT JOIN telegram_accounts t ON t.user_id = u.id LEFT JOIN email_accounts e ON e.user_id = u.id
       WHERE u.id IN (${ids.map(() => '?').join(', ')})`).bind(...ids)
     .all<{ id: number; notify: string | null; telegram_id: number | null; email: string | null; messages: number | null }>()
-    .then((r) => r.results, (e) => { console.log('message lookup failed', e); return null; }) : null;
+    // A failed lookup sends nothing rather than failing the page that already saved its change.
+    .catch((e) => { console.log('message lookup failed', e); return { results: [] }; })).results : [];
   return Promise.all(messages.map(async (m) => {
     const { userId, topic, text, buttons, photo } = m;
-    const person = found?.find((x) => x.id === userId);
-    const chat = found ? person?.telegram_id ?? undefined : userId > 0 ? userId : undefined;
+    const person = found.find((x) => x.id === userId);
+    const chat = person?.telegram_id ?? undefined;
     const inbox = person?.email ? { email: person.email, messages: person.messages ?? 1 } : null;
     const channels = channelsFor(userId, chat !== undefined, inbox, person?.notify ?? null, topic);
     const sent = await Promise.all(channels.map(async (channel) => {

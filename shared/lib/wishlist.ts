@@ -1,6 +1,6 @@
 // The wishlist's rules, no Cloudflare imports (tested by shared/tests/wishlist.test.js): album links from the streaming
 // services, what a wish may hold, which wishes the owner already has, who sees a reservation, when to remind.
-import { artistKey, cleanNote, displayDate, escapeHtml, linkify, normalizeName, safeCoverUrl, safeDay, safeStreamingUrl, textToTracklist, tracklistToText, type Track } from './lib.ts';
+import { artistKey, giftHides, cleanNote, displayDate, escapeHtml, linkify, normalizeName, safeCoverUrl, safeDay, safeStreamingUrl, textToTracklist, tracklistToText, type Track } from './lib.ts';
 
 export const WISHES_MAX = 200;
 export const WHERE_MAX = 5;
@@ -247,3 +247,12 @@ export function calendarKeyboard(c: { ownerId: number; item: string; month: stri
 /** The date row under a reservation's message: set the giving date, or the date set (tapping opens the calendar). */
 export const giveOnButton = (ownerId: number, item: string, giveOn: string | null): Button =>
   ({ text: giveOn ? `📅 Giving on ${displayDate(giveOn)} · change` : '📅 Set the giving date', callback_data: `cal:${ownerId}:${item}${giveOn ? `:${giveOn.slice(0, 7)}` : ''}` });
+
+/**
+ * Reserving an item (bound: owner, item, the reserver, now, the giving date): a new row, or one in place of a gift that
+ * no longer hides its item (lib giftHides); an open reservation, or a gift still hiding it, makes it 'taken' (no row).
+ */
+export const RESERVE_SQL = `INSERT INTO reservations (owner_id, item, user_id, created_at, give_on) VALUES (?1, ?2, ?3, ?4, ?5)
+  ON CONFLICT (owner_id, item) DO UPDATE SET user_id = ?3, created_at = ?4, give_on = ?5, reminded_at = NULL, gifted_at = NULL
+  WHERE reservations.gifted_at IS NOT NULL AND NOT ${giftHides('reservations.')}
+  RETURNING item`;

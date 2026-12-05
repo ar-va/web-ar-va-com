@@ -423,13 +423,48 @@ export function withSideHeadings(tracks: Track[]): Track[] {
   return out;
 }
 
+// ---- Names and photos (accounts steps 4 and 5): here so tests can run them (audit 2026-12-05) ----
+
+/** A Telegram account's login (bound: id, name, @username, photo, now): its name and photo from Telegram unless the
+ *  person chose their own (name_set, photo_source), its @username; Telegram's photo is always kept (telegram_photo). */
+export const TELEGRAM_LOGIN_SQL = `INSERT INTO users (id, name, username, photo_url, telegram_photo, created_at) VALUES (?1, ?2, ?3, ?4, ?4, ?5)
+  ON CONFLICT (id) DO UPDATE SET name = IIF(name_set = 1, name, ?2), username = ?3, telegram_photo = ?4,
+    photo_url = IIF(photo_source IS NULL, ?4, photo_url) RETURNING *`;
+/** Telegram on an account whose id isn't Telegram's (an email-first one), at login or when connected (bound: @username,
+ *  photo, account id): the @username, and the photo unless the person chose their own. */
+export const TELEGRAM_LINKED_SQL = `UPDATE users SET username = ?1, telegram_photo = ?2, photo_url = IIF(photo_source IS NULL, ?2, photo_url)
+  WHERE id = ?3 RETURNING *`;
+/** Telegram removed from an account (bound: its id): its photo goes with it; an uploaded one stays. */
+export const TELEGRAM_REMOVED_SQL = 'UPDATE users SET telegram_photo = NULL, photo_url = IIF(photo_source IS NULL, NULL, photo_url) WHERE id = ?';
+/**
+ * Settings → photo (bound: account id, 'upload' | 'none' | 'telegram', the upload's URL or null). Following Telegram
+ * (source null), the photo shown is Telegram's, kept aside as telegram_photo (accounts from before step 5 have it only
+ * as photo_url), so 'telegram' can bring it back.
+ */
+export const PHOTO_SQL = `UPDATE users SET telegram_photo = IIF(photo_source IS NULL, COALESCE(telegram_photo, photo_url), telegram_photo),
+  photo_url = CASE ?2 WHEN 'upload' THEN ?3 WHEN 'none' THEN NULL ELSE IIF(photo_source IS NULL, photo_url, telegram_photo) END,
+  photo_source = CASE ?2 WHEN 'telegram' THEN NULL ELSE ?2 END WHERE id = ?1`;
+
+// ---- Gifts on wishlists ----
+
+/** Days a gift keeps a Discogs want off its wishlist (audit 2026-12-05). */
+export const GIFT_HIDDEN_DAYS = 30;
+/**
+ * SQL: a reservation (its columns prefixed with `r`, like 'r.') that's a gift still hiding its item. A wish made on the
+ * site: for good (wanting it again is a new wish, a new item). A Discogs want: for GIFT_HIDDEN_DAYS; after that, a
+ * release still or again on the wantlist shows again (by its key it stayed hidden forever, even when wanted again).
+ */
+export const giftHides = (r = '') => `(${r}gifted_at IS NOT NULL AND (${r}item LIKE 'c:%' OR ${r}gifted_at > unixepoch() - ${GIFT_HIDDEN_DAYS * 86400}))`;
+
 // ---- Shelf addresses (music.ar-va.com/<name>): safety rules (2026-10-31) ----
 
 // The site's own pages and words it may use some day: never a shelf address.
-const RESERVED = new Set(('settings login logout auth invite invites api music edit admin about blog records record shelf shelves new '
+const RESERVED = new Set(('settings login logout auth invite invites api avatars music edit admin about blog records record shelf shelves new '
   + 'export brand favicon static assets help support contact terms privacy legal search explore discover home index www mail email '
   + 'root system null undefined me you user users account accounts profile join signup register request requests feed rss sitemap '
   + 'robots status health test demo').split(' '));
+/** One of the site's own addresses (settings, api, avatars…): a shelf there would be hidden behind that page. */
+export const isReservedAddress = (name: string) => RESERVED.has(name.toLowerCase());
 // Authority and brand words: only the admin may use them, so nobody looks official or like a service's own shelf.
 // Short ones count only as a whole word between dashes ("team-x" no, "steamboat" yes).
 const AUTHORITY = ['admin', 'administrator', 'moderator', 'official', 'support', 'telegram', 'discogs', 'spotify', 'youtube'];
@@ -626,24 +661,33 @@ export function newLoginCode() {
 export const LOGIN_CODES_PER_WINDOW = 3;
 export const LOGIN_CODE_WINDOW = 900;
 /**
+ * Wrong codes an address may get in a day, whatever codes they were for (audit 2026-12-05: counted per code, each new
+ * code reset them, so one address could take about 1,440 guesses a day; now 300 a month, a 0.03 % chance). A right
+ * code or a used login link clears them (the row goes).
+ */
+export const LOGIN_TRIES_PER_DAY = 10;
+/**
  * Stores a new login code and login link for an address (bound: email, code hash, expires at, now, link hash, and the
  * account a code to connect the address is for, else NULL) and returns how many codes it got
- * in the current 15-minute window. Past 3, the stored code stays as it was and the caller sends nothing. One
+ * in the current 15-minute window, and the wrong tries of the day so far. Past 3, the stored code stays as it was and the
+ * caller sends nothing (nor when the day's tries are used up). One
  * statement on the primary: parallel requests, or a read from a replica that hasn't seen the last one, can't slip past.
  */
 const FRESH = `window_at <= ?4 - ${LOGIN_CODE_WINDOW}`;
+const NEW_DAY = `tries_at <= ?4 - 86400`;
 const SENDS = `(${FRESH} OR sends < ${LOGIN_CODES_PER_WINDOW})`;
-export const LOGIN_CODE_SQL = `INSERT INTO email_codes (email, code_hash, expires_at, tries, window_at, sends, link_hash, connect_user)
-  VALUES (?1, ?2, ?3, 0, ?4, 1, ?5, ?6)
+export const LOGIN_CODE_SQL = `INSERT INTO email_codes (email, code_hash, expires_at, tries, window_at, sends, link_hash, connect_user, tries_at)
+  VALUES (?1, ?2, ?3, 0, ?4, 1, ?5, ?6, ?4)
   ON CONFLICT (email) DO UPDATE SET
     code_hash = CASE WHEN ${SENDS} THEN ?2 ELSE code_hash END,
     link_hash = CASE WHEN ${SENDS} THEN ?5 ELSE link_hash END,
     connect_user = CASE WHEN ${SENDS} THEN ?6 ELSE connect_user END,
     expires_at = CASE WHEN ${SENDS} THEN ?3 ELSE expires_at END,
-    tries = CASE WHEN ${SENDS} THEN 0 ELSE tries END,
+    tries = CASE WHEN ${NEW_DAY} THEN 0 ELSE tries END,
+    tries_at = CASE WHEN ${NEW_DAY} THEN ?4 ELSE tries_at END,
     sends = CASE WHEN ${FRESH} THEN 1 ELSE sends + 1 END,
     window_at = CASE WHEN ${FRESH} THEN ?4 ELSE window_at END
-  RETURNING sends`;
+  RETURNING sends, tries`;
 
 /** A login code as stored: hashed with a server secret and the address, so a copy of the database (10^6 codes) can't
  *  be turned back into codes. */

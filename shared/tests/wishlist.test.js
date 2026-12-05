@@ -177,3 +177,24 @@ test('the giving-date calendar in Telegram', async () => {
   assert.equal(last.flat().find((b) => b.text === '26')?.callback_data, 'noop'); // past today + 365
   assert.ok(!last.flat().some((b) => b.text === 'Clear the date'));
 });
+
+test('gifts: a Discogs want comes back 30 days after its gift and can be reserved again; a site wish stays gone', async () => {
+  const { DatabaseSync } = await import('node:sqlite');
+  const { RESERVE_SQL } = await import('../lib/wishlist.ts');
+  const { giftHides } = await import('../lib/lib.ts');
+  const db = new DatabaseSync(':memory:');
+  db.exec(`CREATE TABLE reservations (owner_id INTEGER NOT NULL, item TEXT NOT NULL, user_id INTEGER NOT NULL, created_at INTEGER NOT NULL,
+    give_on TEXT, reminded_at INTEGER, gifted_at INTEGER, PRIMARY KEY (owner_id, item))`);
+  const now = Math.floor(Date.now() / 1000), day = 86400;
+  const gift = (item, daysAgo) => db.prepare('INSERT INTO reservations (owner_id, item, user_id, created_at, gifted_at) VALUES (1, ?, 9, ?, ?)').run(item, now - 40 * day, now - daysAgo * day);
+  gift('d:100', 40); gift('d:200', 5); gift('c:7', 40);
+  const hidden = db.prepare(`SELECT item FROM reservations WHERE ${giftHides()} ORDER BY item`).all().map((r) => r.item);
+  assert.deepEqual(hidden, ['c:7', 'd:200']);
+  const reserve = (item, user) => db.prepare(RESERVE_SQL).get(1, item, user, now, null)?.item ?? 'taken';
+  assert.equal(reserve('d:100', 3), 'd:100'); // the old gift makes way: a new, open reservation
+  assert.deepEqual({ ...db.prepare("SELECT user_id, gifted_at FROM reservations WHERE item = 'd:100'").get() }, { user_id: 3, gifted_at: null });
+  assert.equal(reserve('d:100', 4), 'taken'); // now open: someone else can't
+  assert.equal(reserve('d:200', 4), 'taken'); // a recent gift still hides it
+  assert.equal(reserve('c:7', 4), 'taken'); // a site wish that was given stays given
+  assert.equal(reserve('d:300', 4), 'd:300'); // nothing there yet
+});

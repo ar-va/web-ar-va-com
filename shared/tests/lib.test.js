@@ -372,6 +372,16 @@ test('telegramAuthUrl: Telegram login window for the bot domain, back to /auth/d
   assert.equal(back.searchParams.get('next'), 'https://music.ar-va.com/invite/abc?accept');
 });
 
+test('shelf addresses: none may be one of the site’s own pages (avatars too), whatever its case', async () => {
+  const { checkShelfName, isReservedAddress } = await import('../lib/lib.ts');
+  for (const page of ['avatars', 'settings', 'api', 'auth', 'invite', 'export']) {
+    assert.ok('error' in checkShelfName(page), page);
+    assert.ok(isReservedAddress(page.toUpperCase()), page);
+  }
+  assert.ok(!isReservedAddress('arabor'));
+  assert.deepEqual(checkShelfName('avatars-shelf'), { name: 'avatars-shelf' }); // what a Discogs user named "avatars" gets
+});
+
 test('checkShelfName: offensive and look-official names refused, ordinary ones fine', async () => {
   const { checkShelfName, nameKey } = await import('../lib/lib.ts');
   const ok = (v, admin = false) => 'name' in checkShelfName(v, admin);
@@ -543,20 +553,40 @@ test('toEmail: a Telegram message as an email, escaped, link buttons only, foote
 test('login codes: at most 3 per address per 15 minutes, decided in the one statement that stores them', async () => {
   const { LOGIN_CODE_SQL } = await import('../lib/lib.ts');
   const db = new DatabaseSync(':memory:');
-  db.exec('CREATE TABLE email_codes (email TEXT PRIMARY KEY, code_hash TEXT NOT NULL, expires_at INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0, window_at INTEGER NOT NULL, sends INTEGER NOT NULL, link_hash TEXT, connect_user INTEGER)');
+  db.exec('CREATE TABLE email_codes (email TEXT PRIMARY KEY, code_hash TEXT NOT NULL, expires_at INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0, window_at INTEGER NOT NULL, sends INTEGER NOT NULL, link_hash TEXT, connect_user INTEGER, tries_at INTEGER NOT NULL DEFAULT 0)');
   const ask = (hash, now, connect = null) => db.prepare(LOGIN_CODE_SQL).get('a@x.com', hash, now + 600, now, `link-${hash}`, connect).sends;
   assert.deepEqual([ask('h1', 1000), ask('h2', 1001), ask('h3', 1002), ask('h4', 1003), ask('h5', 1004)], [1, 2, 3, 4, 5]);
   db.prepare('UPDATE email_codes SET tries = 2').run();
   const kept = db.prepare('SELECT code_hash, tries, expires_at, link_hash FROM email_codes').get();
   assert.deepEqual({ ...kept }, { code_hash: 'h3', tries: 2, expires_at: 1602, link_hash: 'link-h3' }); // refused ones change nothing about the code or link
   assert.equal(ask('h6', 1000 + 900), 1); // a new window
-  assert.deepEqual({ ...db.prepare('SELECT code_hash, tries, window_at FROM email_codes').get() }, { code_hash: 'h6', tries: 0, window_at: 1900 });
+  // A new code doesn't give new tries: wrong ones count for the whole day (audit 2026-12-05).
+  assert.deepEqual({ ...db.prepare('SELECT code_hash, tries, window_at FROM email_codes').get() }, { code_hash: 'h6', tries: 2, window_at: 1900 });
+});
+
+test('login codes: wrong tries count per address per day, whatever code they were for', async () => {
+  const { LOGIN_CODE_SQL, LOGIN_TRIES_PER_DAY } = await import('../lib/lib.ts');
+  const db = new DatabaseSync(':memory:');
+  db.exec('CREATE TABLE email_codes (email TEXT PRIMARY KEY, code_hash TEXT NOT NULL, expires_at INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0, window_at INTEGER NOT NULL, sends INTEGER NOT NULL, link_hash TEXT, connect_user INTEGER, tries_at INTEGER NOT NULL DEFAULT 0)');
+  const ask = (now) => db.prepare(LOGIN_CODE_SQL).get('a@x.com', `h${now}`, now + 600, now, null, null);
+  // The check (store's checkLoginCode): one try used per typed code, refused at the day's limit.
+  const guess = (now) => db.prepare('UPDATE email_codes SET tries = tries + 1 WHERE email = ? AND expires_at > ? AND tries < ? RETURNING tries').get('a@x.com', now, LOGIN_TRIES_PER_DAY);
+  let now = 10_000, guesses = 0;
+  // An attacker asking for a new code every 15 minutes all day, guessing each time.
+  for (let window = 0; window < 96; window++, now += 900) {
+    const row = ask(now);
+    if (row.tries >= LOGIN_TRIES_PER_DAY) continue; // no email: the day's tries are gone
+    while (guess(now + 1)) guesses++;
+  }
+  assert.equal(guesses, LOGIN_TRIES_PER_DAY);
+  // A day after the first try of that day: tries again.
+  assert.equal(ask(10_000 + 86400).tries, 0);
 });
 
 test('login codes: a code to connect an address remembers the account, a login code clears it', async () => {
   const { LOGIN_CODE_SQL } = await import('../lib/lib.ts');
   const db = new DatabaseSync(':memory:');
-  db.exec('CREATE TABLE email_codes (email TEXT PRIMARY KEY, code_hash TEXT NOT NULL, expires_at INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0, window_at INTEGER NOT NULL, sends INTEGER NOT NULL, link_hash TEXT, connect_user INTEGER)');
+  db.exec('CREATE TABLE email_codes (email TEXT PRIMARY KEY, code_hash TEXT NOT NULL, expires_at INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0, window_at INTEGER NOT NULL, sends INTEGER NOT NULL, link_hash TEXT, connect_user INTEGER, tries_at INTEGER NOT NULL DEFAULT 0)');
   db.prepare(LOGIN_CODE_SQL).get('a@x.com', 'h1', 1600, 1000, null, 42);
   assert.equal(db.prepare('SELECT connect_user FROM email_codes').get().connect_user, 42);
   db.prepare(LOGIN_CODE_SQL).get('a@x.com', 'h2', 1601, 1001, 'link', null);
@@ -649,4 +679,48 @@ test('login link: the email has a Log in button to it, the code stays for typing
   assert.match(e.text, /482913/);
   assert.equal(maskEmail('david@example.com'), 'd•••@example.com');
   assert.equal(maskEmail('a@x.org'), 'a•••@x.org');
+});
+
+test('names and photos: Telegram fills them until the person chooses, uploads and choices stick, Telegram’s photo is kept', async () => {
+  const { PHOTO_SQL, TELEGRAM_LINKED_SQL, TELEGRAM_LOGIN_SQL, TELEGRAM_REMOVED_SQL } = await import('../lib/lib.ts');
+  const db = new DatabaseSync(':memory:');
+  db.exec(`CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT NOT NULL, username TEXT, photo_url TEXT, created_at INTEGER NOT NULL,
+    name_set INTEGER NOT NULL DEFAULT 0, photo_source TEXT, telegram_photo TEXT)`);
+  const row = (id = 5) => ({ ...db.prepare('SELECT name, username, photo_url, photo_source, telegram_photo FROM users WHERE id = ?').get(id) });
+  const login = (name, photo) => db.prepare(TELEGRAM_LOGIN_SQL).get(5, name, 'tg', photo, 1);
+  const photo = (choice, url = null, id = 5) => db.prepare(PHOTO_SQL).run(id, choice, url);
+  const UP = 'https://music.ar-va.com/avatars/k1';
+
+  login('Tg Name', 'https://t.me/a.jpg');
+  assert.deepEqual(row(), { name: 'Tg Name', username: 'tg', photo_url: 'https://t.me/a.jpg', photo_source: null, telegram_photo: 'https://t.me/a.jpg' });
+  db.prepare("UPDATE users SET name = 'Artur', name_set = 1 WHERE id = 5").run(); // setName
+  login('Tg Name', 'https://t.me/b.jpg');
+  assert.deepEqual([row().name, row().photo_url], ['Artur', 'https://t.me/b.jpg']); // the chosen name stays; the photo follows Telegram
+  photo('upload', UP);
+  login('Tg Name', 'https://t.me/c.jpg');
+  assert.deepEqual(row(), { name: 'Artur', username: 'tg', photo_url: UP, photo_source: 'upload', telegram_photo: 'https://t.me/c.jpg' });
+  photo('none');
+  assert.deepEqual([row().photo_url, row().photo_source], [null, 'none']);
+  login('Tg Name', 'https://t.me/d.jpg');
+  assert.equal(row().photo_url, null); // "none" sticks too
+  photo('telegram');
+  assert.deepEqual([row().photo_url, row().photo_source], ['https://t.me/d.jpg', null]);
+
+  // An account from before step 5: Telegram's photo only in photo_url. An upload keeps it for "Use Telegram photo".
+  db.prepare("INSERT INTO users (id, name, photo_url, created_at) VALUES (6, 'Old', 'https://t.me/old.jpg', 1)").run();
+  photo('upload', UP, 6);
+  assert.deepEqual([row(6).photo_url, row(6).telegram_photo], [UP, 'https://t.me/old.jpg']);
+  photo('telegram', null, 6);
+  assert.equal(row(6).photo_url, 'https://t.me/old.jpg');
+
+  // An email-first account: Telegram's photo when it's connected, not over an upload; gone again when it's removed.
+  db.prepare("INSERT INTO users (id, name, created_at) VALUES (-1, 'Email', 1)").run();
+  db.prepare(TELEGRAM_LINKED_SQL).get('em', 'https://t.me/e.jpg', -1);
+  assert.equal(row(-1).photo_url, 'https://t.me/e.jpg');
+  db.prepare(TELEGRAM_REMOVED_SQL).run(-1);
+  assert.deepEqual([row(-1).photo_url, row(-1).telegram_photo], [null, null]);
+  photo('upload', UP, -1);
+  db.prepare(TELEGRAM_LINKED_SQL).get('em', 'https://t.me/f.jpg', -1);
+  db.prepare(TELEGRAM_REMOVED_SQL).run(-1);
+  assert.equal(row(-1).photo_url, UP); // an upload stays through both
 });

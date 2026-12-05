@@ -25,6 +25,7 @@ const codeStep = q.has('code') && !!pendingEmail;
 const emailNote = q.get('bad') === 'email' ? 'That doesn’t look like an email address.'
   : q.get('bad') === 'check' ? 'The quick check that you’re a person didn’t go through. Please try again.'
   : q.get('bad') === 'send' ? 'The email couldn’t be sent just now. Try again later, or continue with Telegram.'
+  : q.get('bad') === 'locked' || q.has('locked') ? 'Too many wrong codes for this address today. Try again tomorrow, or continue with Telegram.'
   : q.has('wait') ? 'You asked for a few codes just now: use the newest one, or ask again in 15 minutes.'
   : q.has('wrong') ? 'That code isn’t right. Try again.'
   : q.has('expired') ? 'That code has run out or was tried too many times. Ask for a new one.'
@@ -239,7 +240,8 @@ const perks = [
   // before the check had finished, even before Turnstile had drawn its widget, the server refused it. (A spent token
   // can't come back: the layout reloads a page left through a form.) Pressed early, the button says "Checking…" and
   // sends itself once the token is there; when Turnstile wants a click, its box shows above the button meanwhile.
-  // Turnstile's script still missing after 10 s (blocked): sent as it is, and the server's message says what failed.
+  // No token after 15 s (its script blocked, or its check failed): sent as it is, and the server's message says what
+  // failed (audit 2026-12-05: waiting for the script alone left "Checking…" forever when the check itself failed).
   const form = document.querySelector<HTMLFormElement>('[data-email-send]');
   const token = () => form?.querySelector<HTMLInputElement>('[name="cf-turnstile-response"]')?.value;
   form?.addEventListener('submit', (e) => {
@@ -253,7 +255,7 @@ const perks = [
     button.setAttribute('aria-busy', 'true');
     const started = Date.now();
     const wait = setInterval(() => {
-      const blocked = !('turnstile' in window) && Date.now() - started > 10000;
+      const blocked = Date.now() - started > 15000;
       if (!token() && !blocked) return;
       clearInterval(wait);
       delete form.dataset.waiting;

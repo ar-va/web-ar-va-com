@@ -2,8 +2,8 @@
 // wantlist (synced by the browser, discogs.ts) and albums added on the site; `users.wishlist_source` picks the one shown.
 // Logged-in visitors reserve items; the owner never sees a reservation (it's left out of the owner's data entirely),
 // until the giver says they gave it. Reservers get Telegram reminders (sendReminders, from the daily cron).
-import { escapeHtml, displayDate, textToTracklist, tracklistToText, withMatchLinks, type Match, type ReleaseDetail, type ShelfRecord, type Track } from '@shared/lib/lib';
-import { RESERVATIONS_MAX, WISHES_MAX, giveOnButton, isOwned, reservationCard, reservationEnds, whereLines, ownedKey, reminderDue, reserveState, toWish, type ReserveState, type Wish } from '@shared/lib/wishlist';
+import { escapeHtml, displayDate, giftHides, textToTracklist, tracklistToText, withMatchLinks, type Match, type ReleaseDetail, type ShelfRecord, type Track } from '@shared/lib/lib';
+import { RESERVATIONS_MAX, RESERVE_SQL, WISHES_MAX, giveOnButton, isOwned, reservationCard, reservationEnds, whereLines, ownedKey, reminderDue, reserveState, toWish, type ReserveState, type Wish } from '@shared/lib/wishlist';
 import { notify } from '@shared/lib/notify';
 import { byId, db, ownerWhere, shelfSlug, userById, type User } from '@shared/lib/store';
 
@@ -98,7 +98,8 @@ export async function wishlistData(name: string, viewer: User | null) {
     q(`SELECT item FROM wish_stars WHERE owner_id = ${owner}`),
     // Who reserved: never for the owner; "someone" (0) for a logged-out visitor; the id for a logged-in one (to tell theirs).
     d.prepare(`SELECT item, gifted_at IS NOT NULL AS gifted, CASE WHEN ?2 = owner_id THEN NULL WHEN ?2 = 0 THEN 0 ELSE user_id END AS user_id,
-      CASE WHEN ?2 != 0 AND ?2 = user_id THEN give_on END AS give_on, CASE WHEN ?2 != 0 AND ?2 = user_id THEN created_at END AS reserved_at FROM reservations WHERE owner_id = ${owner}`).bind(name, viewer?.id ?? 0),
+      CASE WHEN ?2 != 0 AND ?2 = user_id THEN give_on END AS give_on, CASE WHEN ?2 != 0 AND ?2 = user_id THEN created_at END AS reserved_at FROM reservations
+      WHERE owner_id = ${owner} AND (gifted_at IS NULL OR ${giftHides()})`).bind(name, viewer?.id ?? 0),
   ]);
   const user = (users.results[0] as User | undefined) ?? null;
   if (!user) return { owner: null, source: 'custom' as WishSource, items: [] };
@@ -131,7 +132,7 @@ export async function wishCount(name: string) {
       json_extract(data, '$.title') AS title FROM wants WHERE user_id = ${owner} AND ${discogs} IS 1
       UNION ALL SELECT 'c:' || id, 0, 0, json_extract(data, '$.artist'), json_extract(data, '$.title') FROM wishes WHERE user_id = ${owner} AND ${discogs} IS NOT 1`),
     q(shelfKeysSql(owner)),
-    q(`SELECT item FROM reservations WHERE owner_id = ${owner} AND gifted_at IS NOT NULL`),
+    q(`SELECT item FROM reservations WHERE owner_id = ${owner} AND ${giftHides()}`),
   ]);
   const skip = new Set((gifted.results as { item: string }[]).map((r) => r.item));
   const keys = shelfKeys(shelf.results);
@@ -244,8 +245,7 @@ export async function reserve(ownerId: number, item: string, user: User, giveOn:
   const d = await db();
   const open = await d.prepare('SELECT count(*) AS n FROM reservations WHERE user_id = ? AND gifted_at IS NULL').bind(user.id).first<{ n: number }>();
   if ((open?.n ?? 0) >= RESERVATIONS_MAX) return 'limit';
-  const row = await d.prepare(`INSERT INTO reservations (owner_id, item, user_id, created_at, give_on) VALUES (?, ?, ?, ?, ?)
-    ON CONFLICT (owner_id, item) DO NOTHING RETURNING item`).bind(ownerId, item, user.id, now(), giveOn).first();
+  const row = await d.prepare(RESERVE_SQL).bind(ownerId, item, user.id, now(), giveOn).first();
   return row ? 'ok' : 'taken';
 }
 

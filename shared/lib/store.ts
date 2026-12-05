@@ -2,7 +2,7 @@
 import { env } from 'cloudflare:workers';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { AstroCookies } from 'astro';
-import { activeLink, channelsFor, commentNotices, connectCodeEmail, loginCodeEmail, loginCodeHash, readSigned, signed, type Channel, type NoticeTopic, LOGIN_CODE_SQL, LOGIN_CODES_PER_WINDOW, nameKey, newLoginCode, NOTICE_VERBS, NOTIFICATIONS_SQL, POST_COMMENTS_SQL, SHELF_THREAD, SITE_COMMENTS_SQL, seenUpTo, toSiteComment, type NoticeKind, type SiteComment, randomToken, seal, sha256, shelfView, siteDomain, unseal, type Match, type Overrides, type ReleaseDetail, type ShelfRecord } from './lib';
+import { activeLink, channelsFor, giftHides, PHOTO_SQL, TELEGRAM_LINKED_SQL, TELEGRAM_LOGIN_SQL, TELEGRAM_REMOVED_SQL, commentNotices, connectCodeEmail, loginCodeEmail, loginCodeHash, readSigned, signed, type Channel, type NoticeTopic, LOGIN_CODE_SQL, LOGIN_CODES_PER_WINDOW, LOGIN_TRIES_PER_DAY, nameKey, newLoginCode, NOTICE_VERBS, NOTIFICATIONS_SQL, POST_COMMENTS_SQL, SHELF_THREAD, SITE_COMMENTS_SQL, seenUpTo, toSiteComment, type NoticeKind, type SiteComment, randomToken, seal, sha256, shelfView, siteDomain, unseal, type Match, type Overrides, type ReleaseDetail, type ShelfRecord } from './lib';
 import { notify, sendEmail } from './notify';
 
 // Tables are created lazily (no migration step in the deploy).
@@ -50,7 +50,8 @@ const SCHEMA = [
   // positive); the address, and whether they want messages by email. Codes waiting to be typed, stored as hashes.
   `CREATE TABLE IF NOT EXISTS email_accounts (email TEXT PRIMARY KEY, user_id INTEGER NOT NULL UNIQUE, messages INTEGER NOT NULL DEFAULT 1)`,
   `CREATE TABLE IF NOT EXISTS email_codes (email TEXT PRIMARY KEY, code_hash TEXT NOT NULL, expires_at INTEGER NOT NULL,
-    tries INTEGER NOT NULL DEFAULT 0, window_at INTEGER NOT NULL, sends INTEGER NOT NULL, link_hash TEXT, connect_user INTEGER)`,
+    tries INTEGER NOT NULL DEFAULT 0, window_at INTEGER NOT NULL, sends INTEGER NOT NULL, link_hash TEXT, connect_user INTEGER,
+    tries_at INTEGER NOT NULL DEFAULT 0)`,
   // Telegram accounts connected to an account (2026-12-05: either way in, one account). Filled once from the Telegram
   // accounts that existed (their id is their Telegram id); a marker in `migrations` keeps it to once, so a Telegram
   // someone removes isn't put back on the next start. Statements of this batch run in order, in one transaction.
@@ -71,7 +72,8 @@ const COLUMNS = ['ALTER TABLE users ADD COLUMN shelf_note TEXT', 'ALTER TABLE us
   'ALTER TABLE users ADD COLUMN wishlist_source TEXT', 'ALTER TABLE users ADD COLUMN notifications_seen_at INTEGER',
   'ALTER TABLE email_codes ADD COLUMN link_hash TEXT', 'ALTER TABLE email_codes ADD COLUMN connect_user INTEGER',
   'ALTER TABLE users ADD COLUMN notify TEXT', 'ALTER TABLE users ADD COLUMN name_set INTEGER NOT NULL DEFAULT 0',
-  'ALTER TABLE users ADD COLUMN photo_source TEXT', 'ALTER TABLE users ADD COLUMN telegram_photo TEXT'];
+  'ALTER TABLE users ADD COLUMN photo_source TEXT', 'ALTER TABLE users ADD COLUMN telegram_photo TEXT',
+  'ALTER TABLE email_codes ADD COLUMN tries_at INTEGER NOT NULL DEFAULT 0'];
 
 let ready: Promise<unknown> | null = null;
 
@@ -140,11 +142,7 @@ export const canCollect = (u: User | null) => !!u && (u.is_collector === 1 || is
 
 /** A Telegram account's login: its name and photo from Telegram (unless they chose their own here), its @username. */
 export async function saveTelegramUser(u: { id: number; name: string; username: string | null; photoUrl: string | null }) {
-  return (await (await db()).prepare(
-    `INSERT INTO users (id, name, username, photo_url, telegram_photo, created_at) VALUES (?1, ?2, ?3, ?4, ?4, ?5)
-     ON CONFLICT (id) DO UPDATE SET name = IIF(name_set = 1, name, ?2), username = ?3, telegram_photo = ?4,
-       photo_url = IIF(photo_source IS NULL, ?4, photo_url) RETURNING *`,
-  ).bind(u.id, u.name, u.username, u.photoUrl, now()).first<User>())!;
+  return (await (await db()).prepare(TELEGRAM_LOGIN_SQL).bind(u.id, u.name, u.username, u.photoUrl, now()).first<User>())!;
 }
 
 export const userById = async (id: number) => (await db()).prepare('SELECT * FROM users WHERE id = ?').bind(id).first<User>();
@@ -187,7 +185,6 @@ export async function startSession(cookies: AstroCookies, user: { id: number; na
 // ---- Email accounts ----
 
 const CODE_SECONDS = 600;
-const CODE_TRIES = 5;
 // The key login codes are hashed with (loginCodeHash): codes are made and checked only by ar-va.com's Worker.
 const codeKey = () => env.TELEGRAM_BOT_TOKEN ?? '';
 
@@ -195,12 +192,13 @@ const codeKey = () => env.TELEGRAM_BOT_TOKEN ?? '';
  * Emails a new login code and login link (`link` turns the link's random key into its address), unless this address
  * already had 3 in the last 15 minutes ('failed': the email didn't go). The link's key is stored hashed like the code.
  */
-export async function requestLoginCode(email: string, link: (key: string) => string): Promise<'sent' | 'wait' | 'failed'> {
+export async function requestLoginCode(email: string, link: (key: string) => string): Promise<'sent' | 'wait' | 'locked' | 'failed'> {
   const code = newLoginCode();
   const key = randomToken();
   const row = await (await db()).prepare(LOGIN_CODE_SQL)
-    .bind(email, await loginCodeHash(code, email, codeKey()), now() + CODE_SECONDS, now(), await linkHash(key), null).first<{ sends: number }>();
+    .bind(email, await loginCodeHash(code, email, codeKey()), now() + CODE_SECONDS, now(), await linkHash(key), null).first<{ sends: number; tries: number }>();
   if (!row || row.sends > LOGIN_CODES_PER_WINDOW) return 'wait';
+  if (row.tries >= LOGIN_TRIES_PER_DAY) return 'locked';
   return (await sendEmail(email, loginCodeEmail(code, link(key)))) ? 'sent' : 'failed';
 }
 
@@ -232,20 +230,24 @@ export async function finishEmailLogin(cookies: AstroCookies, url: URL, email: s
 }
 
 /**
- * Checks a typed code. Each check uses up one of the 5 tries first (in one statement, so parallel guesses can't get
- * more); the right code is used up too. The row stays after the tries run out, so the 15-minute limit still holds.
+ * Checks a typed code. Each check uses up one of the day's tries first (LOGIN_TRIES_PER_DAY, in one statement, so
+ * parallel guesses can't get more); the right code is used up too. The row stays after the tries run out, so the
+ * limits still hold. 'locked': the day's tries are used up.
  * `connectUser`: a code to add the address to that account (settings), never a login code, and the other way round.
  */
-export async function checkLoginCode(email: string, code: string, connectUser: number | null = null): Promise<'ok' | 'wrong' | 'expired'> {
+export async function checkLoginCode(email: string, code: string, connectUser: number | null = null): Promise<'ok' | 'wrong' | 'expired' | 'locked'> {
   const d = await db();
   const row = await d.prepare('UPDATE email_codes SET tries = tries + 1 WHERE email = ? AND expires_at > ? AND tries < ? AND connect_user IS ? RETURNING code_hash, tries')
-    .bind(email, now(), CODE_TRIES, connectUser).first<{ code_hash: string; tries: number }>();
-  if (!row) return 'expired';
+    .bind(email, now(), LOGIN_TRIES_PER_DAY, connectUser).first<{ code_hash: string; tries: number }>();
+  if (!row) {
+    const left = await d.prepare('SELECT tries FROM email_codes WHERE email = ?').bind(email).first<{ tries: number }>();
+    return (left?.tries ?? 0) >= LOGIN_TRIES_PER_DAY ? 'locked' : 'expired';
+  }
   if (/^\d{6}$/.test(code.trim()) && row.code_hash === await loginCodeHash(code.trim(), email, codeKey())) {
     await d.prepare('DELETE FROM email_codes WHERE email = ?').bind(email).run();
     return 'ok';
   }
-  return row.tries >= CODE_TRIES ? 'expired' : 'wrong';
+  return row.tries >= LOGIN_TRIES_PER_DAY ? 'locked' : 'wrong';
 }
 
 const NAME_MAX = 64;
@@ -316,14 +318,15 @@ export async function setName(user: User, name: unknown) {
  * the caller to delete from R2.
  */
 export async function setPhoto(user: User, choice: { upload: string } | 'none' | 'telegram') {
-  const source = typeof choice === 'object' ? 'upload' : choice === 'none' ? 'none' : null;
-  // Following Telegram (source null), the photo shown is Telegram's: telegram_photo, or photo_url on accounts from
-  // before step 5, which have no telegram_photo yet.
-  await (await db()).prepare(`UPDATE users SET telegram_photo = IIF(photo_source IS NULL, COALESCE(telegram_photo, photo_url), telegram_photo),
-      photo_url = CASE WHEN ?2 = 'upload' THEN ?3 WHEN ?2 = 'none' THEN NULL ELSE IIF(photo_source IS NULL, photo_url, telegram_photo) END,
-      photo_source = ?4 WHERE id = ?1`)
-    .bind(user.id, typeof choice === 'object' ? 'upload' : choice, typeof choice === 'object' ? choice.upload : null, source).run();
-  return user.photo_source === 'upload' ? user.photo_url : null;
+  const d = await db();
+  // The photo before, read in the same transaction as the change: two uploads at once each get back the one they
+  // really replaced, so neither file is left behind (audit 2026-12-05).
+  const [before] = await d.batch([
+    d.prepare('SELECT photo_url, photo_source FROM users WHERE id = ?').bind(user.id),
+    d.prepare(PHOTO_SQL).bind(user.id, typeof choice === 'object' ? 'upload' : choice, typeof choice === 'object' ? choice.upload : null),
+  ]);
+  const old = before.results[0] as { photo_url: string | null; photo_source: string | null } | undefined;
+  return old?.photo_source === 'upload' ? old.photo_url : null;
 }
 
 // ---- One account, two ways in (docs/superpowers/specs/2026-12-05-accounts-design.md) ----
@@ -342,8 +345,7 @@ export async function telegramLogin(tg: TelegramProfile): Promise<User | 'remove
     const linked = await userByTelegram(tg.id);
     if (linked) {
       if (linked.id === tg.id) return saveTelegramUser(tg);
-      return (await d.prepare(`UPDATE users SET username = ?1, telegram_photo = ?2, photo_url = IIF(photo_source IS NULL, ?2, photo_url)
-        WHERE id = ?3 RETURNING *`).bind(tg.username, tg.photoUrl, linked.id).first<User>())!;
+      return (await d.prepare(TELEGRAM_LINKED_SQL).bind(tg.username, tg.photoUrl, linked.id).first<User>())!;
     }
     if (await userById(tg.id)) return 'removed';
     try {
@@ -364,7 +366,7 @@ export async function telegramLogin(tg: TelegramProfile): Promise<User | 'remove
  * already does; 'has': this account already has an address). The code works only typed in settings while logged in
  * as this account (checkLoginCode with connectUser), so a forwarded email adds nothing.
  */
-export async function requestConnectCode(user: User, email: string): Promise<'sent' | 'wait' | 'failed' | 'taken' | 'yours' | 'has'> {
+export async function requestConnectCode(user: User, email: string): Promise<'sent' | 'wait' | 'locked' | 'failed' | 'taken' | 'yours' | 'has'> {
   const d = await db();
   const [owner, own] = await Promise.all([
     d.prepare('SELECT user_id FROM email_accounts WHERE email = ?').bind(email).first<{ user_id: number }>(),
@@ -374,13 +376,14 @@ export async function requestConnectCode(user: User, email: string): Promise<'se
   if (own) return 'has';
   const code = newLoginCode();
   const row = await d.prepare(LOGIN_CODE_SQL)
-    .bind(email, await loginCodeHash(code, email, codeKey()), now() + CODE_SECONDS, now(), null, user.id).first<{ sends: number }>();
+    .bind(email, await loginCodeHash(code, email, codeKey()), now() + CODE_SECONDS, now(), null, user.id).first<{ sends: number; tries: number }>();
   if (!row || row.sends > LOGIN_CODES_PER_WINDOW) return 'wait';
+  if (row.tries >= LOGIN_TRIES_PER_DAY) return 'locked';
   return (await sendEmail(email, connectCodeEmail(code))) ? 'sent' : 'failed';
 }
 
 /** Settings → the typed code: the address joins this account (messages on), unless it was taken meanwhile. */
-export async function connectEmail(user: User, email: string, code: string): Promise<'ok' | 'wrong' | 'expired' | 'taken'> {
+export async function connectEmail(user: User, email: string, code: string): Promise<'ok' | 'wrong' | 'expired' | 'locked' | 'taken'> {
   const checked = await checkLoginCode(email, code, user.id);
   if (checked !== 'ok') return checked;
   try {
@@ -401,7 +404,7 @@ export async function removeTelegram(user: User) {
   const r = await d.prepare('DELETE FROM telegram_accounts WHERE user_id = ?1 AND EXISTS (SELECT 1 FROM email_accounts WHERE user_id = ?1)').bind(user.id).run();
   if (!r.meta.changes) return false;
   // Its photo goes with it (spec: removing a way in removes its data); an uploaded one stays.
-  await d.prepare('UPDATE users SET telegram_photo = NULL, photo_url = IIF(photo_source IS NULL, NULL, photo_url) WHERE id = ?').bind(user.id).run();
+  await d.prepare(TELEGRAM_REMOVED_SQL).bind(user.id).run();
   return true;
 }
 
@@ -448,7 +451,7 @@ export async function connectTelegram(cookies: AstroCookies, user: User, p: Pend
   try {
     await d.batch([
       d.prepare('INSERT INTO telegram_accounts (telegram_id, user_id) VALUES (?, ?)').bind(p.t, user.id),
-      d.prepare('UPDATE users SET username = ?1, telegram_photo = ?2, photo_url = IIF(photo_source IS NULL, ?2, photo_url) WHERE id = ?3').bind(p.un, p.p, user.id),
+      d.prepare(TELEGRAM_LINKED_SQL).bind(p.un, p.p, user.id),
     ]);
     return 'ok';
   } catch {
@@ -726,9 +729,9 @@ export async function directory(perShelf = 5) {
       -- Records on the shown wishlist, gifted ones left out (for its button; shortcut: ones already on the shelf still
       -- count here, so a list of only owned records shows a button to an empty page; fine until someone notices).
       (SELECT COUNT(*) FROM wants w WHERE w.user_id = users.id AND users.wishlist_source = 'discogs' AND NOT EXISTS
-        (SELECT 1 FROM reservations r WHERE r.owner_id = users.id AND r.item = 'd:' || w.release_id AND r.gifted_at IS NOT NULL))
+        (SELECT 1 FROM reservations r WHERE r.owner_id = users.id AND r.item = 'd:' || w.release_id AND ${giftHides('r.')}))
       + (SELECT COUNT(*) FROM wishes c WHERE c.user_id = users.id AND users.wishlist_source IS NOT 'discogs' AND NOT EXISTS
-        (SELECT 1 FROM reservations r WHERE r.owner_id = users.id AND r.item = 'c:' || c.id AND r.gifted_at IS NOT NULL)) AS wishes
+        (SELECT 1 FROM reservations r WHERE r.owner_id = users.id AND r.item = 'c:' || c.id AND ${giftHides('r.')})) AS wishes
       FROM users JOIN records ON records.user_id = users.id
       WHERE discogs_username IS NOT NULL AND ${collectorSql('users.')} GROUP BY users.id ORDER BY latest DESC`),
     d.prepare(latest),

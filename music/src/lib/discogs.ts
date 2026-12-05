@@ -2,7 +2,7 @@
 // per-address limit (measured 2026-10-27: 71 of 25 used before our first request). Instead it signs requests that
 // the collector's browser sends (src/music/sync.ts) and stores what the browser brings back.
 import { env } from 'cloudflare:workers';
-import { oauthHeader, safeCoverUrl, safeStreamingUrl, seal, signablePath, toReleaseDetail, toShelfRecord, unseal, type CollectionField, type Match } from '@shared/lib/lib';
+import { isReservedAddress, oauthHeader, safeCoverUrl, safeStreamingUrl, seal, signablePath, toReleaseDetail, toShelfRecord, unseal, type CollectionField, type Match } from '@shared/lib/lib';
 import { spotifyMatch } from './spotify';
 import { youtubeMatch } from './youtube';
 import { db, type User } from '@shared/lib/store';
@@ -52,9 +52,12 @@ export async function setUsername(user: User, username: string) {
   if (taken?.discogs) return `The Discogs account “${username}” is already connected to another shelf.`;
   if (taken) return `“${username}” is already another collector’s shelf address, so the two shelves would clash. Please message the site’s admin.`;
   const switched = user.discogs_username && user.discogs_username.toLowerCase() !== username.toLowerCase();
+  // A Discogs name that's one of the site's own addresses (settings, api, avatars…) would put the shelf behind that
+  // page: it gets "<name>-shelf" instead, unless the collector already chose an address (audit 2026-12-05).
+  const address = isReservedAddress(username) ? `${username.toLowerCase()}-shelf` : null;
   await d.batch([
     ...(switched ? [d.prepare('DELETE FROM records WHERE user_id = ?').bind(user.id), d.prepare('DELETE FROM wants WHERE user_id = ?').bind(user.id)] : []),
-    d.prepare('UPDATE users SET discogs_username = ?, sync_error = NULL WHERE id = ?').bind(username, user.id),
+    d.prepare('UPDATE users SET discogs_username = ?, shelf_name = COALESCE(shelf_name, ?), sync_error = NULL WHERE id = ?').bind(username, address, user.id),
   ]);
   return null;
 }

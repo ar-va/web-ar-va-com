@@ -78,6 +78,7 @@ const ways: Record<string, [string, boolean?]> = {
   'email=wait': ['You asked for a few codes just now: use the newest one, or ask again in 15 minutes.', true],
   'email=wrong': ['That code isn’t right. Try again.', true],
   'email=expired': ['That code has run out or was tried too many times. Ask for a new one.', true],
+  'email=locked': ['Too many wrong codes for that address today. Try again tomorrow.', true],
   'telegram=ok': ['Telegram is connected: you can log in with it too.'],
   'telegram=removed': ['Telegram is removed. Log in with your email from now on.'],
   'telegram=taken': ['That Telegram already belongs to another account. Log in with it there, or connect another one.', true],

@@ -571,7 +571,11 @@ html[data-header-hidden] .stick-under-header { top: 0.75rem; }
   /* Phones: a little tighter, so filters + Sort + the view switch share one row on a 360 px screen. */
   @media (max-width: 639px) { .ctl { --pad: 0.625rem; } }
 }
-:is(.ctl, .btn-primary, .chip) { --edge-bw: var(--bw); --text-edge: calc(var(--pad) + var(--h) / 2 * (1 - pi / 4) - var(--bw)); }
+/* The words' room for every round-ended thing with words in it: the pills, and others that state --h and --pad and pad
+   with var(--text-edge) (.pill-text for one-off ones: the toast, the reserve box's date field). */
+:is(.ctl, .btn-primary, .chip, .pill-text, .search-field input, #filters-panel .active-tag, .filter-group.open) {
+  --edge-bw: var(--bw); --text-edge: calc(var(--pad) + var(--h) / 2 * (1 - pi / 4) - var(--bw));
+}
 :is(.ctl, .btn-primary, .chip) > :is(svg, img):first-child { margin-inline-start: calc((var(--h) - var(--icon)) / 2 - var(--edge-bw) - var(--text-edge)); }
 /* :where keeps this as specific as the first-child rule, so .pill-icon below can undo both. */
 :is(.ctl, .btn-primary, .chip) > :is(svg, img):last-child:where(:not(:first-child)) { margin-inline-end: calc((var(--h) - var(--icon)) / 2 - var(--edge-bw) - var(--text-edge)); }
@@ -637,7 +641,8 @@ html[data-header-hidden] .stick-under-header { top: 0.75rem; }
   flex-wrap: wrap;
   align-items: center;
   min-height: 2rem;
-  padding-right: calc(12px + 1rem * (1 - pi / 4)); /* words at its round end: see "Pill edges" */
+  --h: 2rem; --pad: 12px;
+  padding-right: var(--text-edge); /* words at its round end: see "Pill edges" */
   border-radius: 1rem;
   vertical-align: baseline;
   background: var(--well);
@@ -648,8 +653,9 @@ html[data-header-hidden] .stick-under-header { top: 0.75rem; }
 #filters-panel .active-tag {
   display: inline-flex;
   align-items: center;
-  height: 2rem;
-  padding: 0 calc(12px + 1rem * (1 - pi / 4)); /* see "Pill edges" */
+  --h: 2rem; --pad: 12px;
+  height: var(--h);
+  padding: 0 var(--text-edge); /* see "Pill edges" */
   border-radius: 9999px;
   vertical-align: baseline;
   background: var(--on-bg);
@@ -664,8 +670,8 @@ html[data-header-hidden] .stick-under-header { top: 0.75rem; }
 .dark .search-field { color: var(--color-zinc-200); }
 .search-field input {
   /* Its round ends as in "Pill edges": the magnifier concentric with the left one, typing ending clear of the right. */
-  --h: 2rem;
-  width: 16rem; height: var(--h); padding: 0 calc(0.75rem + var(--h) / 2 * (1 - pi / 4)) 0 2rem; border-radius: 9999px; background: var(--well);
+  --h: 2rem; --pad: 0.75rem;
+  width: 16rem; height: var(--h); padding: 0 var(--text-edge) 0 2rem; border-radius: 9999px; background: var(--well);
   font-size: 0.875rem; color: var(--color-zinc-900); transition: background-color 0.15s;
 }
 .dark .search-field input { color: #fff; }
@@ -686,7 +692,7 @@ html[data-header-hidden] .stick-under-header { top: 0.75rem; }
   .list-toolbar .ctl svg:first-child { width: 1.125rem; height: 1.125rem; }
   /* Search fills the rest of the bar as an open field (the other controls sit together on the left). */
   .list-toolbar .search-field { flex: 1; min-width: 0; }
-  .list-toolbar .search-field input { --h: 2.5rem; width: 100%; padding: 0 calc(0.75rem + var(--h) / 2 * (1 - pi / 4)) 0 2.5rem; }
+  .list-toolbar .search-field input { --h: 2.5rem; width: 100%; padding-left: 2.5rem; }
   .list-toolbar .search-field svg { left: calc((2.5rem - 1.125rem) / 2); width: 1.125rem; height: 1.125rem; }
   .list-toolbar .view-switch { height: 2.5rem; width: 4.5rem; }
   .list-toolbar .view-btn, .list-toolbar .view-knob { height: 2rem; width: 2rem; }
