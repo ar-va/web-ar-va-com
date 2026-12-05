@@ -164,8 +164,8 @@ const menu = MAIN_SITE_PUBLIC && !minimal;
     item('settings').href = `${music}/settings`;
     // Log out is a form post to settings, so only on the music site (Astro refuses cross-site posts).
     if (location.host === `music.${base}`) item('logout').hidden = false;
-    // Opening, the menu springs out of the avatar (shared/scripts/grow.ts, loaded by the Layout).
-    // Closing, it shrinks back into the avatar first (shrinkTo). Open / closed = the avatar's aria-expanded.
+    // Opening, the menu fades in growing from the avatar (shared/scripts/grow.ts, loaded by the Layout); closing, the
+    // reverse before it's hidden (shrinkTo). Open / closed = the avatar's aria-expanded.
     const isOpen = () => a.getAttribute('aria-expanded') === 'true';
     const toggle = (open) => {
       if (open === isOpen()) return;

@@ -72,7 +72,7 @@ if (bell && menu && !bell.hidden) {
   fetch('/api/notifications').then(async (r) => (r.status === 401 ? loggedOut() : render(r.ok ? (await r.json()).items ?? [] : [])))
     .catch(() => render([]));
 
-  // Opening and closing as the account menu does (Header.astro): springs out of the bell, shrinks back into it.
+  // Opening and closing as the account menu does (Header.astro): it fades in growing from the bell, and the reverse.
   const isOpen = () => bell.getAttribute('aria-expanded') === 'true';
   const toggle = (open: boolean) => {
     if (open === isOpen()) return;

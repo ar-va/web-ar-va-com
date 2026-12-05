@@ -5,7 +5,7 @@ export function filtersPanel(toggleId = 'filters-toggle', panelId = 'filters-pan
   const toggle = document.getElementById(toggleId);
   const panel = document.getElementById(panelId);
   if (!toggle || !panel) return;
-  // Open / closed = the button's aria-expanded (closing, the panel shrinks back into it before it's hidden).
+  // Open / closed = the button's aria-expanded (closing, the panel fades out toward it before it's hidden).
   const isOpen = () => toggle.getAttribute('aria-expanded') === 'true';
   const show = (open: boolean) => {
     if (open === isOpen()) return;

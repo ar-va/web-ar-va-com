@@ -23,13 +23,12 @@ const icon = size === 'md' ? 'w-5 h-5' : 'w-4 h-4';
     class={`${button} grid place-items-center rounded-full cursor-pointer text-kikyo-600 dark:text-kikyo-400 hover:bg-[var(--well-hover)] aria-expanded:bg-[var(--on-bg)] aria-expanded:text-[var(--on-text)] focus-visible:outline-2 focus-visible:outline-kikyo-500 motion-safe:active:scale-95 transition-[transform,background-color]`}>
     <svg class={icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3" /><rect x="3.5" y="14" width="4" height="6" rx="1.5" /><rect x="16.5" y="14" width="4" height="6" rx="1.5" /></svg>
   </button>
-  <!-- The menu opens over its button: the glass card grows out of the button's violet circle, which stays in its top-right
-       corner (bottom-right when it opens upward) and closes it (user 2026-11-21; a violet menu was tried and the glass
-       one kept). Beside it a "Listen on" title
-       fills the row (user 2026-11-21: the row was empty). The row stays put while the menu grows (data-grow-keep): the
-       twin is the button, and the growing shape reveals the title. -->
+  <!-- The menu opens over its button: the glass card fades in around the button's violet circle (shared/scripts/grow.ts),
+       which stays in its top-right corner (bottom-right when it opens upward) and closes it (user 2026-11-21; a violet
+       menu was tried and the glass one kept). Beside it a "Listen on" title fills the row (user 2026-11-21: the row was
+       empty); the row's circle is a twin of the button, in the same place. -->
   <div id={menuId} popover="manual" class="listen-pop glass m-0 min-w-48 rounded-2xl p-1.5 text-sm open:flex flex-col">
-    <div data-listen-head data-grow-keep class="flex items-center justify-between gap-3">
+    <div data-listen-head class="flex items-center justify-between gap-3">
       <span class="pl-3 text-sm font-medium text-zinc-500 dark:text-zinc-400">Listen on</span>
       <button type="button" data-listen-close aria-label="Close the menu" title="Close"
         class={`${button} shrink-0 grid place-items-center rounded-full cursor-pointer bg-[var(--on-bg)] hover:bg-[var(--on-bg-hover)] text-[var(--on-text)] focus-visible:outline-2 focus-visible:outline-kikyo-500`}>
