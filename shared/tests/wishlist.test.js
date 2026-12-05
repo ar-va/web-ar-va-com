@@ -190,11 +190,15 @@ test('gifts: a Discogs want comes back 30 days after its gift and can be reserve
   gift('d:100', 40); gift('d:200', 5); gift('c:7', 40);
   const hidden = db.prepare(`SELECT item FROM reservations WHERE ${giftHides()} ORDER BY item`).all().map((r) => r.item);
   assert.deepEqual(hidden, ['c:7', 'd:200']);
-  const reserve = (item, user) => db.prepare(RESERVE_SQL).get(1, item, user, now, null)?.item ?? 'taken';
+  const reserve = (item, user, max = 20) => db.prepare(RESERVE_SQL).get(1, item, user, now, null, max)?.item ?? 'taken';
   assert.equal(reserve('d:100', 3), 'd:100'); // the old gift makes way: a new, open reservation
   assert.deepEqual({ ...db.prepare("SELECT user_id, gifted_at FROM reservations WHERE item = 'd:100'").get() }, { user_id: 3, gifted_at: null });
   assert.equal(reserve('d:100', 4), 'taken'); // now open: someone else can't
   assert.equal(reserve('d:200', 4), 'taken'); // a recent gift still hides it
   assert.equal(reserve('c:7', 4), 'taken'); // a site wish that was given stays given
   assert.equal(reserve('d:300', 4), 'd:300'); // nothing there yet
+  // The reserver's limit is part of the statement (stress test 2026-12-05: checked before it, parallel requests passed it).
+  for (let i = 0; i < 3; i++) assert.equal(reserve(`c:${50 + i}`, 6, 3), `c:${50 + i}`);
+  assert.equal(reserve('c:60', 6, 3), 'taken'); // a fourth with a limit of 3
+  assert.equal(db.prepare('SELECT count(*) AS n FROM reservations WHERE user_id = 6').get().n, 3);
 });

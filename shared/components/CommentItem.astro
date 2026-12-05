@@ -2,6 +2,7 @@
 // One comment: author, date, text with clickable links, and Reply / Edit / Delete on one line. Edit swaps the text
 // for an editor in place; Reply opens a box under the comment. Both have Cancel (behaviour: src/scripts/comments.ts).
 import { COMMENT_MAX, type Comment, type User } from '../lib/store';
+import { dateFormat } from '../lib/lib';
 import LinkedText from './LinkedText.astro';
 import Avatar from './Avatar.astro';
 
@@ -15,7 +16,7 @@ interface Props {
 }
 const { comment: c, user, canDelete, action, hidden, small = false } = Astro.props;
 const own = !!user && user.id === c.author_id;
-const date = (s: number) => new Date(s * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const date = (s: number) => dateFormat({ month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(s * 1000));
 const field = 'w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-night-surface px-3.5 py-2.5 text-zinc-900 dark:text-white leading-relaxed focus:outline-none focus:border-kikyo-500 transition-colors resize-y';
 const primary = 'btn-primary btn-sm';
 const quiet = 'text-sm font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-white px-3 py-1.5 rounded-full transition-colors';

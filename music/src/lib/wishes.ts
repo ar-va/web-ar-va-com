@@ -275,10 +275,11 @@ export async function closeOwnedReservations(owner: User) {
 /** 'ok', 'taken' (someone was quicker) or 'limit' (RESERVATIONS_MAX open ones already). */
 export async function reserve(ownerId: number, item: string, user: User, giveOn: string | null): Promise<'ok' | 'taken' | 'limit'> {
   const d = await db();
+  const row = await d.prepare(RESERVE_SQL).bind(ownerId, item, user.id, now(), giveOn, RESERVATIONS_MAX).first();
+  if (row) return 'ok';
+  // Not reserved: someone was quicker, or this person is at the limit (which RESERVE_SQL checks itself).
   const open = await d.prepare('SELECT count(*) AS n FROM reservations WHERE user_id = ? AND gifted_at IS NULL').bind(user.id).first<{ n: number }>();
-  if ((open?.n ?? 0) >= RESERVATIONS_MAX) return 'limit';
-  const row = await d.prepare(RESERVE_SQL).bind(ownerId, item, user.id, now(), giveOn).first();
-  return row ? 'ok' : 'taken';
+  return (open?.n ?? 0) >= RESERVATIONS_MAX ? 'limit' : 'taken';
 }
 
 /** The reserver's own open reservation: cancelled (true when there was one). */

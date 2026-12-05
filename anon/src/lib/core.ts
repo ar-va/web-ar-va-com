@@ -26,7 +26,9 @@ export function cleanText(raw: unknown) {
 export const excerpt = (s: string, max = 300) => (s.length > max ? `${s.slice(0, max).trimEnd()}…` : s);
 
 /** "Nov 17, 2026": the day only. Public pages never show the time a message was sent. */
-export const day = (s: number) => new Date(s * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+// Made once: toLocaleDateString makes a new formatter on every call (slow; stress test 2026-12-05).
+const dayFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+export const day = (s: number) => dayFormat.format(new Date(s * 1000));
 
 /** "3 hours ago", "yesterday", then the date. */
 export function ago(s: number, at = now()) {

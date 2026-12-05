@@ -153,7 +153,8 @@ const viewBtn = 'relative z-10 h-6 w-6 inline-flex items-center justify-center r
               data-released={r.releasedYear ?? ''}
               data-released-on={r.releasedOn ?? r.releasedYear ?? ''}
               data-genres={r.genres.map((g) => g.toLowerCase()).join('|')}
-              data-search={`${r.record.artist} ${r.record.title} ${r.search}`.toLowerCase()}>
+              data-search={`${r.record.artist} ${r.record.title} ${r.search}`.toLowerCase()}
+              data-artist={r.record.artist} data-title={r.record.title} data-marks={r.marks?.length ? r.marks.join(' ') : undefined} data-badge={r.badge?.text}>
               <ShelfItem record={r.record} href={r.href} eager={i < 12} badge={r.badge} top={r.top && !starAction} marks={r.marks} />
               {starAction && (
                 <form method="post" action={starAction} data-star-form class="absolute right-2 top-2 z-20">
@@ -170,30 +171,32 @@ const viewBtn = 'relative z-10 h-6 w-6 inline-flex items-center justify-center r
           ))}
         </ul>
 
-        <!-- The same records listed like blog articles: date added, artist – title, genres on the right. -->
-        <ul id="records-list" hidden class="group/list flex flex-col mt-4" role="list">
-          {items.map((r) => (
-            <li data-record={r.id} class="flex items-center justify-between group py-2.5 gap-4 border-b border-zinc-100 dark:border-zinc-800/40 last:border-none">
-              <div class="flex items-center min-w-0 flex-grow pr-4">
-                <div class="hidden sm:flex items-center shrink-0">
-                  <time class="mr-4 text-zinc-500 text-sm tabular-nums" datetime={r.added.slice(0, 10)}>{r.added.slice(0, 10)}</time>
-                </div>
-                <!-- After the date (user 2026-11-25), a small cover when the list's covers are on (lazy: a hidden image isn't downloaded). -->
-                <a href={r.href} tabindex="-1" aria-hidden="true" class="hidden group-[.covers]/list:block shrink-0 mr-4">
-                  {r.record.cover
-                    ? <img src={r.record.cover} alt="" width="40" height="40" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="w-10 h-10 rounded-md object-cover bg-zinc-100 dark:bg-zinc-800" />
-                    : <span class="block w-10 h-10 rounded-md bg-kikyo-100 dark:bg-kikyo-950"></span>}
-                </a>
-                <a href={r.href} class="text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white underline decoration-zinc-300 dark:decoration-zinc-700 hover:decoration-zinc-500 dark:hover:decoration-zinc-400 underline-offset-4 transition-colors text-base truncate block min-w-0">
-                  <StarIcon class={`${r.top ? 'inline' : 'hidden'} w-4 h-4 mr-1.5 align-[-2px] text-bengara dark:text-bengara-light`} data-star /><span class="text-zinc-500 dark:text-zinc-400">{r.record.artist} –</span> {r.record.title}
-                </a>
-                {r.marks?.map((m) => <WishIcon name={m} class="ml-2 w-4 h-4 shrink-0 text-zinc-500" label={m === 'where' ? 'Where to get it' : 'A note'} />)}
-                {r.badge && <span class="ml-2 shrink-0 text-sm text-zinc-500">{r.badge.text}</span>}
+        <!-- The same records listed like blog articles: date added, artist – title, genres on the right. Its rows are made
+             from the one below the first time the list is shown, from what each shelf record holds (data-*): drawn on the
+             server for every record, they were over half of a big shelf's page and of its time (stress test 2026-12-05:
+             3.2 of 5.7 MB at 2,000 records). -->
+        <ul id="records-list" hidden class="group/list flex flex-col mt-4" role="list"></ul>
+        <template id="list-row">
+          <li class="flex items-center justify-between group py-2.5 gap-4 border-b border-zinc-100 dark:border-zinc-800/40 last:border-none">
+            <div class="flex items-center min-w-0 flex-grow pr-4">
+              <div class="hidden sm:flex items-center shrink-0">
+                <time class="mr-4 text-zinc-500 text-sm tabular-nums" data-f="added"></time>
               </div>
-              <span class="hidden sm:block text-sm text-zinc-500 shrink-0 truncate max-w-[40%] text-right">{r.genres.map((g) => g.toLowerCase()).join(', ')}</span>
-            </li>
-          ))}
-        </ul>
+              <!-- After the date (user 2026-11-25), a small cover when the list's covers are on (lazy: a hidden image isn't downloaded). -->
+              <a tabindex="-1" aria-hidden="true" class="hidden group-[.covers]/list:block shrink-0 mr-4" data-f="thumb">
+                <img alt="" width="40" height="40" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="w-10 h-10 rounded-md object-cover bg-zinc-100 dark:bg-zinc-800" data-f="cover" />
+                <span class="block w-10 h-10 rounded-md bg-kikyo-100 dark:bg-kikyo-950" data-f="nocover"></span>
+              </a>
+              <a class="text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white underline decoration-zinc-300 dark:decoration-zinc-700 hover:decoration-zinc-500 dark:hover:decoration-zinc-400 underline-offset-4 transition-colors text-base truncate block min-w-0" data-f="link">
+                <StarIcon class="hidden w-4 h-4 mr-1.5 align-[-2px] text-bengara dark:text-bengara-light" data-star /><span class="text-zinc-500 dark:text-zinc-400" data-f="artist"></span> <span data-f="title"></span>
+              </a>
+              <span data-mark="where" class="contents"><WishIcon name="where" class="ml-2 w-4 h-4 shrink-0 text-zinc-500" label="Where to get it" /></span>
+              <span data-mark="note" class="contents"><WishIcon name="note" class="ml-2 w-4 h-4 shrink-0 text-zinc-500" label="A note" /></span>
+              <span class="ml-2 shrink-0 text-sm text-zinc-500" data-f="badge"></span>
+            </div>
+            <span class="hidden sm:block text-sm text-zinc-500 shrink-0 truncate max-w-[40%] text-right" data-f="genres"></span>
+          </li>
+        </template>
 
         <div id="filter-info" data-noun={noun} class="hidden mt-6 text-sm text-zinc-500 items-baseline">
           <span id="filter-info-text"></span>
@@ -207,7 +210,9 @@ const viewBtn = 'relative z-10 h-6 w-6 inline-flex items-center justify-center r
   notesOnHover('#records-shelf .shelf-record');
 
   // Records rise onto their shelf the first time they scroll into view (left to right along a row); whatever is
-  // on screen when the page opens just shows. Rows in the list view the same. None with reduced motion.
+  // on screen when the page opens just shows. Rows in the list view the same (watch, once they're made). None with
+  // reduced motion.
+  let watch = (_els: Iterable<HTMLElement>) => {};
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
     // Skimming (over 1 px/ms, about a screen a second on a phone) shows records at once: animated, a fast scroll looked
     // half-loaded and read as a slow site (user 2026-12-04). Read from the last scroll event; stale after 100 ms. The gap
@@ -236,19 +241,48 @@ const viewBtn = 'relative z-10 h-6 w-6 inline-flex items-center justify-center r
         el.addEventListener('animationend', () => { el.classList.remove('reveal-in'); el.style.animationDelay = ''; }, { once: true });
       }
     }, { rootMargin: '0px 0px -6% 0px' });
-    for (const el of document.querySelectorAll<HTMLElement>('#records-shelf .shelf-record, #records-list > li')) {
-      // Already on screen, or in the hidden view (its box is empty): leave it as it is.
-      const box = el.getBoundingClientRect();
-      if (!box.height || box.top < innerHeight) continue;
-      el.classList.add('reveal-pending');
-      reveal.observe(el);
-    }
+    // All measured first, then marked: measuring after each mark made the browser lay the page out again for every
+    // record (stress test 2026-12-05: 2,000 rows took over a second).
+    watch = (els) => {
+      // Already on screen, or in the hidden view (its box is empty): left as they are.
+      const below = [...els].filter((el) => { const box = el.getBoundingClientRect(); return box.height && box.top >= innerHeight; });
+      for (const el of below) { el.classList.add('reveal-pending'); reveal.observe(el); }
+    };
+    watch(document.querySelectorAll<HTMLElement>('#records-shelf .shelf-record'));
   }
 
   const grid = document.getElementById('records-shelf');
   const list = document.getElementById('records-list');
   const slots = [...document.querySelectorAll<HTMLElement>('#records-shelf > [data-record]')];
-  const rows = new Map([...document.querySelectorAll<HTMLElement>('#records-list > [data-record]')].map((r) => [r.dataset.record!, r]));
+  // The list's rows, made from the shelf's records (their current order, filter and stars) the first time it's shown.
+  const rows = new Map<string, HTMLElement>();
+  const rowTemplate = document.getElementById('list-row') as HTMLTemplateElement | null;
+  function makeRows() {
+    if (rows.size || !list || !grid || !rowTemplate) return;
+    for (const slot of grid.querySelectorAll<HTMLElement>(':scope > [data-record]')) {
+      const d = slot.dataset;
+      const row = rowTemplate.content.firstElementChild!.cloneNode(true) as HTMLElement;
+      const f = (k: string) => row.querySelector<HTMLElement>(`[data-f="${k}"]`)!;
+      const href = slot.querySelector('a')?.getAttribute('href') ?? '';
+      row.dataset.record = d.record;
+      row.hidden = slot.hidden;
+      f('thumb').setAttribute('href', href);
+      f('link').setAttribute('href', href);
+      const added = f('added') as HTMLTimeElement;
+      added.dateTime = added.textContent = (d.added ?? '').slice(0, 10);
+      const cover = slot.querySelector('img.sleeve-face')?.getAttribute('src');
+      if (cover) { (f('cover') as HTMLImageElement).src = cover; f('nocover').remove(); } else f('cover').remove();
+      f('artist').textContent = `${d.artist} –`;
+      f('title').replaceWith(d.title ?? ''); // text, as the server wrote it
+      if (d.top) row.querySelector('[data-star]')?.classList.replace('hidden', 'inline');
+      const marks = (d.marks ?? '').split(' ');
+      row.querySelectorAll<HTMLElement>('[data-mark]').forEach((m) => { if (!marks.includes(m.dataset.mark!)) m.remove(); });
+      if (d.badge) f('badge').textContent = d.badge; else f('badge').remove();
+      f('genres').textContent = (d.genres ?? '').split('|').filter(Boolean).join(', ');
+      rows.set(d.record!, row);
+      list.append(row);
+    }
+  }
   const search = document.getElementById('record-search') as HTMLInputElement | null;
   const info = document.getElementById('filter-info');
   const infoText = document.getElementById('filter-info-text');
@@ -367,8 +401,11 @@ const viewBtn = 'relative z-10 h-6 w-6 inline-flex items-center justify-center r
   // Shelf or list; the choice is remembered in this browser. (The `hidden` attribute, not the class: .shelf's own
   // display: grid outranks Tailwind's `hidden` class.)
   function setView(view: string) {
+    const first = view === 'list' && !rows.size;
+    if (view === 'list') makeRows();
     if (grid) grid.hidden = view === 'list';
     if (list) list.hidden = view !== 'list';
+    if (first) watch(rows.values());
     showToggle();
     document.querySelectorAll<HTMLElement>('.view-btn').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.view === view)));
     document.querySelector('.view-switch')?.setAttribute('data-view-current', view);

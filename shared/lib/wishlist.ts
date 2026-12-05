@@ -249,10 +249,13 @@ export const giveOnButton = (ownerId: number, item: string, giveOn: string | nul
   ({ text: giveOn ? `📅 Giving on ${displayDate(giveOn)} · change` : '📅 Set the giving date', callback_data: `cal:${ownerId}:${item}${giveOn ? `:${giveOn.slice(0, 7)}` : ''}` });
 
 /**
- * Reserving an item (bound: owner, item, the reserver, now, the giving date): a new row, or one in place of a gift that
- * no longer hides its item (lib giftHides); an open reservation, or a gift still hiding it, makes it 'taken' (no row).
+ * Reserving an item (bound: owner, item, the reserver, now, the giving date, RESERVATIONS_MAX): a new row, or one in
+ * place of a gift that no longer hides its item (lib giftHides); an open reservation, or a gift still hiding it, makes it
+ * 'taken' (no row). The reserver's limit is checked in the same statement: checked before it, 30 reservations sent at
+ * once all got in past the 20 (stress test 2026-12-05). The WHERE also keeps SQLite from reading ON as a join.
  */
-export const RESERVE_SQL = `INSERT INTO reservations (owner_id, item, user_id, created_at, give_on) VALUES (?1, ?2, ?3, ?4, ?5)
+export const RESERVE_SQL = `INSERT INTO reservations (owner_id, item, user_id, created_at, give_on)
+  SELECT ?1, ?2, ?3, ?4, ?5 WHERE (SELECT count(*) FROM reservations WHERE user_id = ?3 AND gifted_at IS NULL) < ?6
   ON CONFLICT (owner_id, item) DO UPDATE SET user_id = ?3, created_at = ?4, give_on = ?5, reminded_at = NULL, gifted_at = NULL
   WHERE reservations.gifted_at IS NOT NULL AND NOT ${giftHides('reservations.')}
   RETURNING item`;

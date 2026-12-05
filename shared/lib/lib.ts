@@ -247,12 +247,22 @@ export function toReleaseDetail(release: any, masterYear: number | null, firstRe
 
 /** Discogs dates come as "2026", "2026-07" or "2026-07-24" (sometimes with -00 parts). Shown with three-letter months,
  *  "Oct 22, 2012" (user, 2026-11-21; was "October"), like every date on the sites. */
+// A date formatter is slow to make, and toLocaleDateString makes one on every call (150 comments took 4 ms of CPU,
+// stress test 2026-12-05): one per style, kept.
+const formats = new Map<string, Intl.DateTimeFormat>();
+export function dateFormat(opts: Intl.DateTimeFormatOptions) {
+  const key = JSON.stringify(opts);
+  let f = formats.get(key);
+  if (!f) formats.set(key, (f = new Intl.DateTimeFormat('en-US', opts)));
+  return f;
+}
+
 export function formatReleased(value: string | null) {
   if (!value) return null;
   const [y, m, d] = value.split('-').map(Number);
   if (!m) return String(y);
   const opts: Intl.DateTimeFormatOptions = d ? { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' } : { year: 'numeric', month: 'short', timeZone: 'UTC' };
-  return new Date(Date.UTC(y, m - 1, d || 1)).toLocaleDateString('en-US', opts);
+  return dateFormat(opts).format(new Date(Date.UTC(y, m - 1, d || 1)));
 }
 
 /**

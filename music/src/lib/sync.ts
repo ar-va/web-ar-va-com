@@ -242,13 +242,20 @@ export async function syncShelf(progress: (message: string) => void = () => {}) 
  * finishes any tracklists an earlier sync didn't get to (e.g. the tab was closed).
  */
 export async function autoSync(progress: (message: string) => void = () => {}) {
-  const skip = 'no-autosync';
+  const skip = 'no-autosync', CHECKED = 'details-checked-at';
   try {
     if (!/(?:^|; )who=/.test(document.cookie) || sessionStorage.getItem(skip)) return;
     const status = await site({ action: 'status' });
     if (!status.username) return sessionStorage.setItem(skip, '1');
-    if (!status.syncedAt || Date.now() / 1000 - status.syncedAt > 1800) return await syncShelf(progress);
+    if (!status.syncedAt || Date.now() / 1000 - status.syncedAt > 1800) {
+      await syncShelf(progress);
+      return void sessionStorage.setItem(CHECKED, String(Date.now()));
+    }
+    // What an earlier sync didn't finish: asked at most every half hour in a tab. It reads the whole shelf and wantlist,
+    // and asked on every page a collector opened it was a sixth of the site's daily database reads (stress test 2026-12-05).
+    if (Date.now() - Number(sessionStorage.getItem(CHECKED) ?? 0) < 1800_000) return;
     const { missing, unmatched } = await site({ action: 'missing' });
+    sessionStorage.setItem(CHECKED, String(Date.now()));
     if (missing.length || unmatched.length) {
       await syncBoth(missing, unmatched, progress);
       progress('Everything is up to date. Reload to see it.');
