@@ -209,8 +209,8 @@ const viewBtn = 'relative z-10 h-6 w-6 inline-flex items-center justify-center r
   // Records rise onto their shelf the first time they scroll into view (left to right along a row); whatever is
   // on screen when the page opens just shows. Rows in the list view the same. None with reduced motion.
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
-    // Skimming (over 1 px/ms, about a screen a second on a phone) shows records at once: animated, a fast scroll was
-    // all blur and read as a slow site (user 2026-12-04). Read from the last scroll event; stale after 100 ms. The gap
+    // Skimming (over 1 px/ms, about a screen a second on a phone) shows records at once: animated, a fast scroll looked
+    // half-loaded and read as a slow site (user 2026-12-04). Read from the last scroll event; stale after 100 ms. The gap
     // since the one before counts as at most 50 ms, so the first event of a flick already reads as fast.
     let lastY = scrollY, lastAt = performance.now(), speed = 0;
     addEventListener('scroll', () => {

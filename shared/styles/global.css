@@ -509,14 +509,13 @@ dialog[data-lightbox] .glass, .glass.glass-dark { background-color: rgb(21 22 28
 /* Jumps to #sections stop a little below the top (the header scrolls away; list toolbars stick at the top). */
 html { scroll-padding-top: 1.5rem; }
 
-/* Shelf reveal (RecordBrowser.astro): below the fold a record waits as a faint blur, so there's visibly more to
-   scroll to, then rises and sharpens the first time it scrolls into view. */
-.reveal-pending { opacity: 0.45; filter: blur(12px); transform: translateY(14px); }
+/* Shelf reveal (RecordBrowser.astro): below the fold a record waits faded, so there's visibly more to scroll to, then
+   rises and fades in the first time it scrolls into view. Faded, not blurred (2026-12-04): Safari's engine, which every
+   iPhone browser uses, draws blur slowly, and the blurred covers made scrolling stutter on the user's iPhone. Opacity
+   and transform only, which it animates off the main thread. */
+.reveal-pending { opacity: 0.45; transform: translateY(14px); }
 .reveal-in { animation: reveal-in 0.35s cubic-bezier(0.23, 1, 0.32, 1) both; }
-@keyframes reveal-in {
-  from { opacity: 0.45; filter: blur(12px); transform: translateY(14px); }
-  to { opacity: 1; filter: blur(0); transform: none; }
-}
+@keyframes reveal-in { from { opacity: 0.45; transform: translateY(14px); } }
 
 /* Toast (shared/components/Toast.astro) slides up from just below its spot, like Sonner. It animates `translate`, so
    a swipe (`transform`) takes over at once, even mid-way. */
