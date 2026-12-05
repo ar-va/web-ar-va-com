@@ -1,6 +1,6 @@
 # Accounts: email first, Telegram second, one account either way
 
-Date: 2026-12-05. Status: agreed in conversation, not built.
+Date: 2026-12-05. Status: steps 1–3 built (2026-12-05); 4 and 5 not yet.
 
 ## Why
 
@@ -17,7 +17,7 @@ edit its profile, comment, get messages, keep a shelf and a wishlist.
 - **One account, two ways in.** Either method can be added to an account and removed again while the other remains.
 - **Refuse, don't merge.** An email or Telegram account that already belongs to another account can't be connected; the
   page says so. Merging two accounts is not built.
-- **Where messages go is a choice**: Telegram, email or nowhere, among what's connected.
+- **Where messages go is a choice**, per kind of message: email, Telegram, both or neither, among what's connected.
 - **Photos:** upload your own (stored in R2); otherwise the Telegram photo when Telegram is connected; otherwise the
   ARVA leaf avatar on a brand colour. No Gravatar (it puts a hash of the email address in the page and sends every
   visitor to a third party).
@@ -114,13 +114,17 @@ their Telegram id: map it through `telegram_accounts` to the account, since that
 
 ### 4. Where messages go
 
-- `users.notify_via TEXT` (`'telegram' | 'email' | 'none'`), default: the method the account started with; existing email
-  accounts with `messages = 0` become `'none'`. Settings: "Send my messages to" with only the connected choices (and
-  "Nowhere"); disconnecting the chosen one moves it to the other.
-- `notify()` takes user ids and sends by `notify_via` (Telegram chat id from `telegram_accounts`, address from
-  `email_accounts`). Every caller (comments, bell-related messages, wishlist reminders and reservations, shelf requests,
-  invites, the admin's) passes the person's user id. `email_accounts.messages` stays readable during the move, then
-  goes.
+Built per kind of message (the user's change: checkmarks for what goes to email and what to Telegram), not one
+`notify_via` for everything.
+
+- Kinds: comments and replies, gifts and reservations, invites (only people without a shelf see it), shelf requests
+  (only the admin). `users.notify TEXT` holds JSON, kind → channels (`["email", "telegram"]`, one, or `[]`).
+- No choice yet for a kind: where messages went before (the way the account started, else the other one; email only
+  while `email_accounts.messages` is on). Only connected ways are used, so removing one stops its messages.
+- Settings: a "Notifications" card, one row per kind, an Email and a Telegram column for what's connected, Save.
+  Login codes always come by email. The old email on/off switch is gone.
+- `notify()` takes each message's user id and kind, finds choices, chat and address in one query, and sends to every
+  chosen channel. Every caller passes a kind.
 
 ### 5. Profile
 
@@ -161,7 +165,7 @@ or none) and where messages go. Removing a method or the photo removes that data
 1. Login card and the logged-out header menu (existing flows, new order and look; the name step's wording).
 2. `telegram_accounts`, login by either method into one account, connect / disconnect, refuse when in use, and the
    id-sign checks replaced.
-3. Where messages go (`notify_via`, `notify()` by user id, every caller).
+3. Where messages go (per kind, `users.notify`, `notify()` by user id and kind, every caller).
 4. Editable names for every account.
 5. Photos: R2 upload and crop, photo source choice, the leaf default avatar.
 
