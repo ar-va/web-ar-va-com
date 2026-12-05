@@ -1,7 +1,7 @@
 // The theme, one choice for every ar-va.com site: a `theme` cookie (Domain=ar-va.com, a year) of `light` or `dark`, or
 // none for System, which follows the device and changes with it (user 2026-12-04). Layout's inline script applies it
-// before the page paints; this module keeps it applied, keeps every picker (ThemePicker: the account menu and the
-// footer) in step, and tells settings' choice (`themechange`). Loaded on every page through ThemePicker.
+// before the page paints; this module keeps it applied (System follows the device live), keeps every picker
+// (ThemePicker: the account menu) in step, and tells settings' cards (`themechange`). Loaded on every page by the Layout.
 import { circleReveal } from './reveal';
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
