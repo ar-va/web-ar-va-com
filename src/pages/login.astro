@@ -110,7 +110,7 @@ const perks = [
         <div id="email" class="scroll-mt-6">
           {codeStep ? (<>
             <h2 id="login-heading" class="text-2xl font-bold text-zinc-900 dark:text-white text-center">Check your email</h2>
-            <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-400 text-center leading-relaxed">A login link and a code are on their way to <span class="font-medium text-zinc-900 dark:text-white break-all">{pendingEmail}</span>. Press the link or type the code here; both work for 10 minutes. Not there? Check your spam folder.</p>
+            <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-400 text-center leading-relaxed">A login link and a code are on their way to <span class="font-medium text-zinc-900 dark:text-white inline-block max-w-full wrap-anywhere">{pendingEmail}</span>. Press the link or type the code here; both work for 10 minutes. Not there? Check your spam folder.</p>
             {emailNote && <p class="mt-4 text-sm text-red-600 dark:text-red-400 text-center" role="alert">{emailNote}</p>}
             <form method="post" action="/auth/email" class="mt-6 flex flex-col gap-3">
               <input type="hidden" name="step" value="verify" />
@@ -128,7 +128,7 @@ const perks = [
             <h2 id="login-heading" class="text-2xl font-bold text-zinc-900 dark:text-white text-center">Log in or sign up</h2>
             <p class="mt-2 text-sm text-zinc-500 text-center">New here? Your account is made the first time you log in.</p>
             {emailNote && <p class="mt-4 text-sm text-red-600 dark:text-red-400 text-center" role="alert">{emailNote}</p>}
-            <form method="post" action="/auth/email" class="mt-6 flex flex-col gap-3">
+            <form method="post" action="/auth/email" data-email-send class="mt-6 flex flex-col gap-3">
               <input type="hidden" name="step" value="send" />
               <input type="hidden" name="return" value={returnTo} />
               <label for="email-address" class="sr-only">Email address</label>
@@ -234,4 +234,33 @@ const perks = [
 
 <script>
   import '@shared/scripts/telegram-popup';
+
+  // "Continue with email" waits for Turnstile's token (user 2026-12-05: "the quick check … didn't go through"): sent
+  // before the check had finished, even before Turnstile had drawn its widget, the server refused it. (A spent token
+  // can't come back: the layout reloads a page left through a form.) Pressed early, the button says "Checking…" and
+  // sends itself once the token is there; when Turnstile wants a click, its box shows above the button meanwhile.
+  // Turnstile's script still missing after 10 s (blocked): sent as it is, and the server's message says what failed.
+  const form = document.querySelector<HTMLFormElement>('[data-email-send]');
+  const token = () => form?.querySelector<HTMLInputElement>('[name="cf-turnstile-response"]')?.value;
+  form?.addEventListener('submit', (e) => {
+    if (token() || !form.querySelector('.cf-turnstile') || form.dataset.giveUp !== undefined) return;
+    e.preventDefault();
+    if (form.dataset.waiting !== undefined) return;
+    form.dataset.waiting = '';
+    const button = form.querySelector('button')!;
+    const label = button.textContent;
+    button.textContent = 'Checking…';
+    button.setAttribute('aria-busy', 'true');
+    const started = Date.now();
+    const wait = setInterval(() => {
+      const blocked = !('turnstile' in window) && Date.now() - started > 10000;
+      if (!token() && !blocked) return;
+      clearInterval(wait);
+      delete form.dataset.waiting;
+      if (blocked) form.dataset.giveUp = '';
+      button.textContent = label;
+      button.removeAttribute('aria-busy');
+      form.requestSubmit();
+    }, 150);
+  });
 </script>

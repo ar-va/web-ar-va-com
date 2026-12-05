@@ -225,7 +225,7 @@ const link = 'text-kikyo-600 dark:text-kikyo-400 underline decoration-kikyo-500/
       <p class="mt-8 text-sm text-zinc-500">
         Data from Discogs: <a href={detail?.uri ?? `https://www.discogs.com/release/${record.releaseId}`} class={link}>view this release there</a>.
       </p>
-      {play.length > 0 && <PlayerBar tracks={play} artist={hero!.artist} cover={hero!.cover} />}
+      {play.length > 0 && <PlayerBar tracks={play} artist={hero!.artist} cover={hero!.cover} artwork={match?.apple?.artwork} />}
 
       <section id="comments" class="mt-16">
         <CommentThread comments={comments} user={user} canDelete={(id) => canDeleteComment(thread, id, user)} error={error} draft={draft}>

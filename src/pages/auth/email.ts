@@ -14,13 +14,16 @@ const PENDING = 'login_email';
 /** Cloudflare Turnstile's answer for the widget's token (keeps the form from being used to flood inboxes). */
 async function isPerson(token: string, ip: string | null) {
   const secret = (env as { TURNSTILE_SECRET?: string }).TURNSTILE_SECRET;
-  if (!token || !secret) return false;
+  if (!token || !secret) { console.log(`turnstile: no ${token ? 'secret' : 'token'}`); return false; }
   const body = new FormData();
   body.append('secret', secret);
   body.append('response', token);
   if (ip) body.append('remoteip', ip);
   const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body }).catch(() => null);
-  return !!res?.ok && ((await res.json()) as { success?: boolean }).success === true;
+  const answer = (await res?.json().catch(() => null)) as { success?: boolean; 'error-codes'?: string[] } | null;
+  // Why it failed, in the Worker's logs (timeout-or-duplicate = a spent or old token; invalid-input-secret = the secret).
+  if (answer?.success !== true) console.log('turnstile: refused', res?.status, answer?.['error-codes']);
+  return answer?.success === true;
 }
 
 export const POST: APIRoute = async ({ request, cookies, url, redirect }) => {
