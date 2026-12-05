@@ -1,8 +1,8 @@
-// Messages to people: Telegram from the login bot, or email for accounts that log in by email (negative ids). Telegram
+// Messages to people: Telegram from the login bot, or email, whichever their messages go by (lib's messageChannel). Telegram
 // only delivers to people who allowed the bot to message them (the login button asks); for everyone else it answers
 // 403, which is fine to ignore.
 import { env } from 'cloudflare:workers';
-import { sha256, toEmail } from './lib';
+import { messageChannel, sha256, toEmail } from './lib';
 
 const MAIL_FROM = 'ARVA Music <music@ar-va.com>';
 const SETTINGS = 'https://music.ar-va.com/settings#your-account';
@@ -47,25 +47,37 @@ export async function bot<T = true>(method: string, body: object): Promise<T | f
 type Button = { text: string; url: string } | { text: string; callback_data: string };
 
 /**
- * Sends each message (HTML, optional buttons under it; with `photo`, the text is the photo's caption, at most 1024
- * characters); per message, whether Telegram delivered it. A photo Telegram can't fetch: the text alone.
+ * Sends each message to a person (by their account's id) the way their messages go (lib's messageChannel): the bot to
+ * their Telegram, or an email while their messages by email are on. HTML, optional buttons under it; with `photo`, the
+ * text is the photo's caption (at most 1024 characters), and a photo Telegram can't fetch sends the text alone. Returns,
+ * per message, whether it was delivered.
  */
-export async function notify(messages: { chatId: number; text: string; buttons?: Button[][]; photo?: string | null }[]) {
-  // Email accounts: their address and whether they want messages, in one query.
-  const ids = [...new Set(messages.map((m) => m.chatId).filter((id) => id < 0))];
-  const { results: inboxes } = ids.length
-    ? await env.DB.prepare(`SELECT user_id, email, messages FROM email_accounts WHERE user_id IN (${ids.map(() => '?').join(', ')})`).bind(...ids)
-      .all<{ user_id: number; email: string; messages: number }>().catch((e) => { console.log('email lookup failed', e); return { results: [] }; })
-    : { results: [] };
-  return Promise.all(messages.map(async (m) => {
-    const { chatId, text, buttons, photo } = m;
-    if (chatId < 0) {
-      const inbox = inboxes.find((x) => x.user_id === chatId);
-      return !!inbox?.messages && sendEmail(inbox.email, toEmail(m, SETTINGS));
+export async function notify(messages: { userId: number; text: string; buttons?: Button[][]; photo?: string | null }[]) {
+  // Each person's Telegram and address, in one query each. Where the account tables can't be read (anon's own
+  // database has none), the old way: a positive id is a Telegram chat.
+  const ids = [...new Set(messages.map((m) => m.userId))];
+  const list = ids.map(() => '?').join(', ');
+  const found = ids.length ? await (async () => {
+    try {
+      return await Promise.all([
+        env.DB.prepare(`SELECT user_id, telegram_id FROM telegram_accounts WHERE user_id IN (${list})`).bind(...ids).all<{ user_id: number; telegram_id: number }>(),
+        env.DB.prepare(`SELECT user_id, email, messages FROM email_accounts WHERE user_id IN (${list})`).bind(...ids).all<{ user_id: number; email: string; messages: number }>(),
+      ]);
+    } catch (e) {
+      console.log('message lookup failed', e);
+      return null;
     }
+  })() : null;
+  return Promise.all(messages.map(async (m) => {
+    const { userId, text, buttons, photo } = m;
+    const chat = found ? found[0].results.find((x) => x.user_id === userId)?.telegram_id : userId > 0 ? userId : undefined;
+    const inbox = found?.[1].results.find((x) => x.user_id === userId) ?? null;
+    const channel = messageChannel(userId, chat !== undefined, inbox);
+    if (channel === 'email') return sendEmail(inbox!.email, toEmail(m, SETTINGS));
+    if (channel !== 'telegram') return false;
     const markup = buttons && { reply_markup: { inline_keyboard: buttons } };
-    if (photo && await bot('sendPhoto', { chat_id: chatId, photo, caption: text, parse_mode: 'HTML', ...markup })) return true;
-    return !!(await bot('sendMessage', { chat_id: chatId, text, parse_mode: 'HTML', link_preview_options: { is_disabled: true }, ...markup }));
+    if (photo && await bot('sendPhoto', { chat_id: chat, photo, caption: text, parse_mode: 'HTML', ...markup })) return true;
+    return !!(await bot('sendMessage', { chat_id: chat, text, parse_mode: 'HTML', link_preview_options: { is_disabled: true }, ...markup }));
   }));
 }
 

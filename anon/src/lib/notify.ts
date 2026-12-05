@@ -5,11 +5,11 @@ import { notify } from '@shared/lib/notify';
 import { escapeHtml, excerpt } from './core';
 
 export async function newMessageNotice(m: { id: number; body: string; wantsPublic: boolean }, origin: string) {
-  const chatId = Number(env.ADMIN_TELEGRAM_ID) || 0;
-  if (!chatId) return false;
+  const userId = Number(env.ADMIN_TELEGRAM_ID) || 0;
+  if (!userId) return false;
   const what = m.wantsPublic ? 'asks to be public' : 'private';
   const [sent] = await notify([{
-    chatId,
+    userId,
     text: `<b>New anonymous message</b> (${what}):\n\n${escapeHtml(excerpt(m.body, 600))}`,
     buttons: [[{ text: 'Open the inbox', url: `${origin}/admin#m-${m.id}` }]],
   }]);

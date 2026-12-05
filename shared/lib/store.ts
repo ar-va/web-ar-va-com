@@ -2,7 +2,7 @@
 import { env } from 'cloudflare:workers';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { AstroCookies } from 'astro';
-import { activeLink, commentNotices, loginCodeEmail, loginCodeHash, LOGIN_CODE_SQL, LOGIN_CODES_PER_WINDOW, nameKey, newLoginCode, NOTICE_VERBS, NOTIFICATIONS_SQL, POST_COMMENTS_SQL, SHELF_THREAD, SITE_COMMENTS_SQL, seenUpTo, toSiteComment, type NoticeKind, type SiteComment, randomToken, seal, sha256, shelfView, siteDomain, unseal, type Match, type Overrides, type ReleaseDetail, type ShelfRecord } from './lib';
+import { activeLink, commentNotices, connectCodeEmail, loginCodeEmail, loginCodeHash, messageChannel, readSigned, signed, LOGIN_CODE_SQL, LOGIN_CODES_PER_WINDOW, nameKey, newLoginCode, NOTICE_VERBS, NOTIFICATIONS_SQL, POST_COMMENTS_SQL, SHELF_THREAD, SITE_COMMENTS_SQL, seenUpTo, toSiteComment, type NoticeKind, type SiteComment, randomToken, seal, sha256, shelfView, siteDomain, unseal, type Match, type Overrides, type ReleaseDetail, type ShelfRecord } from './lib';
 import { notify, sendEmail } from './notify';
 
 // Tables are created lazily (no migration step in the deploy).
@@ -50,7 +50,15 @@ const SCHEMA = [
   // positive); the address, and whether they want messages by email. Codes waiting to be typed, stored as hashes.
   `CREATE TABLE IF NOT EXISTS email_accounts (email TEXT PRIMARY KEY, user_id INTEGER NOT NULL UNIQUE, messages INTEGER NOT NULL DEFAULT 1)`,
   `CREATE TABLE IF NOT EXISTS email_codes (email TEXT PRIMARY KEY, code_hash TEXT NOT NULL, expires_at INTEGER NOT NULL,
-    tries INTEGER NOT NULL DEFAULT 0, window_at INTEGER NOT NULL, sends INTEGER NOT NULL, link_hash TEXT)`,
+    tries INTEGER NOT NULL DEFAULT 0, window_at INTEGER NOT NULL, sends INTEGER NOT NULL, link_hash TEXT, connect_user INTEGER)`,
+  // Telegram accounts connected to an account (2026-12-05: either way in, one account). Filled once from the Telegram
+  // accounts that existed (their id is their Telegram id); a marker in `migrations` keeps it to once, so a Telegram
+  // someone removes isn't put back on the next start. Statements of this batch run in order, in one transaction.
+  `CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY)`,
+  `CREATE TABLE IF NOT EXISTS telegram_accounts (telegram_id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL UNIQUE)`,
+  `INSERT OR IGNORE INTO telegram_accounts (telegram_id, user_id) SELECT id, id FROM users
+    WHERE id > 0 AND NOT EXISTS (SELECT 1 FROM migrations WHERE name = 'telegram_accounts')`,
+  `INSERT OR IGNORE INTO migrations (name) VALUES ('telegram_accounts')`,
   // The admin's Telegram message for each pushed commit, edited as its builds move on (music/src/lib/builds.ts).
   `CREATE TABLE IF NOT EXISTS build_messages (commit_hash TEXT PRIMARY KEY, message_id INTEGER, data TEXT NOT NULL, created_at INTEGER NOT NULL)`,
 ];
@@ -61,7 +69,7 @@ const SCHEMA = [
 // 2026-10-30 and is dropped (user: fine to delete the old links).
 const COLUMNS = ['ALTER TABLE users ADD COLUMN shelf_note TEXT', 'ALTER TABLE users ADD COLUMN invited_by INTEGER', 'ALTER TABLE users ADD COLUMN shelf_request_at INTEGER', 'DROP TABLE IF EXISTS invites',
   'ALTER TABLE users ADD COLUMN wishlist_source TEXT', 'ALTER TABLE users ADD COLUMN notifications_seen_at INTEGER',
-  'ALTER TABLE email_codes ADD COLUMN link_hash TEXT'];
+  'ALTER TABLE email_codes ADD COLUMN link_hash TEXT', 'ALTER TABLE email_codes ADD COLUMN connect_user INTEGER'];
 
 let ready: Promise<unknown> | null = null;
 
@@ -177,7 +185,7 @@ export async function requestLoginCode(email: string, link: (key: string) => str
   const code = newLoginCode();
   const key = randomToken();
   const row = await (await db()).prepare(LOGIN_CODE_SQL)
-    .bind(email, await loginCodeHash(code, email, codeKey()), now() + CODE_SECONDS, now(), await linkHash(key)).first<{ sends: number }>();
+    .bind(email, await loginCodeHash(code, email, codeKey()), now() + CODE_SECONDS, now(), await linkHash(key), null).first<{ sends: number }>();
   if (!row || row.sends > LOGIN_CODES_PER_WINDOW) return 'wait';
   return (await sendEmail(email, loginCodeEmail(code, link(key)))) ? 'sent' : 'failed';
 }
@@ -212,11 +220,12 @@ export async function finishEmailLogin(cookies: AstroCookies, url: URL, email: s
 /**
  * Checks a typed code. Each check uses up one of the 5 tries first (in one statement, so parallel guesses can't get
  * more); the right code is used up too. The row stays after the tries run out, so the 15-minute limit still holds.
+ * `connectUser`: a code to add the address to that account (settings), never a login code, and the other way round.
  */
-export async function checkLoginCode(email: string, code: string): Promise<'ok' | 'wrong' | 'expired'> {
+export async function checkLoginCode(email: string, code: string, connectUser: number | null = null): Promise<'ok' | 'wrong' | 'expired'> {
   const d = await db();
-  const row = await d.prepare('UPDATE email_codes SET tries = tries + 1 WHERE email = ? AND expires_at > ? AND tries < ? RETURNING code_hash, tries')
-    .bind(email, now(), CODE_TRIES).first<{ code_hash: string; tries: number }>();
+  const row = await d.prepare('UPDATE email_codes SET tries = tries + 1 WHERE email = ? AND expires_at > ? AND tries < ? AND connect_user IS ? RETURNING code_hash, tries')
+    .bind(email, now(), CODE_TRIES, connectUser).first<{ code_hash: string; tries: number }>();
   if (!row) return 'expired';
   if (/^\d{6}$/.test(code.trim()) && row.code_hash === await loginCodeHash(code.trim(), email, codeKey())) {
     await d.prepare('DELETE FROM email_codes WHERE email = ?').bind(email).run();
@@ -251,10 +260,24 @@ export async function emailAccount(email: string): Promise<{ user: User; isNew: 
   }
 }
 
-/** An email account's address and whether it wants messages; null for Telegram accounts. */
-export const emailOf = async (user: User) => (user.id < 0
-  ? (await db()).prepare('SELECT email, messages FROM email_accounts WHERE user_id = ?').bind(user.id).first<{ email: string; messages: number }>()
+/** The account's address and whether it wants messages by email; null while it has none. */
+export const emailOf = async (user: User) =>
+  (await db()).prepare('SELECT email, messages FROM email_accounts WHERE user_id = ?').bind(user.id).first<{ email: string; messages: number }>();
+
+/** The account's Telegram (its id, which is also the chat the bot writes to); null while none is connected. */
+export const telegramOf = async (user: User) =>
+  (await db()).prepare('SELECT telegram_id FROM telegram_accounts WHERE user_id = ?').bind(user.id).first<{ telegram_id: number }>();
+
+/** The account a Telegram account is connected to (the bot's button taps name people by their Telegram id). */
+export const userByTelegram = async (telegramId: number | undefined) => (telegramId
+  ? (await db()).prepare('SELECT users.* FROM telegram_accounts JOIN users ON users.id = telegram_accounts.user_id WHERE telegram_id = ?').bind(telegramId).first<User>()
   : null);
+
+/** Where the account's messages go (lib's messageChannel): 'telegram', 'email' or null. */
+export async function channelOf(user: User) {
+  const [telegram, email] = await Promise.all([telegramOf(user), emailOf(user)]);
+  return messageChannel(user.id, !!telegram, email);
+}
 
 /** An email account names itself (Telegram accounts get theirs from Telegram). Returns an error message or null. */
 export async function setName(user: User, name: unknown) {
@@ -263,6 +286,132 @@ export async function setName(user: User, name: unknown) {
   if (clean.length > NAME_MAX) return `Names can be up to ${NAME_MAX} characters.`;
   await (await db()).prepare('UPDATE users SET name = ? WHERE id = ? AND id < 0').bind(clean, user.id).run();
   return null;
+}
+
+// ---- One account, two ways in (docs/superpowers/specs/2026-12-05-accounts-design.md) ----
+
+type TelegramProfile = { id: number; name: string; username: string | null; photoUrl: string | null };
+
+/**
+ * The account a Telegram login is for: the one that Telegram is connected to (an email account's too). Otherwise a new
+ * Telegram account (its id is the Telegram id), unless an account with that id had Telegram removed: 'removed', it
+ * logs in by email and connects Telegram again. Telegram accounts keep their name and photo from Telegram (until
+ * accounts step 4); an account that started with email gets the @username, and the photo while it has none.
+ */
+export async function telegramLogin(tg: TelegramProfile): Promise<User | 'removed'> {
+  const d = await db();
+  for (let attempt = 0; ; attempt++) {
+    const linked = await userByTelegram(tg.id);
+    if (linked) {
+      if (linked.id === tg.id) return saveTelegramUser(tg);
+      return (await d.prepare('UPDATE users SET username = ?, photo_url = COALESCE(photo_url, ?) WHERE id = ? RETURNING *')
+        .bind(tg.username, tg.photoUrl, linked.id).first<User>())!;
+    }
+    if (await userById(tg.id)) return 'removed';
+    try {
+      // One transaction: a second login at the same moment rolls this back, and the loop finds the account it made.
+      const [made] = await d.batch([
+        d.prepare('INSERT INTO users (id, name, username, photo_url, created_at) VALUES (?, ?, ?, ?, ?) RETURNING *').bind(tg.id, tg.name, tg.username, tg.photoUrl, now()),
+        d.prepare('INSERT INTO telegram_accounts (telegram_id, user_id) VALUES (?, ?)').bind(tg.id, tg.id),
+      ]);
+      return made.results[0] as User;
+    } catch (e) {
+      if (attempt >= 2) throw e;
+    }
+  }
+}
+
+/**
+ * Settings → add an email: a code to it, for this account only ('taken': another account has it; 'yours': this one
+ * already does; 'has': this account already has an address). The code works only typed in settings while logged in
+ * as this account (checkLoginCode with connectUser), so a forwarded email adds nothing.
+ */
+export async function requestConnectCode(user: User, email: string): Promise<'sent' | 'wait' | 'failed' | 'taken' | 'yours' | 'has'> {
+  const d = await db();
+  const [owner, own] = await Promise.all([
+    d.prepare('SELECT user_id FROM email_accounts WHERE email = ?').bind(email).first<{ user_id: number }>(),
+    emailOf(user),
+  ]);
+  if (owner) return owner.user_id === user.id ? 'yours' : 'taken';
+  if (own) return 'has';
+  const code = newLoginCode();
+  const row = await d.prepare(LOGIN_CODE_SQL)
+    .bind(email, await loginCodeHash(code, email, codeKey()), now() + CODE_SECONDS, now(), null, user.id).first<{ sends: number }>();
+  if (!row || row.sends > LOGIN_CODES_PER_WINDOW) return 'wait';
+  return (await sendEmail(email, connectCodeEmail(code))) ? 'sent' : 'failed';
+}
+
+/** Settings → the typed code: the address joins this account (messages on), unless it was taken meanwhile. */
+export async function connectEmail(user: User, email: string, code: string): Promise<'ok' | 'wrong' | 'expired' | 'taken'> {
+  const checked = await checkLoginCode(email, code, user.id);
+  if (checked !== 'ok') return checked;
+  try {
+    await (await db()).prepare('INSERT INTO email_accounts (email, user_id) VALUES (?, ?)').bind(email, user.id).run();
+    return 'ok';
+  } catch {
+    return 'taken';
+  }
+}
+
+/** Removing a way in: only while the other one stays (one statement each, so two at once can't remove both). */
+export async function removeEmail(user: User) {
+  const r = await (await db()).prepare('DELETE FROM email_accounts WHERE user_id = ?1 AND EXISTS (SELECT 1 FROM telegram_accounts WHERE user_id = ?1)').bind(user.id).run();
+  return r.meta.changes > 0;
+}
+export async function removeTelegram(user: User) {
+  const r = await (await db()).prepare('DELETE FROM telegram_accounts WHERE user_id = ?1 AND EXISTS (SELECT 1 FROM email_accounts WHERE user_id = ?1)').bind(user.id).run();
+  return r.meta.changes > 0;
+}
+
+// Connecting Telegram (spec: accounts step 2). Settings (music) starts it: a signed, 10-minute token for this account
+// in a cookie both hosts read. Telegram's login comes back to ar-va.com/auth/telegram: with that token, and signed data
+// newer than it, the Telegram account waits (signed, 10 minutes) for the person to confirm it on /auth/connect; a link
+// someone else prepared can't connect their Telegram to your account (no token, or data older than it, and you see
+// whose Telegram it is before anything changes).
+const TG_CONNECT = 'tg_connect', TG_PENDING = 'tg_pending', CONNECT_SECONDS = 600;
+const connectKey = () => (env.TELEGRAM_BOT_TOKEN ? `connect:${env.TELEGRAM_BOT_TOKEN}` : '');
+const shortCookie = (hostname: string) => ({ ...cookieOptions(hostname), httpOnly: true, maxAge: CONNECT_SECONDS });
+export type PendingTelegram = { u: number; t: number; n: string; un: string | null; p: string | null };
+
+export async function startTelegramConnect(cookies: AstroCookies, user: User, hostname: string) {
+  cookies.set(TG_CONNECT, await signed({ u: user.id }, connectKey()), shortCookie(hostname));
+}
+
+/**
+ * On /auth/telegram: 'none' (no connect under way: a login), 'pending' (the Telegram account waits for confirming),
+ * or 'expired' (a token too old, for someone else, or older than Telegram's data: nothing happens).
+ */
+export async function takeTelegramConnect(cookies: AstroCookies, tg: TelegramProfile, authDate: number, hostname: string): Promise<'none' | 'pending' | 'expired'> {
+  const raw = cookies.get(TG_CONNECT)?.value;
+  if (!raw) return 'none';
+  cookies.delete(TG_CONNECT, { path: '/', domain: cookieDomain(hostname) });
+  const [token, user] = await Promise.all([readSigned<{ u: number }>(raw, connectKey(), CONNECT_SECONDS), currentUser(cookies)]);
+  if (!token || !user || token.u !== user.id || authDate < token.iat - 5) return 'expired';
+  const pending: PendingTelegram = { u: user.id, t: tg.id, n: tg.name, un: tg.username, p: tg.photoUrl };
+  cookies.set(TG_PENDING, await signed(pending, connectKey()), shortCookie(hostname));
+  return 'pending';
+}
+
+/** The Telegram account waiting to be confirmed for this account, or null (none, too old, or someone else's). */
+export async function pendingTelegram(cookies: AstroCookies, user: User) {
+  const p = await readSigned<PendingTelegram>(cookies.get(TG_PENDING)?.value, connectKey(), CONNECT_SECONDS);
+  return p && p.u === user.id ? p : null;
+}
+
+/** Confirmed: the Telegram account joins this one ('taken': another account has it; 'has': this one already has one). */
+export async function connectTelegram(cookies: AstroCookies, user: User, p: PendingTelegram, hostname: string): Promise<'ok' | 'taken' | 'has'> {
+  cookies.delete(TG_PENDING, { path: '/', domain: cookieDomain(hostname) });
+  const d = await db();
+  if (await d.prepare('SELECT 1 FROM telegram_accounts WHERE telegram_id = ?').bind(p.t).first()) return 'taken';
+  try {
+    await d.batch([
+      d.prepare('INSERT INTO telegram_accounts (telegram_id, user_id) VALUES (?, ?)').bind(p.t, user.id),
+      d.prepare('UPDATE users SET username = ?, photo_url = COALESCE(photo_url, ?) WHERE id = ?').bind(p.un, p.p, user.id),
+    ]);
+    return 'ok';
+  } catch {
+    return (await d.prepare('SELECT 1 FROM telegram_accounts WHERE telegram_id = ?').bind(p.t).first()) ? 'taken' : 'has';
+  }
 }
 
 export async function setEmailMessages(user: User, on: boolean) {
@@ -680,7 +829,7 @@ export async function commentForm(t: Thread, form: FormData, user: User, about: 
   if (notices.length) {
     const d = await db();
     const add = d.prepare('INSERT INTO notifications (user_id, source, comment_id, kind, title, url, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
-    waitUntil(d.batch(notices.map((n) => add.bind(n.chatId, threadSql(t).table, saved.id, n.kind, about.title, url, now())))
+    waitUntil(d.batch(notices.map((n) => add.bind(n.userId, threadSql(t).table, saved.id, n.kind, about.title, url, now())))
       .catch((e) => console.error('Saving comment alerts failed', e)));
   }
   waitUntil(notify(notices));

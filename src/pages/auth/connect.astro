@@ -1,0 +1,42 @@
+---
+// Connecting Telegram to the account that's logged in (accounts spec, step 2): Telegram's login came back through
+// /auth/telegram with the connect token from settings (store: takeTelegramConnect), and the Telegram account waits
+// here, signed, for 10 minutes. The person sees whose Telegram it is before anything changes; then back to settings.
+export const prerender = false;
+import Layout from '../../layouts/Layout.astro';
+import Avatar from '@shared/components/Avatar.astro';
+import { connectTelegram, currentUser, pendingTelegram } from '@shared/lib/store';
+
+const settings = `${Astro.url.protocol}//music.${Astro.url.host}/settings`;
+const user = await currentUser(Astro.cookies);
+if (!user) return Astro.redirect('/login');
+const pending = Astro.url.searchParams.has('expired') ? null : await pendingTelegram(Astro.cookies, user);
+if (Astro.request.method === 'POST' && pending) {
+  const result = await connectTelegram(Astro.cookies, user, pending, Astro.url.hostname);
+  return Astro.redirect(`${settings}?telegram=${result}#your-account`, 303);
+}
+---
+<Layout title="Connect Telegram - ARVA" noindex>
+  <div class="max-w-5xl mx-auto px-6 w-full flex-grow pt-12 pb-24 *:max-w-md">
+    {pending ? (<>
+      <h1 class="text-3xl font-bold text-zinc-900 dark:text-white">Connect this Telegram?</h1>
+      <p class="mt-2 text-zinc-600 dark:text-zinc-400 leading-relaxed">Then you can log in with it too, into the same account, and choose where your messages go.</p>
+      <div class="mt-6 flex items-center gap-4 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-night-surface p-4">
+        <Avatar photo={pending.p} name={pending.n} px={48} class="w-12 h-12" />
+        <span class="min-w-0">
+          <span class="block font-medium text-zinc-900 dark:text-white truncate">{pending.n}</span>
+          <span class="block text-sm text-zinc-500 truncate">{pending.un ? `@${pending.un}` : 'Telegram account'}</span>
+        </span>
+      </div>
+      <div class="mt-6 flex flex-wrap items-center gap-3">
+        <form method="post"><button class="btn-primary">Connect</button></form>
+        <a href={`${settings}#your-account`} class="ctl">Cancel</a>
+      </div>
+      <p class="mt-4 text-sm text-zinc-500">Not your Telegram? Cancel: nothing changes.</p>
+    </>) : (<>
+      <h1 class="text-3xl font-bold text-zinc-900 dark:text-white">That took too long</h1>
+      <p class="mt-2 text-zinc-600 dark:text-zinc-400 leading-relaxed">Connecting Telegram has to finish within 10 minutes of starting it. Start again from your settings.</p>
+      <a href={`${settings}#your-account`} class="mt-6 btn-primary">Back to settings</a>
+    </>)}
+  </div>
+</Layout>

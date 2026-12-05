@@ -39,6 +39,37 @@ export async function verifyTelegramLogin(params: URLSearchParams, botToken: str
   return { id, name: name || params.get('username') || 'Telegram user', username: params.get('username'), photoUrl: photo?.startsWith('https://') ? photo : null };
 }
 
+/**
+ * Where a person's messages go until they choose one (accounts spec, step 3): the way the account first logged in
+ * (email accounts have negative ids), else the other one if connected. Email only while its messages are on.
+ */
+export function messageChannel(userId: number, telegram: boolean, email: { messages: number } | null): 'telegram' | 'email' | null {
+  const byEmail = email?.messages ? 'email' : null;
+  if (userId < 0) return email ? byEmail : telegram ? 'telegram' : null;
+  return telegram ? 'telegram' : byEmail;
+}
+
+const b64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const fromB64url = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+const hmacHex = async (key: string, data: string) =>
+  hex(await crypto.subtle.sign('HMAC', await crypto.subtle.importKey('raw', enc.encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), enc.encode(data)));
+
+/** A value only this site can have made (the Telegram connect steps' cookies): JSON with its time, then its HMAC. */
+export async function signed(payload: Record<string, unknown>, key: string, nowSeconds = Math.floor(Date.now() / 1000)) {
+  const body = b64url(enc.encode(JSON.stringify({ ...payload, iat: nowSeconds })));
+  return `${body}.${await hmacHex(key, body)}`;
+}
+
+/** A `signed` value's payload while it's untouched and at most `maxAge` seconds old; otherwise null. */
+export async function readSigned<T extends Record<string, unknown>>(value: string | undefined, key: string, maxAge: number, nowSeconds = Math.floor(Date.now() / 1000)) {
+  const [body, sig, extra] = (value ?? '').split('.');
+  if (!body || !sig || extra !== undefined || !key || !sameString(await hmacHex(key, body), sig)) return null;
+  try {
+    const data = JSON.parse(new TextDecoder().decode(fromB64url(body))) as T & { iat: number };
+    return typeof data.iat === 'number' && nowSeconds - data.iat <= maxAge && data.iat <= nowSeconds + 60 ? data : null;
+  } catch { return null; }
+}
+
 // RFC 3986 encoding, as OAuth 1.0 requires (encodeURIComponent leaves !'()* alone).
 const pct = (v: string) => encodeURIComponent(v).replace(/[!'()*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase());
 
@@ -546,9 +577,9 @@ export const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&a
  */
 export function commentNotices(c: { authorId: number; authorName: string; ownerId: number | null; parentAuthorId: number | null; title: string; body: string; url: string }) {
   const excerpt = c.body.length > 300 ? `${c.body.slice(0, 300)}…` : c.body;
-  const notice = (chatId: number, kind: NoticeKind) => ({ chatId, kind,
+  const notice = (userId: number, kind: NoticeKind) => ({ userId, kind,
     text: `<b>${escapeHtml(c.authorName)}</b> ${NOTICE_VERBS[kind]} <b>${escapeHtml(c.title)}</b>:\n\n${escapeHtml(excerpt)}\n\n<a href="${escapeHtml(c.url)}">Open the comment</a>` });
-  const out: { chatId: number; text: string; kind: NoticeKind }[] = [];
+  const out: { userId: number; text: string; kind: NoticeKind }[] = [];
   if (c.parentAuthorId && c.parentAuthorId !== c.authorId) out.push(notice(c.parentAuthorId, 'reply'));
   if (c.ownerId && c.ownerId !== c.authorId && c.ownerId !== c.parentAuthorId) out.push(notice(c.ownerId, c.parentAuthorId ? 'place-reply' : 'comment'));
   return out;
@@ -573,17 +604,19 @@ export function newLoginCode() {
 export const LOGIN_CODES_PER_WINDOW = 3;
 export const LOGIN_CODE_WINDOW = 900;
 /**
- * Stores a new login code and login link for an address (bound: email, code hash, expires at, now, link hash) and
- * returns how many codes it got
+ * Stores a new login code and login link for an address (bound: email, code hash, expires at, now, link hash, and the
+ * account a code to connect the address is for, else NULL) and returns how many codes it got
  * in the current 15-minute window. Past 3, the stored code stays as it was and the caller sends nothing. One
  * statement on the primary: parallel requests, or a read from a replica that hasn't seen the last one, can't slip past.
  */
 const FRESH = `window_at <= ?4 - ${LOGIN_CODE_WINDOW}`;
 const SENDS = `(${FRESH} OR sends < ${LOGIN_CODES_PER_WINDOW})`;
-export const LOGIN_CODE_SQL = `INSERT INTO email_codes (email, code_hash, expires_at, tries, window_at, sends, link_hash) VALUES (?1, ?2, ?3, 0, ?4, 1, ?5)
+export const LOGIN_CODE_SQL = `INSERT INTO email_codes (email, code_hash, expires_at, tries, window_at, sends, link_hash, connect_user)
+  VALUES (?1, ?2, ?3, 0, ?4, 1, ?5, ?6)
   ON CONFLICT (email) DO UPDATE SET
     code_hash = CASE WHEN ${SENDS} THEN ?2 ELSE code_hash END,
     link_hash = CASE WHEN ${SENDS} THEN ?5 ELSE link_hash END,
+    connect_user = CASE WHEN ${SENDS} THEN ?6 ELSE connect_user END,
     expires_at = CASE WHEN ${SENDS} THEN ?3 ELSE expires_at END,
     tries = CASE WHEN ${SENDS} THEN 0 ELSE tries END,
     sends = CASE WHEN ${FRESH} THEN 1 ELSE sends + 1 END,
@@ -650,6 +683,19 @@ export function loginCodeEmail(code: string, link: string) {
     + `<p style="margin:12px 0 16px;padding:16px 20px;background:${MAIL.mist};border-radius:16px;font-family:'IBM Plex Mono',Menlo,monospace;font-size:32px;letter-spacing:0.25em;color:${MAIL.text}">${code}</p>`
     + `<p style="margin:0">${after}</p>`;
   return { subject: `${code} is your ar-va.com code`, html: emailFrame(body, null), text: `Log in: ${link}\n\nOr type this code: ${code}\n\n${after}` };
+}
+
+/**
+ * The email with a code to add this address to an account (settings): the code only, no link, since it must be typed
+ * in the browser that asked for it (logged in as that account).
+ */
+export function connectCodeEmail(code: string) {
+  const intro = 'To add this address to your ARVA account, type this code in your settings:';
+  const after = 'It works for 10 minutes. If you didn’t ask for this, ignore this email: nothing changes without the code.';
+  const body = `<p style="margin:0">${intro}</p>`
+    + `<p style="margin:12px 0 16px;padding:16px 20px;background:${MAIL.mist};border-radius:16px;font-family:'IBM Plex Mono',Menlo,monospace;font-size:32px;letter-spacing:0.25em;color:${MAIL.text}">${code}</p>`
+    + `<p style="margin:0">${after}</p>`;
+  return { subject: `${code} is your code to add this email`, html: emailFrame(body, null), text: `${intro} ${code}\n\n${after}` };
 }
 
 /** An address shown on the login link's page: enough to recognise it, not to read it over a shoulder. */

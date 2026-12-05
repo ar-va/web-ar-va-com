@@ -209,7 +209,7 @@ export async function closeReservations(owner: { id: number; name: string }, ite
   await notify(closed.map((r) => {
     const title = `<b>${escapeHtml(titles.get(r.item) ?? '')}</b>`;
     return {
-      chatId: r.user_id,
+      userId: r.user_id,
       text: why === 'owned'
         ? `${who} now has ${title} on the shelf, so your reservation is closed. Thank you!`
         : `${who} took ${title} off the wishlist, so your reservation is gone. If you already bought it, you could still give it.`,
@@ -269,7 +269,7 @@ export async function markGifted(ownerId: number, item: string, giver: { id: num
   if (!row) return false;
   const title = await itemTitle(ownerId, item);
   await notify([{
-    chatId: ownerId,
+    userId: ownerId,
     text: `<b>${escapeHtml(giver.name)}</b> gave you <b>${escapeHtml(title)}</b>${item.startsWith('d:') ? '\n\nAdd it to your collection on Discogs, and take it off your wantlist.' : ''}`,
   }]);
   return true;
@@ -317,7 +317,7 @@ export async function sendReminders(origin: string, today = new Date().toISOStri
       : kind === 'after' ? `Did you give ${who} ${title}?`
       : `You reserved ${title} for ${who}. Still planning to give it?`;
     return {
-      chatId: r.user_id,
+      userId: r.user_id,
       text,
       buttons: [
         [{ text: `I gave it to ${first(r.owner_name)}`, callback_data: `gift:${r.owner_id}:${r.item}` }, { text: 'Cancel reservation', callback_data: `unres:${r.owner_id}:${r.item}` }],
@@ -342,7 +342,7 @@ export async function endExpiredReservations(origin: string, today = new Date().
   if (!ended.length) return 0;
   await d.batch(ended.map((r) => d.prepare('DELETE FROM reservations WHERE owner_id = ? AND item = ? AND gifted_at IS NULL').bind(r.owner_id, r.item)));
   await notify(ended.filter((r) => r.title).map((r) => ({
-    chatId: r.user_id,
+    userId: r.user_id,
     text: `Your reservation of <b>${escapeHtml(r.title)}</b> for ${escapeHtml(first(r.owner_name))} has ended (it wasn’t marked as given in time), so others can reserve it now.`,
     buttons: [[{ text: 'Reserve it again', url: `${origin}${r.href}` }]],
   })));

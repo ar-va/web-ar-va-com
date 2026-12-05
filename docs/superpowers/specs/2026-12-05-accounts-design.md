@@ -91,9 +91,10 @@ stays as it is.
 
 **Connecting** (settings → "Your account")
 
-- Add email (any account without one): the address → a code and link sent to it → confirmed → `email_accounts` row.
-  The code and the link only work in the session that asked for them (bound to the account), so a link forwarded or
-  opened elsewhere connects nothing.
+- Add email (any account without one): the address → a code sent to it (no link: it has to be typed in settings) →
+  confirmed → `email_accounts` row. The code is stored for that account only (`email_codes.connect_user`), so it can't
+  log anyone in, a login code can't add an address, and a forwarded email adds nothing. (Built 2026-12-05 as code only;
+  a one-press link would have needed the same account check on another page for little gain.)
 - Connect Telegram (any account without it): settings sets a short-lived connect token (HttpOnly cookie, 10 min, tied to
   the account) and sends the person to Telegram's login on ar-va.com (the widget only works on the bot's domain); back on
   `/auth/telegram`, the signed data is accepted for connecting only with that token and an `auth_date` newer than it,

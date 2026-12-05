@@ -5,7 +5,7 @@
 import type { APIRoute } from 'astro';
 import { displayDate, escapeHtml } from '@shared/lib/lib';
 import { bot, notify, webhookSecret } from '@shared/lib/notify';
-import { adminTelegramId, canCollect, createInvite, userById } from '@shared/lib/store';
+import { adminTelegramId, canCollect, channelOf, createInvite, userById, userByTelegram } from '@shared/lib/store';
 import { currentGiveOn, markGifted, openReservation, reservationButtons, setGiveOn, unreserve } from '../../lib/wishes';
 import { calendarKeyboard, safeGiveOn } from '@shared/lib/wishlist';
 
@@ -15,6 +15,8 @@ export const POST: APIRoute = async ({ request, url }) => {
   if (request.headers.get('x-telegram-bot-api-secret-token') !== (await webhookSecret())) return new Response('Forbidden', { status: 403 });
   const tap = (await request.json().catch(() => null))?.callback_query;
   const data = String(tap?.data ?? '');
+  // Who tapped: the account their Telegram is connected to (which may be one that started with email).
+  const tapper = () => userByTelegram(tap?.from?.id);
   // Parts of the calendar that aren't buttons (weekday names, blanks): just acknowledged.
   if (data === 'noop') { await bot('answerCallbackQuery', { callback_query_id: tap.id }); return new Response('ok'); }
   // The giving-date calendar (shared/lib/wishlist.ts calendarKeyboard): show a month, save a day (or none), go back.
@@ -23,7 +25,8 @@ export const POST: APIRoute = async ({ request, url }) => {
     const [, verb, ownerText, item, arg] = cal;
     const ownerId = Number(ownerText);
     const open = await openReservation(ownerId, item);
-    const reserver = open && tap.from?.id === open.user_id ? await userById(open.user_id) : null;
+    const who = open ? await tapper() : null;
+    const reserver = open && who?.id === open.user_id ? who : null;
     const answer = (text?: string) => bot('answerCallbackQuery', { callback_query_id: tap.id, ...(text && { text }) });
     const setButtons = (inline_keyboard: unknown) => bot('editMessageReplyMarkup', { chat_id: tap.message?.chat?.id, message_id: tap.message?.message_id, reply_markup: { inline_keyboard } });
     if (!reserver) { await answer('This reservation isn’t yours, or it’s already closed.'); return new Response('ok'); }
@@ -48,8 +51,9 @@ export const POST: APIRoute = async ({ request, url }) => {
     const [, verb, owner, item] = gift;
     const open = await openReservation(Number(owner), item);
     let done = '';
-    if (open && tap.from?.id === open.user_id) {
-      if (verb === 'gift' && await markGifted(Number(owner), item, { id: open.user_id, name: (await userById(open.user_id))?.name ?? 'Someone' })) done = '✓ Marked as gifted';
+    const who = open ? await tapper() : null;
+    if (open && who?.id === open.user_id) {
+      if (verb === 'gift' && await markGifted(Number(owner), item, { id: open.user_id, name: who.name })) done = '✓ Marked as gifted';
       if (verb === 'unres' && await unreserve(Number(owner), item, open.user_id)) done = 'Reservation cancelled';
     }
     if (done) {
@@ -68,14 +72,14 @@ export const POST: APIRoute = async ({ request, url }) => {
   if (!id) return new Response('ok');
 
   const answer = (text: string) => bot('answerCallbackQuery', { callback_query_id: tap.id, text });
-  const [admin, person] = await Promise.all([userById(adminTelegramId()), userById(id)]);
-  if (!admin || tap.from?.id !== admin.id) await answer('Only the site’s admin can send invites.');
+  const [admin, person, who] = await Promise.all([userById(adminTelegramId()), userById(id), tapper()]);
+  if (!admin || who?.id !== admin.id) await answer('Only the site’s admin can send invites.');
   else if (!person) await answer('That person isn’t on the site.');
   else if (canCollect(person)) await answer(`${person.name} is already a collector.`);
   else {
     const link = `https://${url.host}/invite/${await createInvite(admin, 604800, 1)}`;
     const [sent] = await notify([{
-      chatId: person.id,
+      userId: person.id,
       text: `<b>${escapeHtml(admin.name)}</b> invited you to put your record collection on music.ar-va.com.\n\nThe link works once, for 7 days.`,
       buttons: [[{ text: 'Accept the invite', url: link }]],
     }]);
@@ -88,9 +92,9 @@ export const POST: APIRoute = async ({ request, url }) => {
       await answer(`Invite link sent to ${person.name}.`);
     } else {
       // They never let the bot write to them (or their email didn't go): the admin gets the link to pass on another way.
-      const why = person.id < 0 ? `The email to <b>${escapeHtml(person.name)}</b> didn’t go out (or they turned messages off).`
+      const why = (await channelOf(person)) !== 'telegram' ? `The email to <b>${escapeHtml(person.name)}</b> didn’t go out (or they turned messages off).`
         : `Telegram won’t deliver to <b>${escapeHtml(person.name)}</b> (they haven’t allowed messages from this bot).`;
-      await notify([{ chatId: admin.id, text: `${why} Send them this invite link yourself:\n\n${link}` }]);
+      await notify([{ userId: admin.id, text: `${why} Send them this invite link yourself:\n\n${link}` }]);
       await answer('Couldn’t message them: the link is in this chat.');
     }
   }

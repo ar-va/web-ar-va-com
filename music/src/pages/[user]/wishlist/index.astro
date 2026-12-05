@@ -12,7 +12,7 @@ import WishForm from '../../../components/WishForm.astro';
 import { loginHref } from '@shared/lib/lib';
 import { WISHES_MAX, parseStreamingLink, reservationCard, safeGiveOn, splitArtistAlbum, toWish } from '@shared/lib/wishlist';
 import { connectWebhook, notify } from '@shared/lib/notify';
-import { currentUser, shelfSlug } from '@shared/lib/store';
+import { channelOf, currentUser, shelfSlug } from '@shared/lib/store';
 import {
   addWish, copyToOwnList, markGifted, removeWish, reserve, setGiveOn, setStar, setWishlistSource, unreserve, updateWish, wishAnchor, wishKey, wishNotice, wishSlug, wishlistData,
 } from '../../../lib/wishes';
@@ -88,10 +88,10 @@ if (owner && Astro.request.method === 'POST') {
     const card = reservationCard({
       ownerFirst: owner.name.split(' ')[0], title: found.title, artist: found.artist, year: found.year, top: found.top, tracks: found.tracks,
       note: found.note, where: found.where, giveOn: null, links: found.links, item, ownerId: owner.id,
-      pageUrl: `${Astro.url.origin}${path}/${wishSlug(item)}`, byEmail: user.id < 0,
+      pageUrl: `${Astro.url.origin}${path}/${wishSlug(item)}`, byEmail: (await channelOf(user)) !== 'telegram',
     });
     Astro.locals.cfContext.waitUntil(connectWebhook(Astro.url.host));
-    const [sent] = await notify([{ chatId: user.id, text: card.caption, buttons: card.buttons, photo: found.cover }]);
+    const [sent] = await notify([{ userId: user.id, text: card.caption, buttons: card.buttons, photo: found.cover }]);
     return back(sent ? '?reserved' : '?nomsg');
   }
   if (!isOwner && action === 'unreserve') {
@@ -127,6 +127,8 @@ const items: BrowserItem[] = [...data.items].sort((a, b) => Number(b.top) - Numb
 }));
 const notice = wishNotice(q, first) ?? (q.has('added') ? (data.items.some((i) => i.key === `c:${Number(q.get('added'))}`) ? 'Added to your wishlist.' : 'Added, but it doesn’t show: that album is already on your shelf.')
   : null);
+// The reservation's message didn't go (?nomsg): by email (or messages off) or on Telegram, for the toast's wording.
+const nomsgByEmail = q.has('nomsg') && user ? (await channelOf(user)) !== 'telegram' : false;
 ---
 <Layout title={owner ? `${owner.name}’s wishlist - ARVA` : 'Not found - ARVA'} description={owner ? `Records ${first} would like on vinyl.` : undefined}>
   <div class="max-w-5xl mx-auto px-6 w-full flex-grow pt-12 pb-24 *:max-w-3xl">
@@ -141,7 +143,7 @@ const notice = wishNotice(q, first) ?? (q.has('added') ? (data.items.some((i) =>
         </p>
 
         {notice && <Toast>{notice}</Toast>}
-        {q.has('nomsg') && (user && user.id < 0
+        {q.has('nomsg') && (user && nomsgByEmail
           ? <Toast>Reserved, but we couldn’t email you, so there won’t be reminders. Check that messages are on in <a href="/settings#your-account" class="underline underline-offset-4">settings</a>.</Toast>
           : <Toast>Reserved. Telegram didn’t let the bot message you, so there won’t be reminders. <a href={loginHref(Astro.url)} class="underline underline-offset-4">Log in again</a> and allow messages to get them.</Toast>
         )}

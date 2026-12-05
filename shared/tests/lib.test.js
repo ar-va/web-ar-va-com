@@ -223,14 +223,14 @@ test('comment links and notifications', async () => {
   const base = { authorId: 1, authorName: 'Ann <b>', ownerId: 9, parentAuthorId: null, title: 'Blackstar & co', body: 'Nice <i>', url: 'https://music.ar-va.com/a/1#comment-5' };
   const owner = commentNotices(base);
   assert.equal(owner.length, 1);
-  assert.equal(owner[0].chatId, 9);
+  assert.equal(owner[0].userId, 9);
   assert.match(owner[0].text, /^<b>Ann &lt;b&gt;<\/b> commented on <b>Blackstar &amp; co<\/b>:\n\nNice &lt;i&gt;\n\n<a href="https:\/\/music\.ar-va\.com\/a\/1#comment-5">/);
   assert.deepEqual(commentNotices({ ...base, authorId: 9 }), []); // own shelf: nobody
   const reply = commentNotices({ ...base, parentAuthorId: 4 });
-  assert.deepEqual(reply.map((n) => [n.chatId, n.text.includes('replied to your comment')]), [[4, true], [9, false]]);
+  assert.deepEqual(reply.map((n) => [n.userId, n.text.includes('replied to your comment')]), [[4, true], [9, false]]);
   assert.deepEqual(reply.map((n) => n.kind), ['reply', 'place-reply']); // saved for the bell
   assert.equal(owner[0].kind, 'comment');
-  assert.deepEqual(commentNotices({ ...base, parentAuthorId: 9 }).map((n) => n.chatId), [9]); // owner replied to: one message
+  assert.deepEqual(commentNotices({ ...base, parentAuthorId: 9 }).map((n) => n.userId), [9]); // owner replied to: one message
   assert.deepEqual(commentNotices({ ...base, ownerId: null }), []);
 });
 
@@ -543,14 +543,58 @@ test('toEmail: a Telegram message as an email, escaped, link buttons only, foote
 test('login codes: at most 3 per address per 15 minutes, decided in the one statement that stores them', async () => {
   const { LOGIN_CODE_SQL } = await import('../lib/lib.ts');
   const db = new DatabaseSync(':memory:');
-  db.exec('CREATE TABLE email_codes (email TEXT PRIMARY KEY, code_hash TEXT NOT NULL, expires_at INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0, window_at INTEGER NOT NULL, sends INTEGER NOT NULL, link_hash TEXT)');
-  const ask = (hash, now) => db.prepare(LOGIN_CODE_SQL).get('a@x.com', hash, now + 600, now, `link-${hash}`).sends;
+  db.exec('CREATE TABLE email_codes (email TEXT PRIMARY KEY, code_hash TEXT NOT NULL, expires_at INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0, window_at INTEGER NOT NULL, sends INTEGER NOT NULL, link_hash TEXT, connect_user INTEGER)');
+  const ask = (hash, now, connect = null) => db.prepare(LOGIN_CODE_SQL).get('a@x.com', hash, now + 600, now, `link-${hash}`, connect).sends;
   assert.deepEqual([ask('h1', 1000), ask('h2', 1001), ask('h3', 1002), ask('h4', 1003), ask('h5', 1004)], [1, 2, 3, 4, 5]);
   db.prepare('UPDATE email_codes SET tries = 2').run();
   const kept = db.prepare('SELECT code_hash, tries, expires_at, link_hash FROM email_codes').get();
   assert.deepEqual({ ...kept }, { code_hash: 'h3', tries: 2, expires_at: 1602, link_hash: 'link-h3' }); // refused ones change nothing about the code or link
   assert.equal(ask('h6', 1000 + 900), 1); // a new window
   assert.deepEqual({ ...db.prepare('SELECT code_hash, tries, window_at FROM email_codes').get() }, { code_hash: 'h6', tries: 0, window_at: 1900 });
+});
+
+test('login codes: a code to connect an address remembers the account, a login code clears it', async () => {
+  const { LOGIN_CODE_SQL } = await import('../lib/lib.ts');
+  const db = new DatabaseSync(':memory:');
+  db.exec('CREATE TABLE email_codes (email TEXT PRIMARY KEY, code_hash TEXT NOT NULL, expires_at INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0, window_at INTEGER NOT NULL, sends INTEGER NOT NULL, link_hash TEXT, connect_user INTEGER)');
+  db.prepare(LOGIN_CODE_SQL).get('a@x.com', 'h1', 1600, 1000, null, 42);
+  assert.equal(db.prepare('SELECT connect_user FROM email_codes').get().connect_user, 42);
+  db.prepare(LOGIN_CODE_SQL).get('a@x.com', 'h2', 1601, 1001, 'link', null);
+  assert.equal(db.prepare('SELECT connect_user FROM email_codes').get().connect_user, null);
+});
+
+test('messageChannel: the way an account first logged in, else the other; email only while on', async () => {
+  const { messageChannel } = await import('../lib/lib.ts');
+  assert.equal(messageChannel(5, true, null), 'telegram');
+  assert.equal(messageChannel(5, true, { messages: 1 }), 'telegram'); // Telegram account that added an email
+  assert.equal(messageChannel(5, false, { messages: 1 }), 'email'); // it removed Telegram
+  assert.equal(messageChannel(5, false, { messages: 0 }), null);
+  assert.equal(messageChannel(-3, true, { messages: 1 }), 'email'); // email account that connected Telegram
+  assert.equal(messageChannel(-3, true, { messages: 0 }), null); // messages off stays off
+  assert.equal(messageChannel(-3, true, null), 'telegram'); // it removed its email
+  assert.equal(messageChannel(-3, false, null), null);
+});
+
+test('signed / readSigned: only untouched, only with the key, only while fresh', async () => {
+  const { signed, readSigned } = await import('../lib/lib.ts');
+  const v = await signed({ u: 42 }, 'k', 1000);
+  assert.deepEqual(await readSigned(v, 'k', 600, 1300), { u: 42, iat: 1000 });
+  assert.equal(await readSigned(v, 'k', 600, 1601), null); // too old
+  assert.equal(await readSigned(v, 'other', 600, 1300), null); // another key
+  const [body, sig] = v.split('.');
+  const forged = Buffer.from(JSON.stringify({ u: 7, iat: 1000 })).toString('base64url');
+  assert.equal(await readSigned(`${forged}.${sig}`, 'k', 600, 1300), null); // payload swapped
+  assert.equal(await readSigned(`${body}.${sig}.x`, 'k', 600, 1300), null);
+  assert.equal(await readSigned(undefined, 'k', 600, 1300), null);
+  assert.equal(await readSigned(v, '', 600, 1300), null); // no key: nothing is trusted
+});
+
+test('connectCodeEmail: the code, no link', async () => {
+  const { connectCodeEmail } = await import('../lib/lib.ts');
+  const m = connectCodeEmail('123456');
+  assert.match(m.subject, /^123456 /);
+  assert.match(m.text, /123456/);
+  assert.doesNotMatch(m.html, /<a /);
 });
 
 test('loginCodeHash: keyed, per address, so a copy of the database can’t be reversed into codes', async () => {
