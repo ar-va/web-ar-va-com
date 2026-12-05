@@ -11,6 +11,15 @@
         ],
         "createdAt": "2026-11-24T03:43:11.539Z",
         "reason": "Claude: base.css replicates Nextcloud's own UI; its selected-item bar and note-card side border are in the real Nextcloud 35 screens (user's screenshots and the local test server)"
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "music/src/components/RecordBrowser.astro"
+        ],
+        "createdAt": "2026-12-05T23:46:22.829Z",
+        "reason": "Claude, verified in Chrome 2026-12-05: the only img here is inside <template id=\"list-row\">; the script sets its src from the record's cover before the row is inserted, or removes it when there's no cover, so it never shows without a src"
       }
     ]
   }
