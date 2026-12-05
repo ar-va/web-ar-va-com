@@ -487,10 +487,14 @@ dialog[data-lightbox] .glass, .glass.glass-dark { background-color: rgb(21 22 28
 /* Jumps to #sections stop a little below the top (the header scrolls away; list toolbars stick at the top). */
 html { scroll-padding-top: 1.5rem; }
 
-/* Shelf reveal (Shelf.astro): a record rises and fades in the first time it scrolls into view. */
-.reveal-pending { opacity: 0; transform: translateY(14px); }
+/* Shelf reveal (RecordBrowser.astro): below the fold a record waits as a faint blur, so there's visibly more to
+   scroll to, then rises and sharpens the first time it scrolls into view. */
+.reveal-pending { opacity: 0.45; filter: blur(12px); transform: translateY(14px); }
 .reveal-in { animation: reveal-in 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-@keyframes reveal-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes reveal-in {
+  from { opacity: 0.45; filter: blur(12px); transform: translateY(14px); }
+  to { opacity: 1; filter: blur(0); transform: none; }
+}
 
 /* The filters panel is mostly text: a denser glass, so covers behind it don't show through the words. */
 #filters-panel { background: rgb(253 253 251 / 0.92); }
