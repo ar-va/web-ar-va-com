@@ -445,6 +445,19 @@ export const PHOTO_SQL = `UPDATE users SET telegram_photo = IIF(photo_source IS 
   photo_url = CASE ?2 WHEN 'upload' THEN ?3 WHEN 'none' THEN NULL ELSE IIF(photo_source IS NULL, photo_url, telegram_photo) END,
   photo_source = CASE ?2 WHEN 'telegram' THEN NULL ELSE ?2 END WHERE id = ?1`;
 
+// ---- Syncing ----
+
+/**
+ * What a sync has to write (audit 2026-12-05: replacing every row on any change cost a 2,000-record shelf about 12,000 of
+ * the free plan's 100,000 daily writes): the rows that are new or different (`put`), and the keys no longer there (`gone`).
+ */
+export function rowChanges<K>(stored: Map<K, string>, next: Map<K, string>) {
+  return {
+    put: [...next].filter(([key, data]) => stored.get(key) !== data),
+    gone: [...stored.keys()].filter((key) => !next.has(key)),
+  };
+}
+
 // ---- Gifts on wishlists ----
 
 /** Days a gift keeps a Discogs want off its wishlist (audit 2026-12-05). */

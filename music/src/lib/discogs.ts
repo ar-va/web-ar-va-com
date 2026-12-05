@@ -2,7 +2,7 @@
 // per-address limit (measured 2026-10-27: 71 of 25 used before our first request). Instead it signs requests that
 // the collector's browser sends (src/music/sync.ts) and stores what the browser brings back.
 import { env } from 'cloudflare:workers';
-import { isReservedAddress, oauthHeader, safeCoverUrl, safeStreamingUrl, seal, signablePath, toReleaseDetail, toShelfRecord, unseal, type CollectionField, type Match } from '@shared/lib/lib';
+import { isReservedAddress, oauthHeader, rowChanges, safeCoverUrl, safeStreamingUrl, seal, signablePath, toReleaseDetail, toShelfRecord, unseal, type CollectionField, type Match } from '@shared/lib/lib';
 import { spotifyMatch } from './spotify';
 import { youtubeMatch } from './youtube';
 import { db, type User } from '@shared/lib/store';
@@ -57,8 +57,10 @@ export async function setUsername(user: User, username: string) {
   const address = isReservedAddress(username) ? `${username.toLowerCase()}-shelf` : null;
   await d.batch([
     ...(switched ? [d.prepare('DELETE FROM records WHERE user_id = ?').bind(user.id), d.prepare('DELETE FROM wants WHERE user_id = ?').bind(user.id)] : []),
-    // collection_hash: the next upload is read in full (a switched account starts with an empty shelf).
-    d.prepare('UPDATE users SET discogs_username = ?, shelf_name = COALESCE(shelf_name, ?), sync_error = NULL, collection_hash = NULL WHERE id = ?').bind(username, address, user.id),
+    // collection_hash: the next upload is read in full (a switched account starts with an empty shelf); record_count:
+    // counted again; shelf_version: a new cache key for the shelf page (shelfData).
+    d.prepare(`UPDATE users SET discogs_username = ?, shelf_name = COALESCE(shelf_name, ?), sync_error = NULL, collection_hash = NULL,
+      record_count = NULL, shelf_version = shelf_version + 1 WHERE id = ?`).bind(username, address, user.id),
   ]);
   return null;
 }
@@ -77,42 +79,36 @@ const RELEASE_MAX_AGE = 30 * 86400;
 /** A collection upload byte for byte the same as the last one (api/discogs.ts compares their hashes first). */
 export async function collectionUnchanged(user: User) {
   const d = await db();
-  const [, count] = await d.batch([
-    d.prepare('UPDATE users SET synced_at = ?, sync_error = NULL WHERE id = ?').bind(now(), user.id),
-    d.prepare('SELECT COUNT(*) AS n FROM records WHERE user_id = ?').bind(user.id),
-  ]);
-  return { count: (count.results[0] as { n: number }).n, missing: await missingReleases(user) };
+  const row = await d.prepare(`UPDATE users SET synced_at = ?1, sync_error = NULL,
+    record_count = COALESCE(record_count, (SELECT COUNT(*) FROM records WHERE user_id = ?2)) WHERE id = ?2 RETURNING record_count`)
+    .bind(now(), user.id).first<{ record_count: number }>();
+  return { count: row?.record_count ?? 0, missing: await missingReleases(user) };
 }
 
-/** Replaces the shelf with an uploaded collection, and keeps the upload's hash (`hash`) to know it again next time. */
+// Lists cut to fit one statement each: D1 allows 100 bound parameters per statement.
+const chunks = <T>(list: T[], size: number) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
+
+/** Brings the shelf in line with an uploaded collection, and keeps the upload's hash (`hash`) to know it again next time. */
 export async function saveCollection(user: User, fields: CollectionField[], items: any[], hash: string) {
   if (!Array.isArray(fields) || !Array.isArray(items) || items.length > 10_000) throw new Error('Unexpected collection data');
   const records = items.map((i) => toShelfRecord(i, fields));
   if (records.some((r) => !Number.isSafeInteger(r.instanceId) || !Number.isSafeInteger(r.releaseId))) throw new Error('Unexpected collection data');
   const d = await db();
-  // Most syncs find nothing new: then only the time is written, not the whole shelf again (daily write limits).
-  const rows = records.map((r) => JSON.stringify(r)).sort();
-  const { results } = await d.prepare('SELECT data FROM records WHERE user_id = ?').bind(user.id).all<{ data: string }>();
-  const stored = results.map((r) => r.data).sort();
-  if (stored.length === rows.length && stored.every((s, i) => s === rows[i])) {
-    await d.prepare('UPDATE users SET synced_at = ?, sync_error = NULL, collection_hash = ? WHERE id = ?').bind(now(), hash, user.id).run();
-    return { count: records.length, missing: await missingReleases(user) };
-  }
-  const inserts = [];
-  // 3 parameters per row and D1 allows 100 bound parameters per statement.
-  for (let i = 0; i < records.length; i += 33) {
-    const chunk = records.slice(i, i + 33);
-    inserts.push(d.prepare(`INSERT INTO records (user_id, instance_id, data) VALUES ${chunk.map(() => '(?, ?, ?)').join(', ')}`)
-      .bind(...chunk.flatMap((r) => [user.id, r.instanceId, JSON.stringify(r)])));
-  }
-  await d.batch([
-    d.prepare('DELETE FROM records WHERE user_id = ?').bind(user.id),
-    ...inserts,
-    d.prepare('UPDATE users SET synced_at = ?, sync_error = NULL, collection_hash = ? WHERE id = ?').bind(now(), hash, user.id),
-  ]);
+  const next = new Map(records.map((r) => [r.instanceId, JSON.stringify(r)]));
+  const { results } = await d.prepare('SELECT instance_id, data FROM records WHERE user_id = ?').bind(user.id).all<{ instance_id: number; data: string }>();
+  // Only what changed is written (daily write limits): most syncs find nothing new, one new record is one row.
+  const { put, gone } = rowChanges(new Map(results.map((r) => [r.instance_id, r.data])), next);
+  const writes = [
+    ...chunks(put, 33).map((chunk) => d.prepare(`INSERT INTO records (user_id, instance_id, data) VALUES ${chunk.map(() => '(?, ?, ?)').join(', ')}
+      ON CONFLICT (user_id, instance_id) DO UPDATE SET data = excluded.data`).bind(...chunk.flatMap(([id, data]) => [user.id, id, data]))),
+    ...chunks(gone, 99).map((chunk) => d.prepare(`DELETE FROM records WHERE user_id = ? AND instance_id IN (${chunk.map(() => '?').join(', ')})`)
+      .bind(user.id, ...chunk)),
+  ];
+  await d.batch([...writes,
+    d.prepare('UPDATE users SET synced_at = ?, sync_error = NULL, collection_hash = ?, record_count = ? WHERE id = ?').bind(now(), hash, next.size, user.id)]);
   // A wished-for record that's now on the shelf: whoever reserved it is told, and the reservation closes.
-  await closeOwnedReservations(user);
-  return { count: records.length, missing: await missingReleases(user) };
+  if (writes.length) await closeOwnedReservations(user);
+  return { count: next.size, missing: await missingReleases(user) };
 }
 
 /**
@@ -127,15 +123,15 @@ export async function saveWants(user: User, items: any[]) {
   const d = await db();
   const rows = new Map(wants.map((w) => [w.releaseId, JSON.stringify(w)]));
   const { results } = await d.prepare('SELECT release_id, data FROM wants WHERE user_id = ?').bind(user.id).all<{ release_id: number; data: string }>();
-  if (results.length === rows.size && results.every((r) => rows.get(r.release_id) === r.data)) return { count: rows.size };
-  const inserts = [];
-  const list = [...rows];
-  for (let i = 0; i < list.length; i += 33) {
-    const chunk = list.slice(i, i + 33);
-    inserts.push(d.prepare(`INSERT INTO wants (user_id, release_id, data) VALUES ${chunk.map(() => '(?, ?, ?)').join(', ')}`)
-      .bind(...chunk.flatMap(([id, data]) => [user.id, id, data])));
-  }
-  await d.batch([d.prepare('DELETE FROM wants WHERE user_id = ?').bind(user.id), ...inserts]);
+  // Only what changed is written (as for the collection).
+  const { put, gone: left } = rowChanges(new Map(results.map((r) => [r.release_id, r.data])), rows);
+  if (!put.length && !left.length) return { count: rows.size };
+  await d.batch([
+    ...chunks(put, 33).map((chunk) => d.prepare(`INSERT INTO wants (user_id, release_id, data) VALUES ${chunk.map(() => '(?, ?, ?)').join(', ')}
+      ON CONFLICT (user_id, release_id) DO UPDATE SET data = excluded.data`).bind(...chunk.flatMap(([id, data]) => [user.id, id, data]))),
+    ...chunks(left, 99).map((chunk) => d.prepare(`DELETE FROM wants WHERE user_id = ? AND release_id IN (${chunk.map(() => '?').join(', ')})`)
+      .bind(user.id, ...chunk)),
+  ]);
   const gone = results.filter((r) => !rows.has(r.release_id)).map((r) => ({ key: `d:${r.release_id}`, title: String(JSON.parse(r.data).title ?? '') }));
   await closeReservations(user, gone, 'removed');
   return { count: rows.size };

@@ -12,11 +12,11 @@ import LoginButton from '@shared/components/LoginButton.astro';
 import CommentThread from '@shared/components/CommentThread.astro';
 import Listen from '../../components/Listen.astro';
 import { youtubeId, addedNeedsDate, cleanNote, safeDay, displayDate, formatReleased, gallery, loginHref, popularTracks, recordDefaults, shortCount, recordValues, shelfView, textToTracklist, titleKey, withSideHeadings } from '@shared/lib/lib';
-import { canDeleteComment, commentForm, currentUser, recordData, saveOverrides, shelfSlug } from '@shared/lib/store';
+import { canDeleteComment, commentForm, currentUser, recordData, sameDayCount, saveOverrides, shelfSlug } from '@shared/lib/store';
 import SkippingRecord from '../../components/SkippingRecord.astro';
 
 const instanceId = Number(Astro.params.record);
-const [user, { owner, record, overrides, detail, match, comments, sameDay, shelfSize }] = await Promise.all([
+const [user, { owner, record, overrides, detail, match, comments, shelfSize }] = await Promise.all([
   currentUser(Astro.cookies),
   recordData(Astro.params.user!, Number.isSafeInteger(instanceId) ? instanceId : 0),
 ]);
@@ -86,6 +86,8 @@ const ownerFirst = owner?.name.split(' ')[0] ?? '';
 const hero = record ? shelfView(record, detail, overrides, match) : null;
 const photos = record ? gallery(hero!.cover, record.cover, detail?.images) : [];
 const isOwner = !!user && user.id === owner?.id;
+// Only the owner is asked whether the added date is right, so only their page counts that day's records (it reads the shelf).
+const sameDay = isOwner && record ? await sameDayCount(owner!.id, instanceId) : 0;
 
 const shelfPath = owner ? `/${encodeURIComponent(shelfSlug(owner))}` : '/';
 

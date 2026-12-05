@@ -11,7 +11,7 @@ const SCHEMA = [
     is_collector INTEGER NOT NULL DEFAULT 0, discogs_username TEXT UNIQUE COLLATE NOCASE, discogs_token TEXT,
     synced_at INTEGER, sync_error TEXT, created_at INTEGER NOT NULL, shelf_name TEXT, shelf_note TEXT, invited_by INTEGER, shelf_request_at INTEGER,
     wishlist_source TEXT, notifications_seen_at INTEGER, notify TEXT, name_set INTEGER NOT NULL DEFAULT 0, photo_source TEXT, telegram_photo TEXT,
-    collection_hash TEXT)`,
+    collection_hash TEXT, record_count INTEGER, shelf_version INTEGER NOT NULL DEFAULT 0)`,
   `CREATE UNIQUE INDEX IF NOT EXISTS users_shelf_name ON users (shelf_name)`,
   `CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires_at INTEGER NOT NULL)`,
   // Invite links since 2026-10-30, like Discord's: expiry and number of uses chosen by the creator; the code is kept
@@ -74,7 +74,8 @@ const COLUMNS = ['ALTER TABLE users ADD COLUMN shelf_note TEXT', 'ALTER TABLE us
   'ALTER TABLE email_codes ADD COLUMN link_hash TEXT', 'ALTER TABLE email_codes ADD COLUMN connect_user INTEGER',
   'ALTER TABLE users ADD COLUMN notify TEXT', 'ALTER TABLE users ADD COLUMN name_set INTEGER NOT NULL DEFAULT 0',
   'ALTER TABLE users ADD COLUMN photo_source TEXT', 'ALTER TABLE users ADD COLUMN telegram_photo TEXT',
-  'ALTER TABLE email_codes ADD COLUMN tries_at INTEGER NOT NULL DEFAULT 0', 'ALTER TABLE users ADD COLUMN collection_hash TEXT'];
+  'ALTER TABLE email_codes ADD COLUMN tries_at INTEGER NOT NULL DEFAULT 0', 'ALTER TABLE users ADD COLUMN collection_hash TEXT',
+  'ALTER TABLE users ADD COLUMN record_count INTEGER', 'ALTER TABLE users ADD COLUMN shelf_version INTEGER NOT NULL DEFAULT 0'];
 
 let ready: Promise<unknown> | null = null;
 
@@ -135,6 +136,10 @@ export interface User {
   telegram_photo: string | null;
   /** SHA-256 of the last collection upload (music api/discogs.ts): the same one again isn't read (audit 2026-12-05). */
   collection_hash: string | null;
+  /** How many records the shelf has, kept at each save (null: not since 2026-12-05; counted once when asked). */
+  record_count: number | null;
+  /** Goes up with every edit of a record on the shelf (saveOverrides): part of the shelf's cache key (shelfData). */
+  shelf_version: number;
 }
 
 /** The address a shelf is linked under: the chosen name, else the Discogs username. */
@@ -586,7 +591,7 @@ export async function removeShelf(userId: number, revoke: boolean) {
     // Discogs to reconnect must not lose them (nobody is told: the shelf itself is gone).
     ...(revoke ? ['wishes WHERE user_id', 'reservations WHERE owner_id', 'wish_stars WHERE owner_id'].map((t) => d.prepare(`DELETE FROM ${t} = ?`).bind(userId)) : []),
     // collection_hash too: the shelf is empty now, so the next upload must be saved in full.
-    d.prepare(`UPDATE users SET discogs_username = NULL, discogs_token = NULL, synced_at = NULL, sync_error = NULL, collection_hash = NULL${revoke ? ', is_collector = 0' : ''} WHERE id = ?`).bind(userId),
+    d.prepare(`UPDATE users SET discogs_username = NULL, discogs_token = NULL, synced_at = NULL, sync_error = NULL, collection_hash = NULL, record_count = NULL${revoke ? ', is_collector = 0' : ''} WHERE id = ?`).bind(userId),
     // Someone no longer a collector can't bring in others with links they made before.
     ...(revoke ? [d.prepare('UPDATE invite_links SET revoked_at = ? WHERE created_by = ? AND revoked_at IS NULL').bind(now(), userId)] : []),
   ]);
@@ -623,29 +628,35 @@ const commentsSql = `SELECT c.id, body, c.created_at, c.edited_at, c.parent_id, 
  * edits, cached details and streaming matches, and the comments on the shelf itself.
  */
 export async function shelfData(name: string) {
-  const owner = `(SELECT id FROM users WHERE ${ownerWhere()})`;
-  const releaseIds = `(SELECT json_extract(data, '$.releaseId') FROM records WHERE user_id = ${owner})`;
   const d = await db();
-  const q = (sql: string) => d.prepare(sql).bind(name);
-  const [users, records, overrides, releases, matches, comments] = await d.batch([
-    q(`SELECT * FROM users WHERE id = ${owner}`),
-    q(`SELECT data FROM records WHERE user_id = ${owner}`),
-    q(`SELECT instance_id, data FROM overrides WHERE user_id = ${owner}`),
+  const [users, comments] = await d.batch([
+    d.prepare(`SELECT * FROM users WHERE ${ownerWhere()}`).bind(name),
+    d.prepare(`${commentsSql} WHERE shelf_id = (SELECT id FROM users WHERE ${ownerWhere()}) AND instance_id = ${SHELF_THREAD} ORDER BY c.id`).bind(name),
+  ]);
+  const owner = (users.results[0] as User | undefined) ?? null;
+  // The records with their details, matches and edits: kept 5 minutes under a key that changes with every new
+  // collection upload and every edit, so changes show at once; details found in the background show within 5 minutes.
+  const records = owner ? await cached(`shelf:${owner.id}:${owner.collection_hash}:${owner.shelf_version}`, 300, () => shelfRecordsView(owner.id)) : [];
+  return { owner, records, comments: comments.results as Comment[] };
+}
+
+/** A shelf's records as its page shows them: the owner's edits applied, newest first (by their own "Added on" dates). */
+async function shelfRecordsView(userId: number) {
+  const releaseIds = `(SELECT json_extract(data, '$.releaseId') FROM records WHERE user_id = ?1)`;
+  const d = await db();
+  const q = (sql: string) => d.prepare(sql).bind(userId);
+  const [records, overrides, releases, matches] = await d.batch([
+    q('SELECT data FROM records WHERE user_id = ?1'),
+    q('SELECT instance_id, data FROM overrides WHERE user_id = ?1'),
     q(`SELECT id, data FROM releases WHERE id IN ${releaseIds}`),
     q(`SELECT release_id, data FROM matches WHERE release_id IN ${releaseIds}`),
-    q(`${commentsSql} WHERE shelf_id = ${owner} AND instance_id = ${SHELF_THREAD} ORDER BY c.id`),
   ]);
   const details = byId<ReleaseDetail>(releases.results, 'id');
   const edits = byId<Overrides>(overrides.results, 'instance_id');
   const found = byId<Match>(matches.results, 'release_id');
-  return {
-    owner: (users.results[0] as User | undefined) ?? null,
-    // Sorted after the owner's edits are applied: their own "Added on" dates count.
-    records: (records.results as { data: string }[]).map((r) => JSON.parse(r.data) as ShelfRecord)
-      .map((r) => shelfView(r, details.get(r.releaseId) ?? null, edits.get(r.instanceId) ?? {}, found.get(r.releaseId) ?? null))
-      .sort((a, b) => b.added.localeCompare(a.added)),
-    comments: comments.results as Comment[],
-  };
+  return (records.results as { data: string }[]).map((r) => JSON.parse(r.data) as ShelfRecord)
+    .map((r) => shelfView(r, details.get(r.releaseId) ?? null, edits.get(r.instanceId) ?? {}, found.get(r.releaseId) ?? null))
+    .sort((a, b) => b.added.localeCompare(a.added));
 }
 
 /** Everything for the owner's CSV export, in one round trip: each record with its cached details, match and edits. */
@@ -677,18 +688,16 @@ export async function recordData(name: string, instanceId: number) {
   const releaseId = `(SELECT json_extract(data, '$.releaseId') FROM records WHERE user_id = ${owner} AND instance_id = ?2)`;
   const d = await db();
   const q = (sql: string) => d.prepare(sql).bind(name, instanceId);
-  const [users, records, overrides, releases, matches, comments, sameDay, shelfSize] = await d.batch([
+  const [users, records, overrides, releases, matches, comments, shelfSize] = await d.batch([
     d.prepare(`SELECT * FROM users WHERE ${ownerWhere()}`).bind(name),
     q(`SELECT data FROM records WHERE user_id = ${owner} AND instance_id = ?2`),
     q(`SELECT data FROM overrides WHERE user_id = ${owner} AND instance_id = ?2`),
     q(`SELECT data FROM releases WHERE id = ${releaseId}`),
     q(`SELECT data FROM matches WHERE release_id = ${releaseId}`),
     q(`${commentsSql} WHERE shelf_id = ${owner} AND instance_id = ?2 ORDER BY c.id`),
-    // How many of the owner's records Discogs dated on this record's day (a bulk-entry day means the date is doubtful).
-    q(`SELECT COUNT(*) AS n FROM records WHERE user_id = ${owner} AND substr(json_extract(data, '$.added'), 1, 10) =
-       (SELECT substr(json_extract(data, '$.added'), 1, 10) FROM records WHERE user_id = ${owner} AND instance_id = ?2)`),
-    // The owner's card under the album shows their shelf's size.
-    d.prepare(`SELECT COUNT(*) AS n FROM records WHERE user_id = ${owner}`).bind(name),
+    // The owner's card under the album shows their shelf's size: the stored count (counting the shelf, which reads every
+    // record, only for a shelf not saved since the count was kept; audit 2026-12-05).
+    d.prepare(`SELECT COALESCE(record_count, (SELECT COUNT(*) FROM records WHERE user_id = users.id)) AS n FROM users WHERE ${ownerWhere()}`).bind(name),
   ]);
   const one = <T>(r: { results: unknown[] }) => (r.results[0] ? (JSON.parse((r.results[0] as { data: string }).data) as T) : null);
   return {
@@ -698,9 +707,18 @@ export async function recordData(name: string, instanceId: number) {
     detail: one<ReleaseDetail>(releases),
     match: one<Match>(matches),
     comments: comments.results as Comment[],
-    sameDay: (sameDay.results[0] as { n: number } | undefined)?.n ?? 0,
     shelfSize: (shelfSize.results[0] as { n: number } | undefined)?.n ?? 0,
   };
+}
+
+/**
+ * How many of the owner's records Discogs dated on this record's day (a bulk-entry day means the date is doubtful). It
+ * reads the whole shelf, so only the owner's record page asks (the question is only theirs; audit 2026-12-05: every
+ * visitor's page counted, and a crawl of a big shelf's record pages read millions of rows).
+ */
+export async function sameDayCount(userId: number, instanceId: number) {
+  return (await (await db()).prepare(`SELECT COUNT(*) AS n FROM records WHERE user_id = ?1 AND substr(json_extract(data, '$.added'), 1, 10) =
+    (SELECT substr(json_extract(data, '$.added'), 1, 10) FROM records WHERE user_id = ?1 AND instance_id = ?2)`).bind(userId, instanceId).first<{ n: number }>())?.n ?? 0;
 }
 
 export async function adminShelfOwner() {
@@ -722,7 +740,27 @@ export async function listCollectors() {
  * every query fails after) then lasts 5M / (9 × records) visits: ~8,500 a day now, ~55 at 10,000 records. Past ~3,000
  * records in all, keep a per-shelf summary row (count, newest date, newest records) updated on sync instead.
  */
-export async function directory(perShelf = 5) {
+/**
+ * The same answer for `seconds` at this Cloudflare location (the Workers Cache API), for what crawlers fetch most: the
+ * shelf list reads every record of every shelf, a shelf page about five times its records. Audit 2026-12-05: since
+ * September 2026, D1's free plan stops answering for the rest of the day after 5 million rows read. Public data only
+ * (it's in the pages anyway), as JSON; a cache that fails just means loading it.
+ */
+async function cached<T>(key: string, seconds: number, load: () => Promise<T>): Promise<T> {
+  const url = `https://music.ar-va.com/__data-cache/${encodeURIComponent(key)}`;
+  const cache = (globalThis as { caches?: { default?: Cache } }).caches?.default;
+  const hit = await cache?.match(url).catch(() => undefined);
+  if (hit) return hit.json() as Promise<T>;
+  const value = await load();
+  await cache?.put(url, new Response(JSON.stringify(value), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${seconds}` } }))
+    .catch((e) => console.log('cache put failed', key, e));
+  return value;
+}
+
+/** The shelf list (music.ar-va.com, the login page, invites): kept 5 minutes (cached), a new record shows within that. */
+export const directory = (perShelf = 5) => cached(`directory:${perShelf}`, 300, () => loadDirectory(perShelf));
+
+async function loadDirectory(perShelf: number) {
   const latest = `SELECT user_id, instance_id, data FROM (SELECT user_id, instance_id, data,
     ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY json_extract(data, '$.added') DESC) AS n FROM records) WHERE n <= ${perShelf}`;
   const d = await db();
@@ -768,9 +806,13 @@ export async function shelfRecord(userId: number, instanceId: number) {
 
 export async function saveOverrides(userId: number, instanceId: number, data: Overrides) {
   const d = await db();
-  await (Object.keys(data).length
-    ? d.prepare('INSERT OR REPLACE INTO overrides (user_id, instance_id, data) VALUES (?, ?, ?)').bind(userId, instanceId, JSON.stringify(data))
-    : d.prepare('DELETE FROM overrides WHERE user_id = ? AND instance_id = ?').bind(userId, instanceId)).run();
+  await d.batch([
+    Object.keys(data).length
+      ? d.prepare('INSERT OR REPLACE INTO overrides (user_id, instance_id, data) VALUES (?, ?, ?)').bind(userId, instanceId, JSON.stringify(data))
+      : d.prepare('DELETE FROM overrides WHERE user_id = ? AND instance_id = ?').bind(userId, instanceId),
+    // A new cache key for the shelf page (shelfData), so the edit shows at once, to the owner and everyone.
+    d.prepare('UPDATE users SET shelf_version = shelf_version + 1 WHERE id = ?').bind(userId),
+  ]);
 }
 
 // ---- Comments ----

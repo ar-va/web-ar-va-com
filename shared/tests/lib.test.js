@@ -735,3 +735,12 @@ test('avatarSrc: a safe photo address, else the leaf on one of four colours by a
   assert.equal(avatarSrc(null, -1), avatarSrc(null, 1)); // |id| % 4
   assert.equal(new RegExp(PHOTO_RULE.source).test('https://x'), true); // what the header's inline script rebuilds
 });
+
+test('rowChanges: a sync writes only new and changed rows, and deletes only those that left', async () => {
+  const { rowChanges } = await import('../lib/lib.ts');
+  const stored = new Map([[1, 'a'], [2, 'b'], [3, 'c']]);
+  assert.deepEqual(rowChanges(stored, new Map([[1, 'a'], [2, 'b'], [3, 'c']])), { put: [], gone: [] }); // nothing new: nothing written
+  assert.deepEqual(rowChanges(stored, new Map([[1, 'a'], [2, 'B'], [3, 'c'], [4, 'd']])), { put: [[2, 'B'], [4, 'd']], gone: [] });
+  assert.deepEqual(rowChanges(stored, new Map([[3, 'c']])), { put: [], gone: [1, 2] });
+  assert.deepEqual(rowChanges(new Map(), new Map([[9, 'z']])), { put: [[9, 'z']], gone: [] }); // a first sync
+});
