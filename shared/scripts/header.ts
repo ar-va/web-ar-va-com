@@ -8,7 +8,6 @@ if (bar) {
   let lastY = Math.max(0, scrollY);
   addEventListener('scroll', () => {
     const y = Math.max(0, scrollY); // iOS bounces past the top: negative
-    bar.toggleAttribute('data-scrolled', y > 0);
     // Small moves (a resting finger, a bounce) count only once they add up to 8 px.
     if (Math.abs(y - lastY) < 8 && y > bar.offsetHeight) return;
     root.toggleAttribute('data-header-hidden', y > lastY && y > bar.offsetHeight && !bar.querySelector('[aria-expanded="true"]'));
