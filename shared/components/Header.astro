@@ -65,18 +65,24 @@ const menu = MAIN_SITE_PUBLIC && !minimal;
       <p class="px-3 pt-2 pb-1.5 font-medium text-zinc-900 dark:text-white">Comments</p>
       <ul id="bell-list" class="max-h-[min(28rem,70vh)] overflow-y-auto"><li class="px-3 py-3 text-zinc-500">Loading…</li></ul>
     </div>
-    <a id="account" href="https://ar-va.com/login" title="Log in" aria-label="Log in" data-compact={MAIN_SITE_PUBLIC ? '' : undefined}
+    <!-- "Log in" (no Telegram plane since 2026-12-05: email comes first) opens the menu below for visitors too. -->
+    <a id="account" href="https://ar-va.com/login" title="Log in" data-compact={MAIN_SITE_PUBLIC ? '' : undefined}
       class="flex items-center gap-1.5 h-8 text-zinc-600 dark:text-zinc-300 hover:text-kikyo-600 dark:hover:text-kikyo-400 transition-colors">
-      <svg class="w-4 h-4 shrink-0" viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><path d="M41.4193 7.30899C41.4193 7.30899 45.3046 5.79399 44.9808 9.47328C44.8729 10.9883 43.9016 16.2908 43.1461 22.0262L40.5559 39.0159C40.5559 39.0159 40.3401 41.5048 38.3974 41.9377C36.4547 42.3705 33.5408 40.4227 33.0011 39.9898C32.5694 39.6652 24.9068 34.7955 22.2086 32.4148C21.4531 31.7655 20.5897 30.4669 22.3165 28.9519L33.6487 18.1305C34.9438 16.8319 36.2389 13.8019 30.8426 17.4812L15.7331 27.7616C15.7331 27.7616 14.0063 28.8437 10.7686 27.8698L3.75342 25.7055C3.75342 25.7055 1.16321 24.0823 5.58815 22.459C16.3807 17.3729 29.6555 12.1786 41.4193 7.30899Z"/></svg>
-      <span class:list={['whitespace-nowrap', { 'max-sm:sr-only': MAIN_SITE_PUBLIC }]}>Log in</span>
+      <span class="whitespace-nowrap">Log in</span>
     </a>
-    <!-- Logged in, the avatar opens this menu (script below fills it from the `who` cookie). Concise (user 2026-12-04):
+    <!-- The account link opens this menu (script below fills it from the `who` cookie). Logged out (2026-12-05): logging
+         in or signing up, and the theme. Logged in, concise (user 2026-12-04):
          you (avatar, name, your shelf's address: the row opens the shelf), then what to do with it, then the theme, then
          log out, groups split by hairlines, one line per item. Second lines only where they say something live: the
          next step while Discogs isn't connected, and the update's status (on the music site the update runs right here,
          music/src/scripts/account-update.ts, which also says when the shelf was last updated; on ar-va.com it opens
          settings). Log out is on the music site only (the form posts there), in red. -->
     <div id="account-menu" hidden class="glass absolute right-6 top-full mt-1 w-64 max-w-[calc(100vw-3rem)] rounded-2xl p-1.5 z-50 text-sm">
+      <div data-signed-out hidden>
+        <div class="p-1"><a data-menu="login" href="https://ar-va.com/login" class="btn-primary w-full">Log in or sign up</a></div>
+        <hr class="my-1.5 mx-2.5 border-zinc-200/70 dark:border-zinc-700/60" />
+      </div>
+      <div data-signed-in hidden>
       <a data-menu="me" href="/settings" class="flex items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-(--well) focus-visible:outline-2 focus-visible:outline-kikyo-500 transition-colors">
         <span data-who-face class="shrink-0"></span>
         <span class="flex flex-col min-w-0"><span data-who-name class="font-medium text-zinc-900 dark:text-white truncate"></span><span data-who-where class="text-xs text-zinc-500 truncate"></span></span>
@@ -96,6 +102,7 @@ const menu = MAIN_SITE_PUBLIC && !minimal;
         Settings
       </a>
       <hr class="my-1.5 mx-2.5 border-zinc-200/70 dark:border-zinc-700/60" />
+      </div>
       <div class="flex items-center gap-2.5 min-h-9 pl-2.5 pr-1 py-1 text-zinc-700 dark:text-zinc-200">
         <svg class="w-[18px] h-[18px] shrink-0 text-zinc-400 dark:text-zinc-500" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" /></svg>
         <span class="mr-auto">Theme</span>
@@ -122,50 +129,59 @@ const menu = MAIN_SITE_PUBLIC && !minimal;
   (() => {
     const a = document.getElementById('account');
     if (!a) return; // a minimal header (anon.ar-va.com) has no account link
+    const menu = document.getElementById('account-menu');
+    const item = (k) => menu.querySelector(`[data-menu="${k}"]`);
     const base = location.hostname.replace(/^music\./, '') + (location.port ? ':' + location.port : '');
     const m = document.cookie.match(/(?:^|; )who=([^;]*)/);
     let who = null;
     try { who = m && JSON.parse(decodeURIComponent(m[1])); } catch {}
+    const chevron = '<svg class="w-3.5 h-3.5 shrink-0 opacity-60" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" /></svg>';
+
     if (!who || typeof who.n !== 'string') {
-      if (location.pathname !== '/login') a.href = `${location.protocol}//${base}/login?return=${encodeURIComponent(location.href)}`;
-      return;
+      // Logged out: "Log in" opens the menu with logging in or signing up (back to this page afterwards) and the theme.
+      const login = location.pathname === '/login' ? location.href : `${location.protocol}//${base}/login?return=${encodeURIComponent(location.href)}`;
+      a.href = login;
+      item('login').href = login;
+      menu.querySelector('[data-signed-out]').hidden = false;
+      a.insertAdjacentHTML('beforeend', chevron);
+    } else {
+      const music = `${location.protocol}//music.${base}`;
+      if (location.host === `music.${base}`) document.getElementById('bell').hidden = false;
+      a.href = `${music}/settings`;
+      a.title = 'Your account';
+      a.setAttribute('aria-label', `Your account (${who.n})`);
+      a.className = 'min-w-0 flex items-center gap-2 h-8 text-zinc-600 dark:text-zinc-300 hover:text-kikyo-500 dark:hover:text-kikyo-400 transition-colors';
+      const pic = typeof who.p === 'string' && who.p.startsWith('https://') ? Object.assign(document.createElement('img'), { src: who.p, alt: '', width: 24, height: 24, referrerPolicy: 'no-referrer', className: 'w-6 h-6 rounded-full object-cover' })
+        : Object.assign(document.createElement('span'), { textContent: who.n.charAt(0), className: 'w-6 h-6 rounded-full bg-(--on-bg) text-(--on-text) text-xs grid place-items-center' });
+      const name = Object.assign(document.createElement('span'), { textContent: who.n, className: 'compact' in a.dataset ? 'sr-only sm:not-sr-only' : 'truncate' });
+      // A dot on the avatar while Discogs still needs connecting: the menu says what to do.
+      const face = Object.assign(document.createElement('span'), { className: 'relative shrink-0' });
+      face.append(pic);
+      if (who.d) face.insertAdjacentHTML('beforeend', '<span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-kikyo-500 ring-2 ring-paper dark:ring-zinc-950"></span>');
+      a.replaceChildren(face, name);
+      a.insertAdjacentHTML('beforeend', chevron);
+
+      menu.querySelector('[data-signed-in]').hidden = false;
+      // You: a bigger copy of the avatar, the name, and the shelf's address (the row opens it); no shelf yet: settings.
+      const shelf = typeof who.s === 'string' ? `${music}/${encodeURIComponent(who.s)}` : null;
+      const big = pic.cloneNode(true);
+      big.className = big.className.replace('w-6 h-6', 'w-8 h-8').replace('text-xs', 'text-sm');
+      menu.querySelector('[data-who-face]').append(big);
+      menu.querySelector('[data-who-name]').textContent = who.n;
+      menu.querySelector('[data-who-where]').textContent = shelf ? shelf.replace(/^https?:\/\//, '') : 'Your account';
+      item('me').href = shelf ?? `${music}/settings`;
+      if (who.d) Object.assign(item('connect'), { href: `${music}/settings#shelf`, hidden: false });
+      if (shelf) Object.assign(item('update'), { href: `${music}/settings?update#shelf`, hidden: false });
+      item('settings').href = `${music}/settings`;
+      // Log out is a form post to settings, so only on the music site (Astro refuses cross-site posts).
+      if (location.host === `music.${base}`) item('logout').hidden = false;
     }
-    const music = `${location.protocol}//music.${base}`;
-    if (location.host === `music.${base}`) document.getElementById('bell').hidden = false;
-    a.href = `${music}/settings`;
-    a.title = 'Your account';
-    a.setAttribute('aria-label', `Your account (${who.n})`);
+
+    // Opening, the menu fades in growing from the link (shared/scripts/grow.ts, loaded by the Layout); closing, the
+    // reverse before it's hidden (shrinkTo). Open / closed = the link's aria-expanded.
     a.setAttribute('aria-haspopup', 'true');
     a.setAttribute('aria-expanded', 'false');
     a.setAttribute('aria-controls', 'account-menu');
-    a.className = 'min-w-0 flex items-center gap-2 h-8 text-zinc-600 dark:text-zinc-300 hover:text-kikyo-500 dark:hover:text-kikyo-400 transition-colors';
-    const pic = typeof who.p === 'string' && who.p.startsWith('https://') ? Object.assign(document.createElement('img'), { src: who.p, alt: '', width: 24, height: 24, referrerPolicy: 'no-referrer', className: 'w-6 h-6 rounded-full object-cover' })
-      : Object.assign(document.createElement('span'), { textContent: who.n.charAt(0), className: 'w-6 h-6 rounded-full bg-(--on-bg) text-(--on-text) text-xs grid place-items-center' });
-    const name = Object.assign(document.createElement('span'), { textContent: who.n, className: 'compact' in a.dataset ? 'sr-only sm:not-sr-only' : 'truncate' });
-    // A dot on the avatar while Discogs still needs connecting: the menu says what to do.
-    const face = Object.assign(document.createElement('span'), { className: 'relative shrink-0' });
-    face.append(pic);
-    if (who.d) face.insertAdjacentHTML('beforeend', '<span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-kikyo-500 ring-2 ring-paper dark:ring-zinc-950"></span>');
-    a.replaceChildren(face, name);
-    a.insertAdjacentHTML('beforeend', '<svg class="w-3.5 h-3.5 shrink-0 opacity-60" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" /></svg>');
-
-    const menu = document.getElementById('account-menu');
-    const item = (k) => menu.querySelector(`[data-menu="${k}"]`);
-    // You: a bigger copy of the avatar, the name, and the shelf's address (the row opens it); no shelf yet: settings.
-    const shelf = typeof who.s === 'string' ? `${music}/${encodeURIComponent(who.s)}` : null;
-    const big = pic.cloneNode(true);
-    big.className = big.className.replace('w-6 h-6', 'w-8 h-8').replace('text-xs', 'text-sm');
-    menu.querySelector('[data-who-face]').append(big);
-    menu.querySelector('[data-who-name]').textContent = who.n;
-    menu.querySelector('[data-who-where]').textContent = shelf ? shelf.replace(/^https?:\/\//, '') : 'Your account';
-    item('me').href = shelf ?? `${music}/settings`;
-    if (who.d) Object.assign(item('connect'), { href: `${music}/settings#shelf`, hidden: false });
-    if (shelf) Object.assign(item('update'), { href: `${music}/settings?update#shelf`, hidden: false });
-    item('settings').href = `${music}/settings`;
-    // Log out is a form post to settings, so only on the music site (Astro refuses cross-site posts).
-    if (location.host === `music.${base}`) item('logout').hidden = false;
-    // Opening, the menu fades in growing from the avatar (shared/scripts/grow.ts, loaded by the Layout); closing, the
-    // reverse before it's hidden (shrinkTo). Open / closed = the avatar's aria-expanded.
     const isOpen = () => a.getAttribute('aria-expanded') === 'true';
     const toggle = (open) => {
       if (open === isOpen()) return;
