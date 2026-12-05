@@ -5,13 +5,13 @@
 import { escapeHtml, displayDate, giftHides, textToTracklist, tracklistToText, withMatchLinks, type Match, type ReleaseDetail, type ShelfRecord, type Track } from '@shared/lib/lib';
 import { RESERVATIONS_MAX, RESERVE_SQL, WISHES_MAX, giveOnButton, isOwned, reservationCard, reservationEnds, whereLines, ownedKey, reminderDue, reserveState, toWish, type ReserveState, type Wish } from '@shared/lib/wishlist';
 import { notify } from '@shared/lib/notify';
-import { byId, cached, db, ownerWhere, shelfSlug, userById, type User } from '@shared/lib/store';
+import { byId, cached, db, ownerWhere, shelfChanged, shelfSlug, userById, type User } from '@shared/lib/store';
 
 const now = () => Math.floor(Date.now() / 1000);
 const first = (name: string) => name.split(' ')[0];
 
 export type WishSource = 'discogs' | 'custom';
-export const sourceOf = (u: User): WishSource => (u.wishlist_source === 'discogs' && u.discogs_username ? 'discogs' : 'custom');
+export const sourceOf = (u: Pick<User, 'wishlist_source' | 'discogs_username'>): WishSource => (u.wishlist_source === 'discogs' && u.discogs_username ? 'discogs' : 'custom');
 
 export interface WishItem {
   /** 'd:<release id>' (Discogs) or 'c:<wish id>' (added on the site): the reservation's item. */
@@ -83,7 +83,7 @@ const shelfKeysSql = (owner: string) =>
  * The shelf's records as the wishlist compares them (shelfKeys), kept under the collection's hash, which changes only
  * when they do. Reading them was every record on every wishlist page, item page and shelf view (audit 2026-12-05).
  */
-const ownedRows = (owner: User) => cached(`owned:${owner.id}:${owner.collection_hash}`, 300,
+const ownedRows = (owner: Pick<User, 'id' | 'collection_hash'>) => cached(`owned:${owner.id}:${owner.collection_hash}`, 300,
   async () => (await (await db()).prepare(shelfKeysSql('?1')).bind(owner.id).all()).results);
 
 /**
@@ -131,25 +131,38 @@ export async function wishlistData(name: string, viewer: User | null, only?: str
   return { owner: user, source, items };
 }
 
-/** How many items the shelf's wishlist shows (for its link on the shelf), without reservations; kept 5 minutes. */
-export const wishCount = (name: string) => cached(`wishcount:${name.toLowerCase()}`, 300, () => countWishes(name));
+/** What the wishlist count needs of its owner. */
+type CountOwner = Pick<User, 'id' | 'wishlist_source' | 'discogs_username' | 'collection_hash' | 'shelf_version'>;
 
-async function countWishes(name: string) {
-  const owner = `(SELECT id FROM users WHERE ${ownerWhere()})`;
-  const discogs = `(SELECT wishlist_source = 'discogs' FROM users WHERE id = ${owner})`;
+/**
+ * How many items the shelf's wishlist shows (for its link on the shelf and the shelf list), without reservations: the
+ * list shown (sourceOf, as on its page), gifted and owned records left out. Kept 5 minutes under a key that changes with
+ * every change to the list (shelf_version) and every new collection, so it always matches the list (audit 2026-12-05).
+ */
+export const wishCount = (owner: CountOwner) =>
+  cached(`wishcount:${owner.id}:${owner.shelf_version}:${owner.collection_hash}`, 300, () => countWishes(owner));
+
+/** wishCount for every shelf on the shelf list: the owners read now (the list itself is kept 5 minutes), in one query. */
+export async function wishCounts(ids: number[]) {
+  if (!ids.length) return new Map<number, number>();
+  // shortcut: one statement holds up to 100 shelves (D1's bound parameters); split it past that.
+  const { results } = await (await db()).prepare(`SELECT id, wishlist_source, discogs_username, collection_hash, shelf_version FROM users
+    WHERE id IN (${ids.map(() => '?').join(', ')})`).bind(...ids).all<CountOwner>();
+  return new Map(await Promise.all(results.map(async (o) => [o.id, await wishCount(o)] as const)));
+}
+
+async function countWishes(owner: CountOwner) {
   const d = await db();
-  const q = (sql: string) => d.prepare(sql).bind(name);
-  const [users, items, gifted] = await d.batch([
-    q(`SELECT * FROM users WHERE id = ${owner}`),
-    q(`SELECT 'd:' || release_id AS key, json_extract(data, '$.masterId') AS masterId, release_id AS releaseId, json_extract(data, '$.artist') AS artist,
-      json_extract(data, '$.title') AS title FROM wants WHERE user_id = ${owner} AND ${discogs} IS 1
-      UNION ALL SELECT 'c:' || id, 0, 0, json_extract(data, '$.artist'), json_extract(data, '$.title') FROM wishes WHERE user_id = ${owner} AND ${discogs} IS NOT 1`),
-    q(`SELECT item FROM reservations WHERE owner_id = ${owner} AND ${giftHides()}`),
+  const [items, gifted] = await d.batch([
+    sourceOf(owner) === 'discogs'
+      ? d.prepare(`SELECT 'd:' || release_id AS key, json_extract(data, '$.masterId') AS masterId, release_id AS releaseId,
+        json_extract(data, '$.artist') AS artist, json_extract(data, '$.title') AS title FROM wants WHERE user_id = ?`).bind(owner.id)
+      : d.prepare(`SELECT 'c:' || id AS key, 0 AS masterId, 0 AS releaseId, json_extract(data, '$.artist') AS artist,
+        json_extract(data, '$.title') AS title FROM wishes WHERE user_id = ?`).bind(owner.id),
+    d.prepare(`SELECT item FROM reservations WHERE owner_id = ? AND ${giftHides()}`).bind(owner.id),
   ]);
-  const user = users.results[0] as User | undefined;
-  if (!user) return 0;
   const skip = new Set((gifted.results as { item: string }[]).map((r) => r.item));
-  const keys = shelfKeys(await ownedRows(user));
+  const keys = shelfKeys(await ownedRows(owner));
   return (items.results as { key: string; masterId: number; releaseId: number; artist: string; title: string }[])
     .filter((i) => !skip.has(i.key) && !isOwned(i, keys)).length;
 }
@@ -157,18 +170,21 @@ async function countWishes(name: string) {
 // ---- The owner's list ----
 
 export async function setWishlistSource(user: User, source: WishSource) {
-  await (await db()).prepare('UPDATE users SET wishlist_source = ? WHERE id = ?').bind(source, user.id).run();
+  // shelf_version: the count follows the list shown (wishCount).
+  await (await db()).prepare('UPDATE users SET wishlist_source = ?, shelf_version = shelf_version + 1 WHERE id = ?').bind(source, user.id).run();
 }
 
 /** Adds an album to the owner's own list; false when it already holds WISHES_MAX. */
 export async function addWish(user: User, wish: Wish) {
   const row = await (await db()).prepare(`INSERT INTO wishes (user_id, data, created_at) SELECT ?1, ?2, ?3
     WHERE (SELECT count(*) FROM wishes WHERE user_id = ?1) < ?4 RETURNING id`).bind(user.id, JSON.stringify(wish), now(), WISHES_MAX).first<{ id: number }>();
+  if (row) await shelfChanged(user.id);
   return row?.id ?? null;
 }
 
 export async function updateWish(user: User, id: number, wish: Wish) {
   await (await db()).prepare('UPDATE wishes SET data = ? WHERE id = ? AND user_id = ?').bind(JSON.stringify(wish), id, user.id).run();
+  await shelfChanged(user.id); // a new artist or title can match a record on the shelf
 }
 
 /**
@@ -200,7 +216,9 @@ export async function removeWish(user: User, id: number) {
   const d = await db();
   await d.prepare('DELETE FROM wish_stars WHERE owner_id = ? AND item = ?').bind(user.id, `c:${id}`).run();
   const row = await d.prepare('DELETE FROM wishes WHERE id = ? AND user_id = ? RETURNING data').bind(id, user.id).first<{ data: string }>();
-  if (row) await closeReservations(user, [{ key: `c:${id}`, title: (JSON.parse(row.data) as Wish).title }], 'removed');
+  if (!row) return;
+  await shelfChanged(user.id);
+  await closeReservations(user, [{ key: `c:${id}`, title: (JSON.parse(row.data) as Wish).title }], 'removed');
 }
 
 /**
@@ -235,15 +253,15 @@ export async function closeReservations(owner: { id: number; name: string }, ite
 /** After a collection sync: open reservations of items now on the owner's shelf are closed (any pressing counts). */
 export async function closeOwnedReservations(owner: User) {
   const d = await db();
-  const id = '?1';
-  const [open, wants, wishes, shelf] = await d.batch([
-    d.prepare(`SELECT item FROM reservations WHERE owner_id = ${id} AND gifted_at IS NULL`).bind(owner.id),
-    d.prepare(`SELECT data FROM wants WHERE user_id = ${id}`).bind(owner.id),
-    d.prepare(`SELECT id, data FROM wishes WHERE user_id = ${id}`).bind(owner.id),
-    d.prepare(shelfKeysSql(id)).bind(owner.id),
+  const { results: open } = await d.prepare('SELECT item FROM reservations WHERE owner_id = ? AND gifted_at IS NULL').bind(owner.id).all<{ item: string }>();
+  // Nothing reserved (most syncs): the lists and the shelf aren't read at all.
+  if (!open.length) return;
+  const reserved = new Set(open.map((r) => r.item));
+  const [wants, wishes, shelf] = await d.batch([
+    d.prepare('SELECT data FROM wants WHERE user_id = ?1').bind(owner.id),
+    d.prepare('SELECT id, data FROM wishes WHERE user_id = ?1').bind(owner.id),
+    d.prepare(shelfKeysSql('?1')).bind(owner.id),
   ]);
-  const reserved = new Set((open.results as { item: string }[]).map((r) => r.item));
-  if (!reserved.size) return;
   const keys = shelfKeys(shelf.results);
   const items = [
     ...(wants.results as { data: string }[]).map((r) => JSON.parse(r.data) as ShelfRecord).map((r) => ({ key: `d:${r.releaseId}`, ...r })),
@@ -281,6 +299,7 @@ export async function markGifted(ownerId: number, item: string, giver: { id: num
   const row = await d.prepare('UPDATE reservations SET gifted_at = ? WHERE owner_id = ? AND item = ? AND user_id = ? AND gifted_at IS NULL RETURNING item')
     .bind(now(), ownerId, item, giver.id).first();
   if (!row) return false;
+  await shelfChanged(ownerId); // a gift leaves the list
   const title = await itemTitle(ownerId, item);
   await notify([{
     topic: 'gifts', userId: ownerId,

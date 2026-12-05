@@ -7,8 +7,9 @@ import { cleanNote, loginHref } from '@shared/lib/lib';
 import { SHELF_THREAD, commentForm, currentUser, setShelfNote, shelfData } from '@shared/lib/store';
 import { wishCount } from '../../lib/wishes';
 
-const [user, data, wishes] = await Promise.all([currentUser(Astro.cookies), shelfData(Astro.params.user!), wishCount(Astro.params.user!)]);
+const [user, data] = await Promise.all([currentUser(Astro.cookies), shelfData(Astro.params.user!)]);
 const { owner } = data;
+const wishes = owner ? await wishCount(owner) : 0;
 const path = Astro.url.pathname;
 const thread = { shelfId: owner?.id ?? 0, instanceId: SHELF_THREAD };
 

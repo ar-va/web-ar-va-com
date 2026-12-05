@@ -35,7 +35,12 @@ const lastDay = new Date(Date.now() + 365 * 86400_000).toISOString().slice(0, 10
       <form method="post" action={action} class="flex flex-wrap items-center gap-3">
         <input type="hidden" name="action" value="reserve" /><input type="hidden" name="item" value={item} /><input type="hidden" name="back" value={back} />
         <button class="btn-primary">Reserve to give it</button>
-        <span class="text-sm text-zinc-500">{ownerFirst} won’t see who reserved it.</span>
+        {/* A notice worth a second look (Bengara, brand rules), with the bell crossed out: as a grey line it went unread
+            (user 2026-12-05). Heroicons' bell-slash, the header bell's set. */}
+        <span class="chip [--h:2rem] [--pad:0.75rem] [--icon:1rem] gap-1.5 bg-bengara-tint text-bengara dark:bg-bengara-tint-dark dark:text-bengara-light">
+          <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9.143 17.082a24.248 24.248 0 0 0 3.844.148m-3.844-.148a23.856 23.856 0 0 1-5.455-1.31 8.964 8.964 0 0 0 2.3-5.542m3.155 6.852a3 3 0 0 0 5.667 1.97m1.965-2.277L21 21m-4.225-4.225a23.81 23.81 0 0 0 3.536-1.003A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6.53 6.53m10.245 10.245L6.53 6.53M3 3l3.53 3.53" /></svg>
+          {ownerFirst} won’t be notified or see it’s you
+        </span>
       </form>
     )}
     {state === 'taken' && <p class="text-sm text-zinc-500">Someone has reserved this one to give {ownerFirst}.</p>}

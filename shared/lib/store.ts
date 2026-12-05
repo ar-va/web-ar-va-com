@@ -138,7 +138,8 @@ export interface User {
   collection_hash: string | null;
   /** How many records the shelf has, kept at each save (null: not since 2026-12-05; counted once when asked). */
   record_count: number | null;
-  /** Goes up with every edit of a record on the shelf (saveOverrides): part of the shelf's cache key (shelfData). */
+  /** Goes up with every edit of a record on the shelf and every change to its wishlist (shelfChanged): part of the cache
+   *  keys of the shelf page (shelfData) and the wishlist count (music wishes.ts), so a change shows at once. */
   shelf_version: number;
 }
 
@@ -734,20 +735,16 @@ export async function listCollectors() {
 }
 
 /**
- * music.ar-va.com/: every shelf with its latest records, most recently added to first, in one round trip.
- * shortcut: reads every record row on each visit, about 9 rows read per stored record (measured 2026-11-22: 65
- * records → ~600 rows). Also used by ar-va.com/login and invite pages. The free plan's 5 M rows a day (whole account,
- * every query fails after) then lasts 5M / (9 × records) visits: ~8,500 a day now, ~55 at 10,000 records. Past ~3,000
- * records in all, keep a per-shelf summary row (count, newest date, newest records) updated on sync instead.
- */
-/**
  * The same answer for `seconds` at this Cloudflare location (the Workers Cache API), for what crawlers fetch most: the
  * shelf list reads every record of every shelf, a shelf page about five times its records. Audit 2026-12-05: since
  * September 2026, D1's free plan stops answering for the rest of the day after 5 million rows read. Public data only
  * (it's in the pages anyway), as JSON; a cache that fails just means loading it.
  */
 export async function cached<T>(key: string, seconds: number, load: () => Promise<T>): Promise<T> {
-  const url = `https://music.ar-va.com/__data-cache/${encodeURIComponent(key)}`;
+  // Under this deploy's version (wrangler.jsonc version_metadata): a deploy that changes what's kept never gets the
+  // last deploy's answers (audit 2026-12-05).
+  const version = (env as { CF_VERSION_METADATA?: { id: string } }).CF_VERSION_METADATA?.id ?? '';
+  const url = `https://music.ar-va.com/__data-cache/${version}/${encodeURIComponent(key)}`;
   const cache = (globalThis as { caches?: { default?: Cache } }).caches?.default;
   const hit = await cache?.match(url).catch(() => undefined);
   if (hit) return hit.json() as Promise<T>;
@@ -760,6 +757,7 @@ export async function cached<T>(key: string, seconds: number, load: () => Promis
 /** The shelf list (music.ar-va.com, the login page, invites): kept 5 minutes (cached), a new record shows within that. */
 export const directory = (perShelf = 5) => cached(`directory:${perShelf}`, 300, () => loadDirectory(perShelf));
 
+/** Every shelf with its latest records, most recently added to first, in one round trip (reads every record: cached). */
 async function loadDirectory(perShelf: number) {
   const latest = `SELECT user_id, instance_id, data FROM (SELECT user_id, instance_id, data,
     ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY json_extract(data, '$.added') DESC) AS n FROM records) WHERE n <= ${perShelf}`;
@@ -799,9 +797,15 @@ export async function saveOverrides(userId: number, instanceId: number, data: Ov
     Object.keys(data).length
       ? d.prepare('INSERT OR REPLACE INTO overrides (user_id, instance_id, data) VALUES (?, ?, ?)').bind(userId, instanceId, JSON.stringify(data))
       : d.prepare('DELETE FROM overrides WHERE user_id = ? AND instance_id = ?').bind(userId, instanceId),
-    // A new cache key for the shelf page (shelfData), so the edit shows at once, to the owner and everyone.
-    d.prepare('UPDATE users SET shelf_version = shelf_version + 1 WHERE id = ?').bind(userId),
+    d.prepare(SHELF_CHANGED_SQL).bind(userId),
   ]);
+}
+
+// New cache keys for the shelf page and the wishlist count (User.shelf_version), so a change shows at once, to everyone.
+const SHELF_CHANGED_SQL = 'UPDATE users SET shelf_version = shelf_version + 1 WHERE id = ?';
+/** After a change to a shelf's wishlist (its own list, the source shown, a gift): its count shows it at once. */
+export async function shelfChanged(userId: number) {
+  await (await db()).prepare(SHELF_CHANGED_SQL).bind(userId).run();
 }
 
 // ---- Comments ----

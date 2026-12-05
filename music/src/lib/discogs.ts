@@ -5,7 +5,7 @@ import { env } from 'cloudflare:workers';
 import { isReservedAddress, oauthHeader, rowChanges, safeCoverUrl, safeStreamingUrl, seal, signablePath, toReleaseDetail, toShelfRecord, unseal, type CollectionField, type Match } from '@shared/lib/lib';
 import { spotifyMatch } from './spotify';
 import { youtubeMatch } from './youtube';
-import { db, type User } from '@shared/lib/store';
+import { db, shelfChanged, type User } from '@shared/lib/store';
 import { closeOwnedReservations, closeReservations } from './wishes';
 
 type Token = { key: string; secret: string };
@@ -75,7 +75,6 @@ export async function signFor(user: User, path: string) {
 
 const RELEASE_MAX_AGE = 30 * 86400;
 
-/** Replaces the user's records; returns which releases still need details (tracklist etc.). */
 /** A collection upload byte for byte the same as the last one (api/discogs.ts compares their hashes first). */
 export async function collectionUnchanged(user: User) {
   const d = await db();
@@ -105,9 +104,12 @@ export async function saveCollection(user: User, fields: CollectionField[], item
       .bind(user.id, ...chunk)),
   ];
   await d.batch([...writes,
-    d.prepare('UPDATE users SET synced_at = ?, sync_error = NULL, collection_hash = ?, record_count = ? WHERE id = ?').bind(now(), hash, next.size, user.id)]);
-  // A wished-for record that's now on the shelf: whoever reserved it is told, and the reservation closes.
-  if (writes.length) await closeOwnedReservations(user);
+    d.prepare('UPDATE users SET synced_at = ?, sync_error = NULL, record_count = ? WHERE id = ?').bind(now(), next.size, user.id)]);
+  // A wished-for record that's now on the shelf: whoever reserved it is told, and the reservation closes. Then the
+  // upload's hash is kept: if this stops halfway, the same upload isn't skipped next time but closes them then (audit
+  // 2026-12-05: kept first, a retry was skipped and the reservations stayed open).
+  await closeOwnedReservations(user);
+  await d.prepare('UPDATE users SET collection_hash = ? WHERE id = ?').bind(hash, user.id).run();
   return { count: next.size, missing: await missingReleases(user) };
 }
 
@@ -132,6 +134,7 @@ export async function saveWants(user: User, items: any[]) {
     ...chunks(left, 99).map((chunk) => d.prepare(`DELETE FROM wants WHERE user_id = ? AND release_id IN (${chunk.map(() => '?').join(', ')})`)
       .bind(user.id, ...chunk)),
   ]);
+  await shelfChanged(user.id); // the wishlist's count
   const gone = results.filter((r) => !rows.has(r.release_id)).map((r) => ({ key: `d:${r.release_id}`, title: String(JSON.parse(r.data).title ?? '') }));
   await closeReservations(user, gone, 'removed');
   return { count: rows.size };

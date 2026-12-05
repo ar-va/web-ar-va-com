@@ -8,6 +8,8 @@
   "routes": [{ "pattern": "music.ar-va.com", "custom_domain": true }],
   // The same database as ar-va.com (accounts, sessions and comments are shared; see the root wrangler.jsonc).
   "d1_databases": [{ "binding": "DB", "database_name": "ar-va-music-na", "database_id": "96eed6b4-2463-4d7b-835a-63f90db32ad8" }],
+  // This deploy's id: the data cache (shared/lib/store.ts cached) keeps each deploy's answers apart.
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
   // Profile photos people upload in settings (accounts step 5): private, served by this Worker at /avatars/<key>.
   "r2_buckets": [{ "binding": "AVATARS", "bucket_name": "ar-va-avatars" }],
   "vars": {
