@@ -31,7 +31,7 @@ const menu = MAIN_SITE_PUBLIC && !minimal;
      on phones). -->
 <!-- The bar: sticky and frosted, the menus' glass with an edge that only shows what's under it (global.css); it slides
      away while you scroll down and back when you scroll up (shared/scripts/header.ts). -->
-<div data-site-header class="sticky top-0 z-50 w-full pt-3 pb-1.5">
+<div data-site-header class="sticky top-0 z-50 w-full py-1.5">
 <nav id="site-header" class:list={['relative max-w-5xl mx-auto px-6 w-full grid items-center gap-3', menu ? 'grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]' : 'grid-cols-[auto_minmax(0,1fr)]']}>
   <a href={home} class="shrink-0 justify-self-start h-11 flex items-center gap-3" aria-label={label ? `${label}.ar-va.com home` : 'ARVA home'}>
     <!-- Brand logo files (two-tone: Kashiwa leaf, wordmark in the text colour), ink on light and washi on dark: the full
@@ -72,7 +72,7 @@ const menu = MAIN_SITE_PUBLIC && !minimal;
     </a>
     <!-- The account link opens this menu (script below fills it from the `who` cookie). Logged out (2026-12-05): logging
          in or signing up, and the theme. Logged in, concise (user 2026-12-04):
-         you (avatar, name, your shelf's address: the row opens the shelf), then what to do with it, then the theme, then
+         "My shelf" (avatar, its address, or "Connect your Discogs"; the row opens it), then what to do with it, the theme,
          log out, groups split by hairlines, one line per item. Second lines only where they say something live: the
          next step while Discogs isn't connected, and the update's status (on the music site the update runs right here,
          music/src/scripts/account-update.ts, which also says when the shelf was last updated; on ar-va.com it opens
@@ -88,10 +88,6 @@ const menu = MAIN_SITE_PUBLIC && !minimal;
         <span class="flex flex-col min-w-0"><span data-who-name class="font-medium text-zinc-900 dark:text-white truncate"></span><span data-who-where class="text-xs text-zinc-500 truncate"></span></span>
       </a>
       <hr class="my-1.5 mx-2.5 border-zinc-200/70 dark:border-zinc-700/60" />
-      <a data-menu="connect" hidden href="/settings#shelf" class="flex items-center gap-2.5 px-2.5 py-2 rounded-xl bg-(--on-bg) text-(--on-text) hover:bg-(--on-bg-hover) focus-visible:outline-2 focus-visible:outline-kikyo-500 transition-colors">
-        <svg class="w-[18px] h-[18px] shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="2.5" /></svg>
-        <span class="flex flex-col min-w-0"><span class="font-semibold">Connect Discogs</span><span class="text-xs opacity-80">One step left: fill your shelf</span></span>
-      </a>
       <!-- While it runs (aria-busy) the arrows turn; the line under it is filled in by the music site's script. -->
       <a data-menu="update" hidden href="/settings?update#shelf" class="group flex items-center gap-2.5 min-h-9 px-2.5 py-1.5 rounded-xl text-left text-zinc-700 dark:text-zinc-200 hover:bg-(--well) focus-visible:outline-2 focus-visible:outline-kikyo-500 transition-colors">
         <svg class="group-aria-busy:motion-safe:animate-spin w-[18px] h-[18px] shrink-0 text-zinc-400 dark:text-zinc-500 group-hover:text-zinc-700 dark:group-hover:text-zinc-200 transition-colors" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>
@@ -162,15 +158,17 @@ const menu = MAIN_SITE_PUBLIC && !minimal;
       a.insertAdjacentHTML('beforeend', chevron);
 
       menu.querySelector('[data-signed-in]').hidden = false;
-      // You: a bigger copy of the avatar, the name, and the shelf's address (the row opens it); no shelf yet: settings.
+      // The top row (user 2026-12-05): "My shelf" with its address; a collector still to connect Discogs: "My shelf" and
+      // that step, in the accent; someone without a shelf: their name and their account.
       const shelf = typeof who.s === 'string' ? `${music}/${encodeURIComponent(who.s)}` : null;
       const big = pic.cloneNode(true);
       big.className = big.className.replace('w-6 h-6', 'w-8 h-8').replace('text-xs', 'text-sm');
       menu.querySelector('[data-who-face]').append(big);
-      menu.querySelector('[data-who-name]').textContent = who.n;
-      menu.querySelector('[data-who-where]').textContent = shelf ? shelf.replace(/^https?:\/\//, '') : 'Your account';
-      item('me').href = shelf ?? `${music}/settings`;
-      if (who.d) Object.assign(item('connect'), { href: `${music}/settings#shelf`, hidden: false });
+      const where = menu.querySelector('[data-who-where]');
+      menu.querySelector('[data-who-name]').textContent = shelf || who.d ? 'My shelf' : who.n;
+      where.textContent = shelf ? shelf.replace(/^https?:\/\//, '') : who.d ? 'Connect your Discogs' : 'Your account';
+      if (who.d && !shelf) where.classList.replace('text-zinc-500', 'text-kikyo-600'), where.classList.add('dark:text-kikyo-400', 'font-medium');
+      item('me').href = shelf ?? (who.d ? `${music}/settings#shelf` : `${music}/settings`);
       if (shelf) Object.assign(item('update'), { href: `${music}/settings?update#shelf`, hidden: false });
       item('settings').href = `${music}/settings`;
       // Log out is a form post to settings, so only on the music site (Astro refuses cross-site posts).

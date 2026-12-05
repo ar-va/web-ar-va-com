@@ -501,20 +501,22 @@ html { scroll-padding-top: calc(var(--header-h, 0px) + 1.5rem); }
    toolbars) sits under it while it shows. Sticky `top` only applies when stuck, so the toolbars don't move otherwise. */
 [data-site-header] { transition: translate 0.25s cubic-bezier(0.23, 1, 0.32, 1); }
 /* Its frost (user 2026-12-04: no grey line under it when pinned, frosted instead, an edge like the menus'): the .glass
-   recipe (blur 18, saturate 2.8, the tint inside a 1 px rim that the blur covers too), on a layer behind its content as
+   recipe (blur 18, saturate 2.8, the tint inside a rim that the blur covers too), on a layer behind its content as
    .glass-under does, so the glass menus inside keep their own blur. Unlike the menus' rim this one has no tint at all: over
    the plain page it vanishes, over covers it takes their colours. Bottom edge only, and no shadow (a full-width shadow
    would read as the line again). The tint is the page colour, so at the top of the page the bar can't be seen. */
 [data-site-header] { isolation: isolate; }
 [data-site-header]::before {
   content: ''; position: absolute; inset: 0; z-index: -1;
-  background-color: rgb(253 253 251 / 0.8);
-  background-clip: padding-box;
-  border-bottom: 1px solid transparent;
+  /* The tint stops 1.5 px above the bottom: that strip is the rim (the blurred, saturated page alone). 1.5 px because the
+     toolbar's and menus' 1 px rim also has a tint and a shadow, so it reads thicker (user 2026-12-05); a gradient, since
+     Chrome rounds a 1.5 px border down to 1 px. */
+  --header-tint: rgb(253 253 251 / 0.8);
+  background: linear-gradient(to top, transparent 1.5px, var(--header-tint) 1.5px);
   -webkit-backdrop-filter: blur(18px) saturate(2.8);
   backdrop-filter: blur(18px) saturate(2.8);
 }
-.dark [data-site-header]::before { background-color: rgb(21 22 28 / 0.8); }
+.dark [data-site-header]::before { --header-tint: rgb(21 22 28 / 0.8); }
 html[data-header-hidden] [data-site-header] { translate: 0 -100%; }
 .stick-under-header { position: sticky; top: calc(var(--header-h, 0px) + 0.75rem); transition: top 0.25s cubic-bezier(0.23, 1, 0.32, 1); }
 html[data-header-hidden] .stick-under-header { top: 0.75rem; }
