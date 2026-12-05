@@ -14,7 +14,7 @@ import SkippingRecord from '../../../components/SkippingRecord.astro';
 import StarIcon from '../../../components/StarIcon.astro';
 import WishIcon from '../../../components/WishIcon.astro';
 import { loginHref, runtime, withSideHeadings } from '@shared/lib/lib';
-import { channelOf, currentUser, shelfSlug } from '@shared/lib/store';
+import { channelsOf, currentUser, shelfSlug } from '@shared/lib/store';
 import { wishKey, wishNotice, wishlistData } from '../../../lib/wishes';
 import { shopLink } from '@shared/lib/wishlist';
 
@@ -37,7 +37,7 @@ const notice = isOwner && q.has('copied') ? 'Copied to your own list. It shows t
 const tracks = item ? withSideHeadings(item.tracks) : [];
 const songs = tracks.filter((t) => !t.heading);
 // The reservation's message didn't go (?nomsg): by email (or messages off) or on Telegram, for the toast's wording.
-const nomsgByEmail = Astro.url.searchParams.has('nomsg') && user ? (await channelOf(user)) !== 'telegram' : false;
+const nomsgByEmail = Astro.url.searchParams.has('nomsg') && user ? !(await channelsOf(user, 'gifts')).includes('telegram') : false;
 ---
 <Layout title={item ? `${item.artist} – ${item.title} on ${owner!.name}’s wishlist - ARVA` : 'Not found - ARVA'}
   description={item ? `${owner!.name} would like ${item.title} by ${item.artist} on vinyl.` : undefined}>

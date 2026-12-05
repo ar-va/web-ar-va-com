@@ -49,6 +49,28 @@ export function messageChannel(userId: number, telegram: boolean, email: { messa
   return telegram ? 'telegram' : byEmail;
 }
 
+export type Channel = 'telegram' | 'email';
+/** The kinds of messages, each sent where the person chose (settings → Notifications; accounts spec, step 3). */
+export type NoticeTopic = 'comments' | 'gifts' | 'invites' | 'admin';
+export const NOTICE_TOPICS: { key: NoticeTopic; label: string; hint: string }[] = [
+  { key: 'comments', label: 'Comments and replies', hint: 'On your shelf and records, and replies to yours' },
+  { key: 'gifts', label: 'Gifts and reservations', hint: 'Records you reserve, reminders before the day, gifts you get' },
+  { key: 'invites', label: 'Invites', hint: 'Your invite link when a shelf is ready for you' },
+  { key: 'admin', label: 'Shelf requests', hint: 'People asking for a shelf (admin)' },
+];
+
+/**
+ * Where one kind of message goes: the person's choice for it (`prefs`, users.notify JSON: topic → channels), else
+ * where all their messages went before choosing (messageChannel); never to a way that isn't connected.
+ */
+export function channelsFor(userId: number, telegram: boolean, email: { messages: number } | null, prefs: string | null, topic: NoticeTopic): Channel[] {
+  let chosen: unknown;
+  try { chosen = prefs ? (JSON.parse(prefs) as Record<string, unknown>)[topic] : undefined; } catch {}
+  const fallback = messageChannel(userId, telegram, email);
+  const list = Array.isArray(chosen) ? chosen : fallback ? [fallback] : [];
+  return (['email', 'telegram'] as const).filter((c) => list.includes(c) && (c === 'telegram' ? telegram : !!email));
+}
+
 const b64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const fromB64url = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 const hmacHex = async (key: string, data: string) =>

@@ -2,7 +2,7 @@
 import { env } from 'cloudflare:workers';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { AstroCookies } from 'astro';
-import { activeLink, commentNotices, connectCodeEmail, loginCodeEmail, loginCodeHash, messageChannel, readSigned, signed, LOGIN_CODE_SQL, LOGIN_CODES_PER_WINDOW, nameKey, newLoginCode, NOTICE_VERBS, NOTIFICATIONS_SQL, POST_COMMENTS_SQL, SHELF_THREAD, SITE_COMMENTS_SQL, seenUpTo, toSiteComment, type NoticeKind, type SiteComment, randomToken, seal, sha256, shelfView, siteDomain, unseal, type Match, type Overrides, type ReleaseDetail, type ShelfRecord } from './lib';
+import { activeLink, channelsFor, commentNotices, connectCodeEmail, loginCodeEmail, loginCodeHash, readSigned, signed, type Channel, type NoticeTopic, LOGIN_CODE_SQL, LOGIN_CODES_PER_WINDOW, nameKey, newLoginCode, NOTICE_VERBS, NOTIFICATIONS_SQL, POST_COMMENTS_SQL, SHELF_THREAD, SITE_COMMENTS_SQL, seenUpTo, toSiteComment, type NoticeKind, type SiteComment, randomToken, seal, sha256, shelfView, siteDomain, unseal, type Match, type Overrides, type ReleaseDetail, type ShelfRecord } from './lib';
 import { notify, sendEmail } from './notify';
 
 // Tables are created lazily (no migration step in the deploy).
@@ -10,7 +10,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT NOT NULL, username TEXT, photo_url TEXT,
     is_collector INTEGER NOT NULL DEFAULT 0, discogs_username TEXT UNIQUE COLLATE NOCASE, discogs_token TEXT,
     synced_at INTEGER, sync_error TEXT, created_at INTEGER NOT NULL, shelf_name TEXT, shelf_note TEXT, invited_by INTEGER, shelf_request_at INTEGER,
-    wishlist_source TEXT, notifications_seen_at INTEGER)`,
+    wishlist_source TEXT, notifications_seen_at INTEGER, notify TEXT)`,
   `CREATE UNIQUE INDEX IF NOT EXISTS users_shelf_name ON users (shelf_name)`,
   `CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires_at INTEGER NOT NULL)`,
   // Invite links since 2026-10-30, like Discord's: expiry and number of uses chosen by the creator; the code is kept
@@ -69,7 +69,8 @@ const SCHEMA = [
 // 2026-10-30 and is dropped (user: fine to delete the old links).
 const COLUMNS = ['ALTER TABLE users ADD COLUMN shelf_note TEXT', 'ALTER TABLE users ADD COLUMN invited_by INTEGER', 'ALTER TABLE users ADD COLUMN shelf_request_at INTEGER', 'DROP TABLE IF EXISTS invites',
   'ALTER TABLE users ADD COLUMN wishlist_source TEXT', 'ALTER TABLE users ADD COLUMN notifications_seen_at INTEGER',
-  'ALTER TABLE email_codes ADD COLUMN link_hash TEXT', 'ALTER TABLE email_codes ADD COLUMN connect_user INTEGER'];
+  'ALTER TABLE email_codes ADD COLUMN link_hash TEXT', 'ALTER TABLE email_codes ADD COLUMN connect_user INTEGER',
+  'ALTER TABLE users ADD COLUMN notify TEXT'];
 
 let ready: Promise<unknown> | null = null;
 
@@ -119,6 +120,8 @@ export interface User {
   wishlist_source: string | null;
   /** When they last opened the header's bell, unix seconds (alerts after it are new). */
   notifications_seen_at: number | null;
+  /** Where each kind of message goes (JSON, topic → channels; null: not chosen yet). lib's channelsFor. */
+  notify: string | null;
 }
 
 /** The address a shelf is linked under: the chosen name, else the Discogs username. */
@@ -273,10 +276,17 @@ export const userByTelegram = async (telegramId: number | undefined) => (telegra
   ? (await db()).prepare('SELECT users.* FROM telegram_accounts JOIN users ON users.id = telegram_accounts.user_id WHERE telegram_id = ?').bind(telegramId).first<User>()
   : null);
 
-/** Where the account's messages go (lib's messageChannel): 'telegram', 'email' or null. */
-export async function channelOf(user: User) {
+/** Where the account's messages of one kind go (lib's channelsFor): its choice, else as before; [] = nowhere. */
+export async function channelsOf(user: User, topic: NoticeTopic) {
   const [telegram, email] = await Promise.all([telegramOf(user), emailOf(user)]);
-  return messageChannel(user.id, !!telegram, email);
+  return channelsFor(user.id, !!telegram, email, user.notify, topic);
+}
+
+/** Settings → Notifications: the chosen channels for the kinds shown there; the other kinds keep what they had. */
+export async function setNotify(user: User, chosen: Partial<Record<NoticeTopic, Channel[]>>) {
+  let had: Record<string, unknown> = {};
+  try { had = user.notify ? JSON.parse(user.notify) : {}; } catch {}
+  await (await db()).prepare('UPDATE users SET notify = ? WHERE id = ?').bind(JSON.stringify({ ...had, ...chosen }), user.id).run();
 }
 
 /** An email account names itself (Telegram accounts get theirs from Telegram). Returns an error message or null. */
@@ -412,10 +422,6 @@ export async function connectTelegram(cookies: AstroCookies, user: User, p: Pend
   } catch {
     return (await d.prepare('SELECT 1 FROM telegram_accounts WHERE telegram_id = ?').bind(p.t).first()) ? 'taken' : 'has';
   }
-}
-
-export async function setEmailMessages(user: User, on: boolean) {
-  await (await db()).prepare('UPDATE email_accounts SET messages = ? WHERE user_id = ?').bind(on ? 1 : 0, user.id).run();
 }
 
 export async function currentUser(cookies: AstroCookies): Promise<User | null> {
@@ -832,7 +838,7 @@ export async function commentForm(t: Thread, form: FormData, user: User, about: 
     waitUntil(d.batch(notices.map((n) => add.bind(n.userId, threadSql(t).table, saved.id, n.kind, about.title, url, now())))
       .catch((e) => console.error('Saving comment alerts failed', e)));
   }
-  waitUntil(notify(notices));
+  waitUntil(notify(notices.map((n) => ({ ...n, topic: 'comments' as const }))));
   return { anchor: `comment-${saved.id}` };
 }
 

@@ -5,7 +5,7 @@
 import type { APIRoute } from 'astro';
 import { displayDate, escapeHtml } from '@shared/lib/lib';
 import { bot, notify, webhookSecret } from '@shared/lib/notify';
-import { adminTelegramId, canCollect, channelOf, createInvite, userById, userByTelegram } from '@shared/lib/store';
+import { adminTelegramId, canCollect, channelsOf, createInvite, userById, userByTelegram } from '@shared/lib/store';
 import { currentGiveOn, markGifted, openReservation, reservationButtons, setGiveOn, unreserve } from '../../lib/wishes';
 import { calendarKeyboard, safeGiveOn } from '@shared/lib/wishlist';
 
@@ -80,6 +80,7 @@ export const POST: APIRoute = async ({ request, url }) => {
     const link = `https://${url.host}/invite/${await createInvite(admin, 604800, 1)}`;
     const [sent] = await notify([{
       userId: person.id,
+      topic: 'invites',
       text: `<b>${escapeHtml(admin.name)}</b> invited you to put your record collection on music.ar-va.com.\n\nThe link works once, for 7 days.`,
       buttons: [[{ text: 'Accept the invite', url: link }]],
     }]);
@@ -92,9 +93,9 @@ export const POST: APIRoute = async ({ request, url }) => {
       await answer(`Invite link sent to ${person.name}.`);
     } else {
       // They never let the bot write to them (or their email didn't go): the admin gets the link to pass on another way.
-      const why = (await channelOf(person)) !== 'telegram' ? `The email to <b>${escapeHtml(person.name)}</b> didn’t go out (or they turned messages off).`
+      const why = !(await channelsOf(person, 'invites')).includes('telegram') ? `The email to <b>${escapeHtml(person.name)}</b> didn’t go out (or they turned messages off).`
         : `Telegram won’t deliver to <b>${escapeHtml(person.name)}</b> (they haven’t allowed messages from this bot).`;
-      await notify([{ userId: admin.id, text: `${why} Send them this invite link yourself:\n\n${link}` }]);
+      await notify([{ userId: admin.id, topic: 'admin', text: `${why} Send them this invite link yourself:\n\n${link}` }]);
       await answer('Couldn’t message them: the link is in this chat.');
     }
   }

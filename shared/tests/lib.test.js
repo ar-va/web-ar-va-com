@@ -575,6 +575,18 @@ test('messageChannel: the way an account first logged in, else the other; email 
   assert.equal(messageChannel(-3, false, null), null);
 });
 
+test('channelsFor: the person’s choice per kind, else where messages went before, only to what’s connected', async () => {
+  const { channelsFor } = await import('../lib/lib.ts');
+  const prefs = JSON.stringify({ comments: ['email', 'telegram'], gifts: ['email'], invites: [] });
+  assert.deepEqual(channelsFor(5, true, { messages: 1 }, prefs, 'comments'), ['email', 'telegram']);
+  assert.deepEqual(channelsFor(5, true, { messages: 1 }, prefs, 'gifts'), ['email']);
+  assert.deepEqual(channelsFor(5, true, { messages: 1 }, prefs, 'invites'), []); // chose none: none
+  assert.deepEqual(channelsFor(5, true, { messages: 1 }, prefs, 'admin'), ['telegram']); // not chosen yet: as before
+  assert.deepEqual(channelsFor(5, false, { messages: 1 }, prefs, 'comments'), ['email']); // Telegram removed since
+  assert.deepEqual(channelsFor(-3, false, { messages: 0 }, null, 'comments'), []); // old "messages off" until they choose
+  assert.deepEqual(channelsFor(-3, true, null, 'not json', 'gifts'), ['telegram']);
+});
+
 test('signed / readSigned: only untouched, only with the key, only while fresh', async () => {
   const { signed, readSigned } = await import('../lib/lib.ts');
   const v = await signed({ u: 42 }, 'k', 1000);

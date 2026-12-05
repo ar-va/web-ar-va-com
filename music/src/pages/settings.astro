@@ -10,18 +10,21 @@ import Disclosure from '@shared/components/Disclosure.astro';
 import Toast from '@shared/components/Toast.astro';
 import Avatar from '@shared/components/Avatar.astro';
 import { env } from 'cloudflare:workers';
-import { checkShelfName, displayDate, escapeHtml, loginHref, messageChannel, normalizeEmail, siteDomain, telegramAuthUrl, timeAgo, timeLeft } from '@shared/lib/lib';
+import { channelsFor, checkShelfName, displayDate, escapeHtml, loginHref, NOTICE_TOPICS, normalizeEmail, siteDomain, telegramAuthUrl, timeAgo, timeLeft } from '@shared/lib/lib';
 import { myReservations } from '../lib/wishes';
 import { reservationEnds } from '@shared/lib/wishlist';
 import { connectWebhook, notify } from '@shared/lib/notify';
-import { OPEN_INVITES_MAX, adminTelegramId, allComments, connectEmail, emailOf, removeEmail, removeTelegram, requestConnectCode, startTelegramConnect, telegramOf, setEmailMessages, setName, inviteOptions, requestShelf, canCollect, createInvite, currentUser, endSession, isAdmin, listCollectors, listInvites, removeShelf, revokeInvite, setShelfName, setWho, shelfSlug } from '@shared/lib/store';
+import { OPEN_INVITES_MAX, adminTelegramId, allComments, connectEmail, emailOf, removeEmail, removeTelegram, requestConnectCode, startTelegramConnect, telegramOf, setNotify, setName, inviteOptions, requestShelf, canCollect, createInvite, currentUser, endSession, isAdmin, listCollectors, listInvites, removeShelf, revokeInvite, setShelfName, setWho, shelfSlug } from '@shared/lib/store';
 
 const user = await currentUser(Astro.cookies);
 if (!user) return Astro.redirect(loginHref(Astro.url));
 // The ways this account logs in (its address with messages on or off, its Telegram) and where its messages go, which
 // is also how an invite link would reach it.
 const [inbox, telegram] = await Promise.all([emailOf(user), telegramOf(user)]);
-const by = messageChannel(user.id, !!telegram, inbox) === 'telegram' ? 'on Telegram' : 'by email';
+const channels = (topic: Parameters<typeof channelsFor>[4]) => channelsFor(user.id, !!telegram, inbox, user.notify, topic);
+const by = channels('invites').includes('telegram') ? 'on Telegram' : 'by email';
+// The kinds of messages this person can get (settings → Notifications).
+const topics = NOTICE_TOPICS.filter((t) => (t.key === 'invites' ? !canCollect(user) : t.key === 'admin' ? isAdmin(user) : true));
 // Adding an email: the address waits for its code in a short cookie (like the login's), here on this host only.
 const CONNECT_EMAIL = 'connect_email';
 if (Astro.url.searchParams.has('email-cancel')) Astro.cookies.delete(CONNECT_EMAIL, { path: '/' });
@@ -61,7 +64,6 @@ if (Astro.url.searchParams.has('request') && Astro.request.method === 'GET') {
 if (Astro.url.searchParams.has('requested')) notice = `Request sent! You’ll get an invite link ${by}.`;
 if (Astro.url.searchParams.has('asked')) notice = `You’ve already asked this week: your invite link will come ${by}.`;
 if (Astro.url.searchParams.has('renamed')) notice = 'Your name is saved.';
-if (Astro.url.searchParams.has('messages')) notice = inbox?.messages ? 'Messages by email are on.' : 'Messages by email are off. Login codes still come.';
 // Adding and removing ways to log in.
 const ways: Record<string, [string, boolean?]> = {
   'email=added': ['Your email is added: you can log in with it too.'],
@@ -79,6 +81,7 @@ const ways: Record<string, [string, boolean?]> = {
   'telegram=taken': ['That Telegram already belongs to another account. Log in with it there, or connect another one.', true],
   'telegram=has': ['This account already has a Telegram.'],
   'last=1': ['One way to log in always stays: add the other one first.', true],
+  'notify=saved': ['Your notification choices are saved.'],
 };
 for (const [key, [text, stays]] of Object.entries(ways)) {
   const [k, v] = key.split('=');
@@ -126,9 +129,12 @@ if (Astro.request.method === 'POST') {
     await startTelegramConnect(Astro.cookies, user, Astro.url.hostname);
     return Astro.redirect(telegramAuthUrl(botId, main, `${main}/auth/connect`), 303);
   }
-  if (action === 'email-messages' && inbox) {
-    await setEmailMessages(user, form.get('on') === '1');
-    return Astro.redirect('/settings?messages#your-account', 303);
+  // Notifications: a box per kind and channel (topic:channel); kinds not shown keep what they had.
+  if (action === 'notifications') {
+    const picked = new Set(form.getAll('notify').map(String));
+    const shown = topics.map((t) => t.key);
+    await setNotify(user, Object.fromEntries(shown.map((k) => [k, (['email', 'telegram'] as const).filter((c) => picked.has(`${k}:${c}`))])));
+    return back('notify=saved');
   }
   if (action === 'request-shelf') {
     const result = await askForShelf();
@@ -187,7 +193,6 @@ const today = new Date().toISOString().slice(0, 10);
 const lastDay = new Date(Date.now() + 365 * 86400_000).toISOString().slice(0, 10);
 const since = new Date(user.created_at * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 const shelfUrl = `/${encodeURIComponent(shelfSlug(user))}`;
-const channel = messageChannel(user.id, !!telegram, inbox);
 const shared: [string, string][] = [
   ['Name', user.name],
   ...(inbox ? [['Email', inbox.email]] as [string, string][] : []),
@@ -196,7 +201,7 @@ const shared: [string, string][] = [
     ['Telegram ID', String(telegram.telegram_id)],
   ] as [string, string][] : []),
   ['Profile photo', user.photo_url ? 'yes, shown next to your comments' : 'none'],
-  ['Messages', channel === 'telegram' ? 'on Telegram: comments, replies and reservations' : channel === 'email' ? 'by email: comments, replies and reservations' : 'off (login codes still come)'],
+  ['Messages', topics.map((t) => `${t.label}: ${channels(t.key).map((c) => (c === 'email' ? 'email' : 'Telegram')).join(' and ') || 'off'}`).join('; ')],
 ];
 const primary = 'btn-primary';
 const quiet = 'text-sm font-medium text-kikyo-600 dark:text-kikyo-400 hover:underline underline-offset-4';
@@ -545,7 +550,7 @@ const steps = [
         </li>
       </ul>
       <p class="mt-1 text-sm text-zinc-500 leading-relaxed">{inbox && telegram ? 'Log in with either: it’s the same account. No password lives here.' : 'No password lives here. Add the other way to log in with either; one always stays.'}</p>
-      {(user.id < 0 || inbox) && (
+      {user.id < 0 && (
         <div class="mt-5 flex flex-col gap-4">
           {user.id < 0 && (
           <form method="post" class="flex flex-wrap items-end gap-3">
@@ -555,14 +560,6 @@ const steps = [
                 class="h-10 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-night-surface px-3 font-normal text-zinc-900 dark:text-white focus:outline-none focus:border-kikyo-500" />
             </label>
             <button class="ctl">Save name</button>
-          </form>
-          )}
-          {inbox && (
-          <form method="post" class="flex flex-wrap items-center justify-between gap-3">
-            <input type="hidden" name="action" value="email-messages" />
-            <input type="hidden" name="on" value={inbox.messages ? '0' : '1'} />
-            <p class="text-sm text-zinc-600 dark:text-zinc-400">Messages by email (comments, replies, reservations): <span class="font-medium text-zinc-900 dark:text-white">{inbox.messages ? 'on' : 'off'}</span></p>
-            <button class="ctl">{inbox.messages ? 'Turn off' : 'Turn on'}</button>
           </form>
           )}
         </div>
@@ -580,6 +577,41 @@ const steps = [
         </dl>
         {user.id > 0 && telegram && <p class="mt-3 text-xs text-zinc-500">Your name and photo update each time you log in with Telegram.</p>}
       </Disclosure>
+    </section>
+
+    <!-- Notifications (accounts step 3, user 2026-12-05: checkmarks for what goes to email and what to Telegram): a
+         box per kind for each way in the account has; none ticked = that kind isn't sent. Login codes aren't one of them. -->
+    <section id="notifications" class={`${card} scroll-mt-6`} aria-labelledby="notifications-heading">
+      <h2 id="notifications-heading" class={cardTitle}>Notifications</h2>
+      <p class={lead}>Choose where each kind of message goes{inbox && telegram ? ': email, Telegram, both or neither.' : inbox ? '. Connect Telegram above to get them there too.' : '. Add an email above to get them there too.'}</p>
+      <form method="post" class="mt-4">
+        <input type="hidden" name="action" value="notifications" />
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-xs text-zinc-500">
+              <th scope="col" class="text-left font-normal pb-2"><span class="sr-only">Kind</span></th>
+              {inbox && <th scope="col" class="w-20 font-medium pb-2">Email</th>}
+              {telegram && <th scope="col" class="w-20 font-medium pb-2">Telegram</th>}
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-zinc-100 dark:divide-zinc-800/60">
+            {topics.map((t) => (
+              <tr>
+                <th scope="row" class="py-3 pr-3 text-left font-normal">
+                  <span class="block font-medium text-zinc-900 dark:text-white">{t.label}</span>
+                  <span class="block text-xs text-zinc-500">{t.hint}</span>
+                </th>
+                {inbox && <td class="text-center"><input type="checkbox" name="notify" value={`${t.key}:email`} checked={channels(t.key).includes('email')} aria-label={`${t.label} by email`} class="w-5 h-5 accent-kikyo-600 dark:accent-kikyo-400 cursor-pointer" /></td>}
+                {telegram && <td class="text-center"><input type="checkbox" name="notify" value={`${t.key}:telegram`} checked={channels(t.key).includes('telegram')} aria-label={`${t.label} on Telegram`} class="w-5 h-5 accent-kikyo-600 dark:accent-kikyo-400 cursor-pointer" /></td>}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div class="mt-4 flex flex-wrap items-center gap-3">
+          <button class="btn-primary btn-sm" data-busy="Saving…">Save</button>
+          {inbox && <p class="text-xs text-zinc-500">Login codes always come by email.</p>}
+        </div>
+      </form>
     </section>
 
     {isAdmin(user) && (

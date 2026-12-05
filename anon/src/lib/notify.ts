@@ -10,6 +10,7 @@ export async function newMessageNotice(m: { id: number; body: string; wantsPubli
   const what = m.wantsPublic ? 'asks to be public' : 'private';
   const [sent] = await notify([{
     userId,
+    topic: 'admin',
     text: `<b>New anonymous message</b> (${what}):\n\n${escapeHtml(excerpt(m.body, 600))}`,
     buttons: [[{ text: 'Open the inbox', url: `${origin}/admin#m-${m.id}` }]],
   }]);
