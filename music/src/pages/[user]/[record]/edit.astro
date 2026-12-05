@@ -297,8 +297,9 @@ const dated = new Set(['released', 'vinylRelease', 'added']);
       </template>
 
       <!-- Save stays in reach at the bottom of the screen while editing. Phones: fixed to the screen, in line with the
-           form (24 px in), not sticky: on the user's iPhone (Brave, Safari's engine) the sticky bar flickered in and out
-           while scrolling (2026-12-05, screen recording); fixed bars like the toast don't. The page's 96 px bottom
+           form (24 px in), not sticky: on the user's phone (Pixel 9 Pro, Brave) the sticky bar flickered in and out
+           while scrolling (2026-12-05, screen recording; desktop Chrome never showed it); fixed bars like the toast
+           don't. The page's 96 px bottom
            padding keeps the last fields clear of it. Wider screens: sticky (it stays put there). The glass is on a
            ::before layer (glass-under), like the header's. 44 px: the 32 px buttons sit (44 − 32) / 2 = 6 px in. -->
       <div data-toast-avoid data-save-bar class="glass-under pill-text [--h:2.75rem] [--pad:1.25rem] sticky max-sm:fixed max-sm:inset-x-6 bottom-4 z-30 mt-3 rounded-full flex items-center gap-2 p-1.5 pl-(--text-edge)">

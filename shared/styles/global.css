@@ -288,7 +288,7 @@ html { scrollbar-gutter: stable; }
 .shelf-record:focus-visible .sleeve::before { opacity: 1; }
 .shelf-record:focus-visible :is(.sleeve-face, .sleeve-light) { transform: translateY(-3px); }
 /* At rest a shelf record's vinyl is wholly inside its sleeve, so it isn't drawn at all: drawing it anyway was three
-   quarters of the shelf's drawing while scrolling (Chrome trace, 532 → 139 ms; the user's iPhone stuttered, 2026-12-04).
+   quarters of the shelf's drawing while scrolling (Chrome trace, 532 → 139 ms; the user's phone stuttered, 2026-12-04).
    It's drawn from the moment it starts to come out until it has slid back in (the 0.25 s visibility delay on .disc and
    .glare). The record page's rolled-out vinyl (.sleeve-open) isn't a .shelf-record. */
 .shelf-record :is(.disc, .glare) { visibility: hidden; }
@@ -524,9 +524,9 @@ html[data-header-hidden] .stick-under-header { top: 0.75rem; }
 @media (prefers-reduced-motion: reduce) { [data-site-header], .stick-under-header { transition: none; } }
 
 /* Shelf reveal (RecordBrowser.astro): below the fold a record waits faded, so there's visibly more to scroll to, then
-   rises and fades in the first time it scrolls into view. Faded, not blurred (2026-12-04): Safari's engine, which every
-   iPhone browser uses, draws blur slowly, and the blurred covers made scrolling stutter on the user's iPhone. Opacity
-   and transform only, which it animates off the main thread. */
+   rises and fades in the first time it scrolls into view. Faded, not blurred (2026-12-04): with every waiting cover
+   blurred, scrolling stuttered on the user's phone (Pixel 9 Pro, Brave). Opacity and transform only, which the
+   browser animates off the main thread. */
 .reveal-pending { opacity: 0.45; transform: translateY(14px); }
 .reveal-in { animation: reveal-in 0.35s cubic-bezier(0.23, 1, 0.32, 1) both; }
 @keyframes reveal-in { from { opacity: 0.45; transform: translateY(14px); } }

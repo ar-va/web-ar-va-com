@@ -26,23 +26,3 @@ test('no pill forces its height, width or padding with an !important utility', (
   }
   assert.deepEqual(found, []);
 });
-
-// Safari's engine (every browser on an iPhone) loses a sticky element that carries its own backdrop-filter while
-// scrolling: the record editor's Save bar disappeared on the user's phone (2026-12-05). Sticky bars put their glass on
-// a ::before layer (.glass-under), like the header and the list toolbars.
-test('no sticky element carries .glass itself (glass-under instead)', () => {
-  const root = new URL('../..', import.meta.url).pathname;
-  const found = [];
-  for (const dir of ['src', 'music/src', 'anon/src', 'brand/src', 'vincent/src', 'shared/components']) {
-    for (const file of readdirSync(join(root, dir), { recursive: true })) {
-      if (!file.endsWith('.astro')) continue;
-      readFileSync(join(root, dir, file), 'utf8').split('\n').forEach((line, i) => {
-        for (const [, text] of line.matchAll(/["'`]([^"'`]*)["'`]/g)) {
-          const names = text.split(/\s+/);
-          if (names.includes('glass') && names.some((n) => /^([\w-]+:)*sticky$/.test(n))) found.push(`${dir}/${file}:${i + 1}`);
-        }
-      });
-    }
-  }
-  assert.deepEqual(found, []);
-});
