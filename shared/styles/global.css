@@ -493,8 +493,17 @@ html[data-theme-choice="dark"] [data-theme-picker] .theme-knob { translate: 200%
 .glass.glass-thin { border-width: 1px; }
 dialog[data-lightbox] .glass, .glass.glass-dark { background-color: rgb(21 22 28 / 0.5); border-color: rgb(255 255 255 / 0.1); box-shadow: 0 8px 24px -10px rgb(0 0 0 / 0.6); }
 
-/* Jumps to #sections stop a little below the top (the header scrolls away; list toolbars stick at the top). */
-html { scroll-padding-top: 1.5rem; }
+/* Jumps to #sections stop a little below the header (it shows again when a jump goes up the page). */
+html { scroll-padding-top: calc(var(--header-h, 0px) + 1.5rem); }
+
+/* The site header (Header.astro) slides up out of sight while you scroll down and back when you scroll up
+   (shared/scripts/header.ts sets html[data-header-hidden] and --header-h, its height). What sticks to the top (the list
+   toolbars) sits under it while it shows. Sticky `top` only applies when stuck, so the toolbars don't move otherwise. */
+[data-site-header] { transition: translate 0.25s cubic-bezier(0.23, 1, 0.32, 1); }
+html[data-header-hidden] [data-site-header] { translate: 0 -100%; }
+.stick-under-header { position: sticky; top: calc(var(--header-h, 0px) + 0.75rem); transition: top 0.25s cubic-bezier(0.23, 1, 0.32, 1); }
+html[data-header-hidden] .stick-under-header { top: 0.75rem; }
+@media (prefers-reduced-motion: reduce) { [data-site-header], .stick-under-header { transition: none; } }
 
 /* Shelf reveal (RecordBrowser.astro): below the fold a record waits faded, so there's visibly more to scroll to, then
    rises and fades in the first time it scrolls into view. Faded, not blurred (2026-12-04): Safari's engine, which every
