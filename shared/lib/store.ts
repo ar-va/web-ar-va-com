@@ -51,6 +51,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS email_accounts (email TEXT PRIMARY KEY, user_id INTEGER NOT NULL UNIQUE, messages INTEGER NOT NULL DEFAULT 1)`,
   `CREATE TABLE IF NOT EXISTS email_codes (email TEXT PRIMARY KEY, code_hash TEXT NOT NULL, expires_at INTEGER NOT NULL,
     tries INTEGER NOT NULL DEFAULT 0, window_at INTEGER NOT NULL, sends INTEGER NOT NULL, link_hash TEXT)`,
+  // The admin's Telegram message for each pushed commit, edited as its builds move on (music/src/lib/builds.ts).
+  `CREATE TABLE IF NOT EXISTS build_messages (commit_hash TEXT PRIMARY KEY, message_id INTEGER, data TEXT NOT NULL, created_at INTEGER NOT NULL)`,
 ];
 
 // Changes to existing tables after launch (new columns are also in the definitions above, for a fresh database). Each

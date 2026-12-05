@@ -32,16 +32,16 @@ export async function sendEmail(to: string, mail: { subject: string; html: strin
   return res.ok;
 }
 
-/** One Bot API call; true if Telegram accepted it. */
-export async function bot(method: string, body: object) {
+/** One Bot API call: Telegram's result if it accepted it (always truthy: the sent message, or true), else false. */
+export async function bot<T = true>(method: string, body: object): Promise<T | false> {
   if (!env.TELEGRAM_BOT_TOKEN) return false;
   const res = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/${method}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   }).catch((e) => new Response(String(e), { status: 599 }));
-  if (!res.ok) console.log(`telegram ${method}: ${res.status} ${(await res.text()).slice(0, 120)}`);
-  return res.ok;
+  if (!res.ok) { console.log(`telegram ${method}: ${res.status} ${(await res.text()).slice(0, 120)}`); return false; }
+  return ((await res.json().catch(() => ({ result: true }))) as { result: T }).result;
 }
 
 type Button = { text: string; url: string } | { text: string; callback_data: string };
@@ -65,7 +65,7 @@ export async function notify(messages: { chatId: number; text: string; buttons?:
     }
     const markup = buttons && { reply_markup: { inline_keyboard: buttons } };
     if (photo && await bot('sendPhoto', { chat_id: chatId, photo, caption: text, parse_mode: 'HTML', ...markup })) return true;
-    return bot('sendMessage', { chat_id: chatId, text, parse_mode: 'HTML', link_preview_options: { is_disabled: true }, ...markup });
+    return !!(await bot('sendMessage', { chat_id: chatId, text, parse_mode: 'HTML', link_preview_options: { is_disabled: true }, ...markup }));
   }));
 }
 

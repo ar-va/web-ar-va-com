@@ -1,22 +1,44 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildMessage } from '../src/lib/builds.ts';
+import { applyEvent, pushKey, pushText, site } from '../src/lib/builds.ts';
 
-const event = (kind, branch = 'main') => ({
+const event = (kind, worker = 'web-music-ar-va-com', uuid = `b-${worker}`, branch = 'main') => ({
   type: `cf.workersBuilds.worker.build.${kind}`,
-  source: { type: 'workersBuilds.worker', workerName: 'web-music-ar-va-com' },
-  payload: { buildUuid: 'b-1', buildTriggerMetadata: { branch, commitHash: '73a0634abcdef', commitMessage: 'Fix <b> & that\n\nbody' } },
+  source: { type: 'workersBuilds.worker', workerName: worker },
+  payload: { buildUuid: uuid, buildTriggerMetadata: { branch, commitHash: '73a0634abcdef', commitMessage: 'Fix <b> & that\n\nbody' } },
   metadata: { accountId: 'acc' },
 });
+const url = (worker) => `https://dash.cloudflare.com/acc/workers/services/view/${worker}/production/builds/b-${worker}`;
 
-test('buildMessage: each build event names the Worker, its status, the commit, and links to the build', () => {
-  const m = buildMessage(event('succeeded'));
-  assert.equal(m.text, '<b>web-music-ar-va-com</b>: ✅ live\nmain · 73a0634 · Fix &lt;b&gt; &amp; that');
-  assert.equal(m.url, 'https://dash.cloudflare.com/acc/workers/services/view/web-music-ar-va-com/production/builds/b-1');
-  assert.match(buildMessage(event('started')).text, /build started/);
-  assert.match(buildMessage(event('failed')).text, /build failed/);
-  assert.match(buildMessage(event('canceled')).text, /build cancelled/);
-  assert.match(buildMessage(event('succeeded', 'try-x')).text, /preview uploaded\ntry-x/);
-  assert.equal(buildMessage({ type: 'cf.workersBuilds.worker.build.queued' }), null);
-  assert.deepEqual(buildMessage({ type: 'cf.workersBuilds.worker.build.started' }), { text: '<b>worker</b>: ⏳ build started', url: null });
+test('site: Worker names as their addresses', () => {
+  assert.equal(site('web-ar-va-com'), 'ar-va.com');
+  assert.equal(site('web-music-ar-va-com'), 'music.ar-va.com');
+  assert.equal(site('something-else'), 'something-else');
+});
+
+test('one push: a line per Worker, each updated in place as its build moves on', () => {
+  let push = applyEvent(null, event('started'));
+  push = applyEvent(push, event('started', 'web-ar-va-com'));
+  push = applyEvent(push, event('succeeded'));
+  push = applyEvent(push, event('failed', 'web-ar-va-com'));
+  assert.equal(pushText(push), [
+    '<b>73a0634</b> · main',
+    'Fix &lt;b&gt; &amp; that',
+    `✅ <a href="${url('web-music-ar-va-com')}">music.ar-va.com</a> live`,
+    `❌ <a href="${url('web-ar-va-com')}">ar-va.com</a> failed`,
+  ].join('\n'));
+  assert.equal(pushKey(event('started')), '73a0634abcdef');
+});
+
+test('a late "started" for a finished build changes nothing; a new build of the same Worker does', () => {
+  const done = applyEvent(applyEvent(null, event('started')), event('succeeded'));
+  assert.deepEqual(applyEvent(done, event('started')), done);
+  assert.match(pushText(applyEvent(done, event('started', 'web-music-ar-va-com', 'b-again'))), /⏳ .*music\.ar-va\.com<\/a> building/);
+});
+
+test('other branches upload a preview; cancelled and unknown events', () => {
+  assert.match(pushText(applyEvent(null, event('succeeded', 'web-anon-ar-va-com', 'x', 'try'))), /^<b>73a0634<\/b> · try\n.*\n✅ .*anon\.ar-va\.com<\/a> preview uploaded$/);
+  assert.match(pushText(applyEvent(null, event('canceled'))), /⏹ .*cancelled$/);
+  assert.equal(applyEvent(null, { type: 'cf.workersBuilds.worker.build.queued' }), null);
+  assert.equal(pushText(applyEvent(null, { type: 'cf.workersBuilds.worker.build.started' })), '⏳ worker building');
 });
