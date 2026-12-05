@@ -305,7 +305,7 @@ const dated = new Set(['released', 'vinylRelease', 'added']);
         <span class="flex-1"></span>
         <a href={recordPath} class="ctl">Cancel</a>
         {edited > 0 && <button name="revert" value="*" class="ctl max-sm:!hidden" onclick="return confirm('Undo all your edits to this record and use Discogs’ data again?')">Revert all</button>}
-        <button class={primary}>Save</button>
+        <button class={primary} data-busy="Saving…">Save</button>
       </div>
     </form>
     <p id="track-status" class="sr-only" role="status" aria-live="polite"></p>

@@ -136,8 +136,8 @@ const copy = 'cursor-copy text-left [text-transform:inherit] rounded-sm hover:op
     b.title = b.getAttribute('aria-expanded') === 'true' ? 'Show the main genre only' : 'Show all genres';
   }));
 
-  // Notes drift out of the open side while the record rolls out (CSS: 0.25 s delay, 1.6 s).
-  document.querySelectorAll<HTMLElement>('.sleeve-open').forEach((sleeve) => emitBurst(sleeve, 'right', 9, 1500, 300));
+  // Notes drift out of the open side while the record rolls out (CSS: 0.7 s).
+  document.querySelectorAll<HTMLElement>('.sleeve-open').forEach((sleeve) => emitBurst(sleeve, 'right', 6, 700, 50));
 
   // The record plays like a turntable: once it has rolled out it spins up to 33⅓ rpm (a turn every 1.8 s) and keeps
   // going, a note drifting out now and then (only while the hero is on screen). Tapping play / pause (or, on the album page, the cover) stops the notes and

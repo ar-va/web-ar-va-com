@@ -34,25 +34,30 @@ export function emitNote(sleeve: HTMLElement, from: 'top' | 'right') {
   ).finished.then(() => note.remove(), () => note.remove());
 }
 
-/** A burst of notes spread over `ms` milliseconds. */
+/** A burst of notes spread over `ms` milliseconds; its timers, so it can be called off. */
 export function emitBurst(sleeve: HTMLElement, from: 'top' | 'right', count: number, ms: number, delay = 0) {
-  for (let i = 0; i < count; i++) setTimeout(() => emitNote(sleeve, from), delay + rand(0, ms));
+  return Array.from({ length: count }, () => window.setTimeout(() => emitNote(sleeve, from), delay + rand(0, ms)));
 }
 
-/** Notes keep coming from the top while a shelf record is hovered or focused. */
+/** Notes keep coming from the top while a shelf record is hovered (with a mouse) or focused from the keyboard, once
+ *  it has rested there a moment: passing over a shelf stays quiet (user 2026-12-04), and leaving stops every note. */
 export function notesOnHover(selector: string) {
-  const timers = new WeakMap<Element, number>();
+  const timers = new WeakMap<Element, number[]>();
   const start = (link: Element) => {
     const sleeve = link.querySelector<HTMLElement>('.sleeve');
     if (!sleeve || timers.has(link) || reduced()) return;
-    emitBurst(sleeve, 'top', 3, 500, 150);
-    timers.set(link, window.setInterval(() => emitNote(sleeve, 'top'), 420));
+    const own: number[] = [];
+    timers.set(link, own);
+    own.push(window.setTimeout(() => {
+      own.push(...emitBurst(sleeve, 'top', 3, 500), window.setInterval(() => emitNote(sleeve, 'top'), 420));
+    }, 250));
   };
-  const stop = (link: Element) => { clearInterval(timers.get(link)); timers.delete(link); };
+  // Timeouts and intervals share one list of ids, so clearTimeout ends both.
+  const stop = (link: Element) => { timers.get(link)?.forEach((id) => clearTimeout(id)); timers.delete(link); };
   for (const link of document.querySelectorAll(selector)) {
-    link.addEventListener('mouseenter', () => start(link));
-    link.addEventListener('mouseleave', () => stop(link));
-    link.addEventListener('focus', () => start(link));
+    link.addEventListener('pointerenter', (e) => { if ((e as PointerEvent).pointerType === 'mouse') start(link); });
+    link.addEventListener('pointerleave', () => stop(link));
+    link.addEventListener('focus', () => { if (link.matches(':focus-visible')) start(link); });
     link.addEventListener('blur', () => stop(link));
   }
 }

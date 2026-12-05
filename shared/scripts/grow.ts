@@ -49,6 +49,13 @@ function pill(el: HTMLElement, from?: Element | null) {
   };
 }
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Closing from the keyboard (Escape, or Enter / Space on a choice) is instant: a keyboard action isn't animated
+// (user 2026-12-04, from Emil Kowalski's "You don't need animations").
+let keyAt = -Infinity;
+const pressed = () => { keyAt = performance.now(); };
+addEventListener('keydown', pressed, true);
+addEventListener('keyup', pressed, true);
+const byKeyboard = () => performance.now() - keyAt < 100;
 // A panel that is shrinking away: its animations, so opening it again mid-way can cancel them (and its hiding).
 const closing = new WeakMap<HTMLElement, Animation[]>();
 const stopClosing = (el: HTMLElement) => { closing.get(el)?.forEach((a) => a.cancel()); closing.delete(el); };
@@ -78,7 +85,7 @@ export function growFrom(el: HTMLElement, from?: Element | null) {
  *  again meanwhile (growFrom) cancels this, and the hide with it. */
 export function shrinkTo(el: HTMLElement, from: Element | null | undefined, hide: () => void) {
   stopClosing(el);
-  const p = !still() && pill(el, from);
+  const p = !still() && !byKeyboard() && pill(el, from);
   if (!p) return hide();
   const content = [...el.children].filter((c) => !c.hasAttribute('data-grow-keep')).map((child) => child.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 60, easing: 'ease-out', fill: 'forwards' }));
   const shape = el.animate(
