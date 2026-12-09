@@ -1,0 +1,125 @@
+---
+// Invite friends (settings → Invite friends, 2026-12-09: a page of its own; collectors only). Like Discord: the newest
+// of your working links ready to copy, its terms, "Edit invite link" for new terms, then your working links with uses,
+// time left and Revoke. Only your own, the admin's too: everyone's links are on /admin/invites.
+export const prerender = false;
+import SettingsFrame from '../../components/SettingsFrame.astro';
+import Disclosure from '@shared/components/Disclosure.astro';
+import { loginHref, timeLeft } from '@shared/lib/lib';
+import { OPEN_INVITES_MAX, canCollect, createInvite, inviteOptions, isAdmin, listInvites, revokeInvite } from '@shared/lib/store';
+import { settingsUser } from '../../lib/settings-user';
+import { ui } from '../../lib/settings';
+
+const me = await settingsUser(Astro.cookies, Astro.url);
+if (!me) return Astro.redirect(loginHref(Astro.url));
+const { user } = me;
+if (!canCollect(user)) return Astro.redirect('/settings');
+
+let notice: string | null = null;
+let persist = false;
+if (Astro.url.searchParams.has('invited')) notice = 'New invite link ready: copy it below and send it to a friend.';
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const action = form.get('action');
+  if (action === 'invite') {
+    // createInvite keeps only the choices this user may pick (anything else becomes their default).
+    const code = await createInvite(user, Number(form.get('expires') ?? NaN), Number(form.get('uses') ?? NaN));
+    if (code) return Astro.redirect('/settings/invites?invited', 303);
+    notice = `You have ${OPEN_INVITES_MAX} invite links that still work. Revoke one below, or wait until one runs out, to make another.`;
+    persist = true;
+  }
+  if (action === 'revoke-invite') {
+    await revokeInvite(user, String(form.get('id') ?? ''));
+    return Astro.redirect('/settings/invites', 303);
+  }
+}
+
+const invites = (await listInvites(user)).filter((i) => i.created_by === user.id);
+const inviteLink = (code: string) => `https://${Astro.url.host}/invite/${code}`;
+const current = invites[0];
+const options = inviteOptions(user);
+const expiresText = (at: number | null) => (at ? `expires in ${timeLeft(at)}` : 'never expires');
+const usesText = (i: { max_uses: number | null; uses: number }) => (i.max_uses ? `${i.max_uses - i.uses} of ${i.max_uses} uses left` : 'no limit on uses');
+---
+<SettingsFrame title="Invite friends" intro="Know someone with records on Discogs? Send them a link: they log in, connect Discogs, and their shelf appears next to yours."
+  crumbs={[{ label: 'Shelves', href: '/' }, { label: 'Settings', href: '/settings' }, { label: 'Invite friends' }]} notice={notice} persist={persist}>
+  <section class={ui.card} aria-label="Your invite link">
+    {current ? (
+      <div>
+        <p class="text-xs font-semibold text-zinc-500">Send a friend this invite link</p>
+        <div class="mt-2 flex items-center gap-2 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-1.5 pl-4">
+          <span class="min-w-0 flex-1 truncate font-mono text-sm text-zinc-900 dark:text-white">{inviteLink(current.code)}</span>
+          <button type="button" data-copy data-copy-text={inviteLink(current.code)} class="btn-primary shrink-0">Copy</button>
+        </div>
+        <p class="mt-2 text-xs text-zinc-500">Your invite link {expiresText(current.expires_at)}, {usesText(current)}.</p>
+      </div>
+    ) : (
+      <form method="post">
+        <input type="hidden" name="action" value="invite" />
+        <button class="btn-primary">Create an invite link</button>
+        <p class="mt-2 text-xs text-zinc-500">Works for 7 days and {options.defaults.maxUses ? `${options.defaults.maxUses} friends` : 'as many friends as you like'}; change that below.</p>
+      </form>
+    )}
+
+    <Disclosure title="Edit invite link" class="mt-4 text-sm" open={Astro.url.searchParams.has('edit-invite')}>
+      <form method="post" class="mt-1 grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] items-end gap-3">
+        <input type="hidden" name="action" value="invite" />
+        <label class="flex flex-col gap-1.5 text-xs font-semibold text-zinc-500">
+          Expire after
+          <select name="expires" class={ui.select}>
+            {options.expiry.map(([label, v]) => <option value={v} selected={v === options.defaults.expiresIn}>{label}</option>)}
+          </select>
+        </label>
+        <label class="flex flex-col gap-1.5 text-xs font-semibold text-zinc-500">
+          Max number of uses
+          <select name="uses" class={ui.select}>
+            {options.uses.map(([label, v]) => <option value={v} selected={v === options.defaults.maxUses}>{label}</option>)}
+          </select>
+        </label>
+        <button class="btn-primary">Generate a new link</button>
+      </form>
+      <p class="mt-2 text-xs text-zinc-500">A new link doesn’t switch off the old ones; revoke those below.{!isAdmin(user) && ` Up to ${OPEN_INVITES_MAX} can work at a time.`}</p>
+    </Disclosure>
+
+    {invites.length > 0 && (
+      <div class="mt-7">
+        <h2 class="font-sans text-sm font-medium text-zinc-800 dark:text-zinc-200">Your invite links that still work</h2>
+        <table class="mt-2 w-full text-sm">
+          <thead class="text-left text-xs text-zinc-500">
+            <tr>
+              <th class="py-2 pr-3 font-semibold">Invite code</th>
+              <th class="py-2 pr-3 font-semibold">Uses</th>
+              <th class="py-2 pr-3 font-semibold">Expires</th>
+              <th class="py-2"><span class="sr-only">Revoke</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {invites.map((i) => (
+              <tr class="border-t border-zinc-100 dark:border-zinc-800/60">
+                <td class="py-2.5 pr-3">
+                  <button type="button" data-copy data-copy-text={inviteLink(i.code)} title="Copy this invite link"
+                    class="inline-flex items-center gap-1.5 font-mono text-zinc-800 dark:text-zinc-200 hover:text-kikyo-600 dark:hover:text-kikyo-400 transition-colors">
+                    {i.code}
+                    <svg class="w-3.5 h-3.5 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="8.5" width="12" height="12" rx="2" /><path d="M15.5 8.5V5.5a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3" /></svg>
+                  </button>
+                </td>
+                <td class="py-2.5 pr-3 tabular-nums text-zinc-600 dark:text-zinc-400">{i.uses}{i.max_uses ? ` / ${i.max_uses}` : ''}</td>
+                <td class="py-2.5 pr-3 text-zinc-600 dark:text-zinc-400">{i.expires_at ? timeLeft(i.expires_at) : 'Never'}</td>
+                <td class="py-2.5 text-right">
+                  <form method="post">
+                    <input type="hidden" name="action" value="revoke-invite" /><input type="hidden" name="id" value={i.id} />
+                    <button title="Revoke this link: it stops working" aria-label={`Revoke invite ${i.code}`}
+                      class="w-8 h-8 inline-grid place-items-center rounded-full text-zinc-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-(--well) transition-colors">
+                      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                    </button>
+                  </form>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
+  </section>
+</SettingsFrame>

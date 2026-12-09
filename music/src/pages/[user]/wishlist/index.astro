@@ -32,11 +32,11 @@ if (owner && Astro.request.method === 'POST') {
   const get = (k: string) => String(form.get(k) ?? '');
   const action = get('action');
   const item = get('item');
-  // A record's page (here/<item>) and settings' "Gifts you've reserved" post here too, and go back there; nowhere else.
+  // A record's page (here/<item>) and settings' "Gifts you've reserved" (/settings/gifts) post here too, and go back there; nowhere else.
   const to = get('back');
   const fromSettings = to.startsWith('/settings');
   const fromRecord = to.startsWith(`${path}/`) && !!wishKey(to.slice(path.length + 1));
-  const back = (query = '') => Astro.redirect(fromSettings ? `/settings${query}#gifts` : fromRecord ? `${to}${query}` : `${path}${query}#${wishAnchor(item)}`, 303);
+  const back = (query = '') => Astro.redirect(fromSettings ? `/settings/gifts${query}` : fromRecord ? `${to}${query}` : `${path}${query}#${wishAnchor(item)}`, 303);
   const isOwner = user.id === owner.id;
 
   if (isOwner && action === 'source') {
@@ -105,7 +105,7 @@ if (owner && Astro.request.method === 'POST') {
   if (!isOwner && action === 'gifted') {
     // The record leaves the list, so its page is gone: back to the list (or settings).
     const done = await markGifted(owner.id, item, user);
-    return Astro.redirect(fromSettings ? `/settings${done ? '?gifted' : ''}#gifts` : `${path}${done ? '?gifted' : ''}#list`, 303);
+    return Astro.redirect(fromSettings ? `/settings/gifts${done ? '?gifted' : ''}` : `${path}${done ? '?gifted' : ''}#list`, 303);
   }
   if (!error) return Astro.redirect(path, 303);
 }

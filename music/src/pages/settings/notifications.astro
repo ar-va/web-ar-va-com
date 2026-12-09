@@ -1,0 +1,63 @@
+---
+// Notifications (settings → Notifications, 2026-12-09: a page of its own; user 2026-12-05: checkmarks for what goes to
+// email and what to Telegram): a box per kind for each way in the account has; none ticked = that kind isn't sent.
+// Login codes aren't one of them.
+export const prerender = false;
+import SettingsFrame from '../../components/SettingsFrame.astro';
+import { loginHref, NOTICE_TOPICS } from '@shared/lib/lib';
+import { canCollect, isAdmin, setNotify } from '@shared/lib/store';
+import { settingsUser } from '../../lib/settings-user';
+import { ui } from '../../lib/settings';
+
+const me = await settingsUser(Astro.cookies, Astro.url);
+if (!me) return Astro.redirect(loginHref(Astro.url));
+const { user, inbox, telegram, channels } = me;
+// The kinds of messages this person can get.
+const topics = NOTICE_TOPICS.filter((t) => (t.key === 'invites' ? !canCollect(user) : t.key === 'admin' ? isAdmin(user) : true));
+const notice = Astro.url.searchParams.get('notify') === 'saved' ? 'Your notification choices are saved.' : null;
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  // A box per kind and channel (topic:channel); kinds not shown keep what they had.
+  if (form.get('action') === 'notifications') {
+    const picked = new Set(form.getAll('notify').map(String));
+    const shown = topics.map((t) => t.key);
+    await setNotify(user, Object.fromEntries(shown.map((k) => [k, (['email', 'telegram'] as const).filter((c) => picked.has(`${k}:${c}`))])));
+    return Astro.redirect('/settings/notifications?notify=saved', 303);
+  }
+}
+const intro = `Choose where each kind of message goes${inbox && telegram ? ': email, Telegram, both or neither.' : inbox ? '. Connect Telegram in Log-in and privacy to get them there too.' : '. Add an email in Log-in and privacy to get them there too.'}`;
+---
+<SettingsFrame title="Notifications" intro={intro}
+  crumbs={[{ label: 'Shelves', href: '/' }, { label: 'Settings', href: '/settings' }, { label: 'Notifications' }]} notice={notice}>
+  <section class={ui.card} aria-label="Where messages go">
+    <form method="post">
+      <input type="hidden" name="action" value="notifications" />
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="text-xs text-zinc-500">
+            <th scope="col" class="text-left font-normal pb-2"><span class="sr-only">Kind</span></th>
+            {inbox && <th scope="col" class="w-20 font-medium pb-2">Email</th>}
+            {telegram && <th scope="col" class="w-20 font-medium pb-2">Telegram</th>}
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-zinc-100 dark:divide-zinc-800/60">
+          {topics.map((t) => (
+            <tr>
+              <th scope="row" class="py-3 pr-3 text-left font-normal">
+                <span class="block font-medium text-zinc-900 dark:text-white">{t.label}</span>
+                <span class="block text-xs text-zinc-500">{t.hint}</span>
+              </th>
+              {inbox && <td class="text-center"><input type="checkbox" name="notify" value={`${t.key}:email`} checked={channels(t.key).includes('email')} aria-label={`${t.label} by email`} class="w-5 h-5 accent-kikyo-600 dark:accent-kikyo-400 cursor-pointer" /></td>}
+              {telegram && <td class="text-center"><input type="checkbox" name="notify" value={`${t.key}:telegram`} checked={channels(t.key).includes('telegram')} aria-label={`${t.label} on Telegram`} class="w-5 h-5 accent-kikyo-600 dark:accent-kikyo-400 cursor-pointer" /></td>}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div class="mt-4 flex flex-wrap items-center gap-3">
+        <button class="btn-primary btn-sm" data-busy="Saving…">Save</button>
+        {inbox && <p class="text-xs text-zinc-500">Login codes always come by email.</p>}
+      </div>
+    </form>
+  </section>
+</SettingsFrame>
