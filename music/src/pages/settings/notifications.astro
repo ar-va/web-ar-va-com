@@ -4,16 +4,14 @@
 // Login codes aren't one of them.
 export const prerender = false;
 import SettingsFrame from '../../components/SettingsFrame.astro';
-import { loginHref, NOTICE_TOPICS } from '@shared/lib/lib';
-import { canCollect, isAdmin, setNotify } from '@shared/lib/store';
+import { loginHref } from '@shared/lib/lib';
+import { setNotify } from '@shared/lib/store';
 import { settingsUser } from '../../lib/settings-user';
 import { ui } from '../../lib/settings';
 
 const me = await settingsUser(Astro.cookies, Astro.url);
 if (!me) return Astro.redirect(loginHref(Astro.url));
-const { user, inbox, telegram, channels } = me;
-// The kinds of messages this person can get.
-const topics = NOTICE_TOPICS.filter((t) => (t.key === 'invites' ? !canCollect(user) : t.key === 'admin' ? isAdmin(user) : true));
+const { user, inbox, telegram, channels, topics } = me;
 const notice = Astro.url.searchParams.get('notify') === 'saved' ? 'Your notification choices are saved.' : null;
 
 if (Astro.request.method === 'POST') {

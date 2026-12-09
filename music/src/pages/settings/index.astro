@@ -1,0 +1,76 @@
+---
+// Settings (2026-12-09, user: layout B, a short list with the account menu's plain grey icons): a row per part, each
+// with its current value, opening that part's own page. The theme switch sits in its row; Log out is a row too (the
+// account menu's Log out posts here as well). Links from before the split land on the right page: old ?flags here on
+// the server, old #sections in the script below (lib/settings.ts).
+export const prerender = false;
+import SettingsFrame from '../../components/SettingsFrame.astro';
+import SettingsList from '../../components/SettingsList.astro';
+import SettingsRow from '../../components/SettingsRow.astro';
+import Avatar from '@shared/components/Avatar.astro';
+import ThemePicker from '@shared/components/ThemePicker.astro';
+import { loginHref } from '@shared/lib/lib';
+import { canCollect, endSession, isAdmin, listInvites, shelfSlug } from '@shared/lib/store';
+import { myReservations } from '../../lib/wishes';
+import { settingsUser } from '../../lib/settings-user';
+import { countLabel, loginSummary, notifySummary, oldFlagsPath } from '../../lib/settings';
+
+const moved = Astro.request.method === 'GET' ? oldFlagsPath(Astro.url.search) : null;
+if (moved) return Astro.redirect(moved);
+const me = await settingsUser(Astro.cookies, Astro.url);
+if (!me) return Astro.redirect(loginHref(Astro.url));
+const { user, inbox, telegram, channels, topics } = me;
+
+if (Astro.request.method === 'POST' && (await Astro.request.formData()).get('action') === 'logout') {
+  await endSession(Astro.cookies, Astro.url.hostname);
+  return Astro.redirect(`${Astro.url.protocol}//${Astro.url.host.replace(/^music\./, '')}/`, 303);
+}
+
+const collector = canCollect(user);
+const admin = isAdmin(user);
+const [invites, gifts] = await Promise.all([collector ? listInvites(user) : [], myReservations(user)]);
+const ownLinks = invites.filter((i) => i.created_by === user.id).length;
+const connected = !!(user.discogs_username && user.discogs_token);
+const requested = !!user.shelf_request_at && Date.now() / 1000 - user.shelf_request_at < 7 * 86400;
+const shelfValue = !collector ? (requested ? 'Requested: your invite link is on its way' : 'Shelves are by invitation')
+  : connected ? `music.ar-va.com/${shelfSlug(user)}` : 'Next: connect Discogs';
+---
+<SettingsFrame title="Settings" crumbs={[{ label: 'Shelves', href: '/' }, { label: 'Settings' }]}>
+  <div class="flex flex-col gap-6" data-settings data-admin={admin ? '1' : undefined}>
+    <SettingsList>
+      <SettingsRow href="/settings/profile" title={user.name} value="Name and photo">
+        <Avatar slot="face" photo={user.photo_url} id={user.id} px={40} class="w-10 h-10 -ml-1" />
+      </SettingsRow>
+    </SettingsList>
+
+    <SettingsList>
+      <SettingsRow href="/settings/shelf" icon="shelf" title={collector ? 'Your shelf' : 'A shelf of your own'} value={shelfValue} />
+      {collector && <SettingsRow href="/settings/invites" icon="invite" title="Invite friends" value={countLabel(ownLinks, 'link working', 'links working', 'No links yet')} />}
+      {gifts.length > 0 && <SettingsRow href="/settings/gifts" icon="gift" title="Gifts you’ve reserved" value={countLabel(gifts.length, 'record', 'records', '')} />}
+    </SettingsList>
+
+    <SettingsList>
+      <SettingsRow href="/settings/notifications" icon="bell" title="Notifications" value={notifySummary(topics.map((t) => channels(t.key)))} />
+      <SettingsRow href="/settings/account" icon="key" title="Log-in and privacy" value={loginSummary(!!inbox, !!telegram)} />
+      <SettingsRow icon="theme" title="Theme"><ThemePicker slot="end" /></SettingsRow>
+    </SettingsList>
+
+    <SettingsList>
+      <SettingsRow icon="logout" title="Log out" danger submit={{ name: 'action', value: 'logout' }} />
+    </SettingsList>
+
+    {admin && (
+      <SettingsList>
+        <SettingsRow href="/admin" icon="admin" title="Admin" />
+      </SettingsList>
+    )}
+  </div>
+</SettingsFrame>
+
+<script>
+  import { oldHashPath } from '../../lib/settings';
+
+  // A link from before the split (/settings#gifts…): on to that part's page.
+  const to = oldHashPath(location.hash, document.querySelector<HTMLElement>('[data-settings]')?.dataset.admin === '1');
+  if (to) location.replace(to);
+</script>
