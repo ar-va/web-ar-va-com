@@ -1,0 +1,65 @@
+---
+// Everyone's working invite links (admin only, 2026-12-09: moved from settings, where each person now sees their own):
+// code with copy, who made it, uses, time left, Revoke.
+export const prerender = false;
+import SettingsFrame from '../../components/SettingsFrame.astro';
+import { timeLeft } from '@shared/lib/lib';
+import { listInvites, revokeInvite } from '@shared/lib/store';
+import { adminUser } from '../../lib/admin-user';
+import { ui } from '../../lib/settings';
+
+const admin = await adminUser(Astro.cookies);
+if (!admin) return Astro.rewrite('/404');
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  if (form.get('action') === 'revoke-invite') {
+    await revokeInvite(admin, String(form.get('id') ?? ''));
+    return Astro.redirect('/admin/invites', 303);
+  }
+}
+const invites = await listInvites(admin);
+const inviteLink = (code: string) => `https://${Astro.url.host}/invite/${code}`;
+---
+<SettingsFrame title="Invite links" intro="Every invite link that still works, whoever made it."
+  crumbs={[{ label: 'Shelves', href: '/' }, { label: 'Settings', href: '/settings' }, { label: 'Admin', href: '/admin' }, { label: 'Invite links' }]}>
+  <section class={ui.card} aria-label="Invite links">
+    {invites.length ? (
+      <table class="-mt-2 w-full text-sm">
+        <thead class="text-left text-xs text-zinc-500">
+          <tr>
+            <th class="py-2 pr-3 font-semibold">Invite code</th>
+            <th class="py-2 pr-3 font-semibold max-sm:hidden">Made by</th>
+            <th class="py-2 pr-3 font-semibold">Uses</th>
+            <th class="py-2 pr-3 font-semibold">Expires</th>
+            <th class="py-2"><span class="sr-only">Revoke</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {invites.map((i) => (
+            <tr class="border-t border-zinc-100 dark:border-zinc-800/60">
+              <td class="py-2.5 pr-3">
+                <button type="button" data-copy data-copy-text={inviteLink(i.code)} title="Copy this invite link"
+                  class="inline-flex items-center gap-1.5 font-mono text-zinc-800 dark:text-zinc-200 hover:text-kikyo-600 dark:hover:text-kikyo-400 transition-colors">
+                  {i.code}
+                  <svg class="w-3.5 h-3.5 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="8.5" width="12" height="12" rx="2" /><path d="M15.5 8.5V5.5a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3" /></svg>
+                </button>
+              </td>
+              <td class="py-2.5 pr-3 text-zinc-600 dark:text-zinc-400 max-sm:hidden">{i.created_by === admin.id ? 'You' : i.inviter}</td>
+              <td class="py-2.5 pr-3 tabular-nums text-zinc-600 dark:text-zinc-400">{i.uses}{i.max_uses ? ` / ${i.max_uses}` : ''}</td>
+              <td class="py-2.5 pr-3 text-zinc-600 dark:text-zinc-400">{i.expires_at ? timeLeft(i.expires_at) : 'Never'}</td>
+              <td class="py-2.5 text-right">
+                <form method="post">
+                  <input type="hidden" name="action" value="revoke-invite" /><input type="hidden" name="id" value={i.id} />
+                  <button title="Revoke this link: it stops working" aria-label={`Revoke invite ${i.code}`}
+                    class="w-8 h-8 inline-grid place-items-center rounded-full text-zinc-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-(--well) transition-colors">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                  </button>
+                </form>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    ) : <p class="text-zinc-600 dark:text-zinc-400">No invite link works right now.</p>}
+  </section>
+</SettingsFrame>

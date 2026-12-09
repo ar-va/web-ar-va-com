@@ -1,0 +1,21 @@
+---
+// A row's ⋯ menu on the admin lists (2026-12-09): a native popover under its button, looking like the account menu.
+// Items go in the slot: links, or forms with a button, classed `ui.menuItem` / `ui.menuDanger` (lib/settings.ts).
+interface Props { id: string; label: string }
+const { id, label } = Astro.props;
+---
+<button type="button" popovertarget={id} aria-label={label} title={label} style={`anchor-name: --${id}`}
+  class="shrink-0 w-9 h-9 grid place-items-center rounded-full text-zinc-400 dark:text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-(--well) focus-visible:outline-2 focus-visible:outline-kikyo-500 transition-colors">
+  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="18.5" cy="12" r="1.5" /></svg>
+</button>
+<div id={id} popover style={`position-anchor: --${id}`} class="row-menu glass w-56 max-w-[calc(100vw-2rem)] rounded-2xl p-1.5 text-sm">
+  <slot />
+</div>
+
+<style>
+  /* Under its button with the right edges lined up, or above it near the bottom of the screen. A browser without
+     anchor positioning keeps a popover's own place, the middle of the screen. */
+  @supports (position-area: bottom) {
+    .row-menu { inset: auto; margin: 0.25rem 0; position-area: bottom span-left; position-try-fallbacks: flip-block; }
+  }
+</style>

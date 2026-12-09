@@ -1,0 +1,42 @@
+---
+// Admin (2026-12-09, admin only; anyone else gets the site's 404): four counts, then a row per part, each saying what's
+// there. Comments and new people count the last 30 days (no time-zone question, never near zero on the 1st).
+export const prerender = false;
+import SettingsFrame from '../../components/SettingsFrame.astro';
+import SettingsList from '../../components/SettingsList.astro';
+import SettingsRow from '../../components/SettingsRow.astro';
+import { timeAgo } from '@shared/lib/lib';
+import { adminCounts, listInvites } from '@shared/lib/store';
+import { adminUser } from '../../lib/admin-user';
+import { countLabel } from '../../lib/settings';
+
+const admin = await adminUser(Astro.cookies);
+if (!admin) return Astro.rewrite('/404');
+const [counts, invites] = await Promise.all([adminCounts(), listInvites(admin)]);
+const n = (v: number) => v.toLocaleString('en-US');
+const tiles = [
+  { value: counts.people, label: 'People', more: `${n(counts.new_people)} joined in the last 30 days` },
+  { value: counts.collectors, label: 'Collectors', more: null },
+  { value: counts.records, label: 'Records on shelves', more: null },
+  { value: counts.comments, label: 'Comments', more: 'in the last 30 days' },
+];
+---
+<SettingsFrame title="Admin" intro="Only you see these pages."
+  crumbs={[{ label: 'Shelves', href: '/' }, { label: 'Settings', href: '/settings' }, { label: 'Admin' }]}>
+  <ul class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+    {tiles.map((t) => (
+      <li class="rounded-3xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-night-surface px-4 py-3.5">
+        <p class="text-2xl font-bold tabular-nums text-zinc-900 dark:text-white">{n(t.value)}</p>
+        <p class="text-sm font-medium text-zinc-700 dark:text-zinc-300">{t.label}</p>
+        {t.more && <p class="text-xs text-zinc-500">{t.more}</p>}
+      </li>
+    ))}
+  </ul>
+
+  <SettingsList>
+    <SettingsRow href="/admin/comments" icon="comments" title="Comments" value={counts.newest_comment ? `Newest: ${timeAgo(counts.newest_comment)}` : 'None yet'} />
+    <SettingsRow href="/admin/collectors" icon="shelf" title="Collectors"
+      value={`${countLabel(counts.collectors, 'shelf', 'shelves', 'No shelves')}${counts.requests ? `, ${counts.requests} asking for one` : ''}`} />
+    <SettingsRow href="/admin/invites" icon="links" title="Invite links" value={countLabel(invites.length, 'working', 'working', 'None working')} />
+  </SettingsList>
+</SettingsFrame>

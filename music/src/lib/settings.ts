@@ -51,4 +51,7 @@ export const ui = {
   quiet: 'text-sm font-medium text-kikyo-600 dark:text-kikyo-400 hover:underline underline-offset-4',
   select: 'h-10 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-night-surface px-3 text-sm font-normal text-zinc-900 dark:text-white focus:outline-none focus:border-kikyo-500',
   field: 'h-10 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-night-surface px-3 font-normal text-zinc-900 dark:text-white focus:outline-none focus:border-kikyo-500',
+  // The ⋯ menus' items (RowMenu), as the account menu's.
+  menuItem: 'w-full flex items-center gap-2.5 min-h-9 px-2.5 py-1.5 rounded-xl text-left text-zinc-700 dark:text-zinc-200 hover:bg-(--well) focus-visible:outline-2 focus-visible:outline-kikyo-500 transition-colors',
+  menuDanger: 'w-full flex items-center gap-2.5 min-h-9 px-2.5 py-1.5 rounded-xl text-left text-red-600 dark:text-red-400 hover:bg-red-500/10 focus-visible:outline-2 focus-visible:outline-red-500 transition-colors',
 };
