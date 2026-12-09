@@ -809,30 +809,74 @@ export const NOTIFICATIONS_SQL = `SELECT n.id, n.kind, n.title, n.url, n.created
 export const SHELF_THREAD = 0;
 
 /**
- * The admin's "All comments" (settings): the newest 50 of each table, read newest id first so the database stops at 50
- * (ids only grow, like the time they were posted). `shelf` is the shelf's address as shelfSlug gives it ('' = none).
+ * The admin's comments page: 50 of each table at a time below a cursor (?1, an id), read newest id first so the
+ * database stops at 50 (ids only grow, like the time they were posted). `shelf` is the shelf's address as shelfSlug
+ * gives it ('' = none). The author's photo source and stop mark are for the page's actions.
  */
-export const SITE_COMMENTS_SQL = `SELECT c.id, c.body, c.created_at, c.parent_id, c.instance_id, c.author_id, a.name, a.photo_url, o.name AS owner,
+export const SITE_COMMENTS_SQL = `SELECT c.id, c.body, c.created_at, c.parent_id, c.shelf_id, c.instance_id, c.author_id, a.name, a.photo_url,
+    a.photo_source, a.comments_off_at, o.name AS owner,
     COALESCE(NULLIF(o.shelf_name, ''), NULLIF(o.discogs_username, ''), '') AS shelf,
     COALESCE(json_extract(ov.data, '$.title'), json_extract(r.data, '$.title')) AS record
   FROM comments c JOIN users a ON a.id = c.author_id LEFT JOIN users o ON o.id = c.shelf_id
   LEFT JOIN records r ON r.user_id = c.shelf_id AND r.instance_id = c.instance_id
   LEFT JOIN overrides ov ON ov.user_id = c.shelf_id AND ov.instance_id = c.instance_id
-  ORDER BY c.id DESC LIMIT 50`;
-export const POST_COMMENTS_SQL = `SELECT c.id, c.body, c.created_at, c.parent_id, c.slug AS post, c.author_id, a.name, a.photo_url
-  FROM post_comments c JOIN users a ON a.id = c.author_id ORDER BY c.id DESC LIMIT 50`;
+  WHERE c.id < ?1 ORDER BY c.id DESC LIMIT 50`;
+export const POST_COMMENTS_SQL = `SELECT c.id, c.body, c.created_at, c.parent_id, c.slug AS post, c.author_id, a.name, a.photo_url,
+    a.photo_source, a.comments_off_at
+  FROM post_comments c JOIN users a ON a.id = c.author_id WHERE c.id < ?1 ORDER BY c.id DESC LIMIT 50`;
+export const COMMENTS_PAGE = 50;
 
-/** A comment anywhere on the site, for the admin. `href` is null when its shelf has no address any more. */
-export interface SiteComment { id: number; body: string; created_at: number; reply: boolean; author_id: number; name: string; photo_url: string | null; place: string; href: string | null }
+/** People the admin stopped from commenting, the latest first. */
+export const COMMENTS_OFF_SQL = 'SELECT id, name, photo_url, comments_off_at FROM users WHERE comments_off_at IS NOT NULL ORDER BY comments_off_at DESC';
+/** What a stopped person is told when they post or edit a comment, and sees instead of the comment box. */
+export const COMMENTS_OFF = 'Commenting is turned off for your account.';
+
+/**
+ * A comment anywhere on the site, for the admin. `href` is null when its shelf has no address any more. `thread` is
+ * where it lives (for deleting it), `uploaded` that its author's photo is one they uploaded, `off` that they're stopped.
+ */
+export interface SiteComment {
+  id: number; body: string; created_at: number; reply: boolean; author_id: number; name: string; photo_url: string | null; place: string; href: string | null;
+  source: 'comments' | 'post_comments'; thread: { shelfId: number; instanceId: number } | { slug: string }; uploaded: boolean; off: boolean;
+}
 
 export function toSiteComment(c: { id: number; body: string; created_at: number; parent_id: number | null; author_id: number; name: string; photo_url: string | null;
-  instance_id?: number; owner?: string | null; shelf?: string; record?: string | null; post?: string }): SiteComment {
-  const base = { id: c.id, body: c.body, created_at: c.created_at, reply: !!c.parent_id, author_id: c.author_id, name: c.name, photo_url: c.photo_url };
-  if (c.post !== undefined) return { ...base, place: `the blog post ${c.post}`, href: `https://ar-va.com/blog/${encodeURIComponent(c.post)}#comment-${c.id}` };
+  photo_source?: string | null; comments_off_at?: number | null; shelf_id?: number; instance_id?: number; owner?: string | null; shelf?: string; record?: string | null; post?: string }): SiteComment {
+  const base = {
+    id: c.id, body: c.body, created_at: c.created_at, reply: !!c.parent_id, author_id: c.author_id, name: c.name, photo_url: c.photo_url,
+    uploaded: c.photo_source === 'upload', off: c.comments_off_at != null,
+  };
+  if (c.post !== undefined) {
+    return { ...base, source: 'post_comments', thread: { slug: c.post }, place: `the blog post ${c.post}`, href: `https://ar-va.com/blog/${encodeURIComponent(c.post)}#comment-${c.id}` };
+  }
   const whose = (what: string) => (c.owner ? `${c.owner}’s ${what}` : 'a removed shelf');
   const onShelf = c.instance_id === SHELF_THREAD;
   const path = c.shelf ? `/${encodeURIComponent(c.shelf)}${onShelf ? '' : `/${c.instance_id}`}#comment-${c.id}` : null;
-  return { ...base, place: onShelf ? whose('records') : `${c.record ?? 'a removed record'}, ${whose('shelf')}`, href: path };
+  return {
+    ...base, source: 'comments', thread: { shelfId: c.shelf_id ?? 0, instanceId: c.instance_id ?? 0 },
+    place: onShelf ? whose('records') : `${c.record ?? 'a removed record'}, ${whose('shelf')}`, href: path,
+  };
+}
+
+/** Where "Show older" carries on: the id each table continues below; 0 = that table has nothing more. */
+export type CommentCursor = { c: number; p: number };
+
+/**
+ * One page of the admin's comments from both tables' pages (each newest id first, at most COMMENTS_PAGE): newest first,
+ * at most COMMENTS_PAGE. A table that showed nothing keeps its cursor, else it continues below the smallest id shown; it's
+ * finished when it returned less than a page and all of it was shown. null: both are finished.
+ */
+export function mergeCommentPages<T extends { source: 'comments' | 'post_comments'; id: number; created_at: number }>(
+  shelves: T[], blog: T[], before: CommentCursor): { items: T[]; next: CommentCursor | null } {
+  const items = [...shelves, ...blog].sort((a, b) => b.created_at - a.created_at || b.id - a.id).slice(0, COMMENTS_PAGE);
+  const cursor = (rows: T[], source: T['source'], was: number) => {
+    if (!was) return 0;
+    const shown = items.filter((x) => x.source === source);
+    if (shown.length === rows.length && rows.length < COMMENTS_PAGE) return 0;
+    return shown.length ? Math.min(...shown.map((x) => x.id)) : was;
+  };
+  const next = { c: cursor(shelves, 'comments', before.c), p: cursor(blog, 'post_comments', before.p) };
+  return { items, next: next.c || next.p ? next : null };
 }
 
 /**

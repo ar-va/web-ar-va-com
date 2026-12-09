@@ -14,7 +14,7 @@ import { channelsFor, checkShelfName, displayDate, escapeHtml, loginHref, NOTICE
 import { myReservations } from '../lib/wishes';
 import { reservationEnds } from '@shared/lib/wishlist';
 import { connectWebhook, notify } from '@shared/lib/notify';
-import { OPEN_INVITES_MAX, adminTelegramId, allComments, connectEmail, emailOf, removeEmail, removeTelegram, requestConnectCode, startTelegramConnect, telegramOf, setNotify, setName, inviteOptions, requestShelf, canCollect, createInvite, currentUser, endSession, isAdmin, listCollectors, listInvites, removeShelf, revokeInvite, setShelfName, setWho, shelfSlug, setPhoto, userById } from '@shared/lib/store';
+import { OPEN_INVITES_MAX, adminTelegramId, commentsPage, connectEmail, emailOf, removeEmail, removeTelegram, requestConnectCode, startTelegramConnect, telegramOf, setNotify, setName, inviteOptions, requestShelf, canCollect, createInvite, currentUser, endSession, isAdmin, listCollectors, listInvites, removeShelf, revokeInvite, setShelfName, setWho, shelfSlug, setPhoto, userById } from '@shared/lib/store';
 import { deleteAvatar } from '../lib/avatars';
 import { MAX_ZOOM } from '../lib/crop';
 
@@ -191,7 +191,7 @@ if (Astro.request.method === 'POST') {
   }
 }
 
-const [collectors, invites, comments] = await Promise.all([isAdmin(user) ? listCollectors() : [], canCollect(user) ? listInvites(user) : [], isAdmin(user) ? allComments() : []]);
+const [collectors, invites, comments] = await Promise.all([isAdmin(user) ? listCollectors() : [], canCollect(user) ? listInvites(user) : [], isAdmin(user) ? commentsPage('all', { c: Number.MAX_SAFE_INTEGER, p: Number.MAX_SAFE_INTEGER }).then((page) => page.items) : []]);
 // Invites like Discord: the newest of your working links ready to copy, its terms, "Edit invite link" for new terms,
 // then every working link with uses, time left and Revoke (everyone's for the admin).
 const inviteLink = (code: string) => `https://${Astro.url.host}/invite/${code}`;

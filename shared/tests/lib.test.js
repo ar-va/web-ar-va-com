@@ -485,26 +485,29 @@ test('alerts: own only, live text, deleted comments gone', async () => {
   assert.equal(rows[0].kind, 'comment');
 });
 
-test('All comments (admin): newest 50 read by id without a sort, links only where the shelf has an address', async () => {
+test('All comments (admin): 50 at a time below a cursor, read by id without a sort, links only where the shelf has an address', async () => {
   const { SITE_COMMENTS_SQL, POST_COMMENTS_SQL, toSiteComment } = await import('../lib/lib.ts');
   const db = new DatabaseSync(':memory:');
-  db.exec(`CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, photo_url TEXT, shelf_name TEXT, discogs_username TEXT);
+  db.exec(`CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, photo_url TEXT, shelf_name TEXT, discogs_username TEXT, photo_source TEXT, comments_off_at INTEGER);
     CREATE TABLE comments (id INTEGER PRIMARY KEY AUTOINCREMENT, shelf_id INTEGER, instance_id INTEGER, author_id INTEGER, body TEXT, created_at INTEGER, parent_id INTEGER);
     CREATE TABLE post_comments (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT, author_id INTEGER, body TEXT, created_at INTEGER, parent_id INTEGER);
     CREATE TABLE records (user_id INTEGER, instance_id INTEGER, data TEXT, PRIMARY KEY (user_id, instance_id));
     CREATE TABLE overrides (user_id INTEGER, instance_id INTEGER, data TEXT, PRIMARY KEY (user_id, instance_id));
-    INSERT INTO users VALUES (1, 'Ann', NULL, 'ann', NULL), (2, 'Bo', NULL, NULL, NULL);
+    INSERT INTO users VALUES (1, 'Ann', NULL, 'ann', NULL, NULL, NULL), (2, 'Bo', NULL, NULL, NULL, 'upload', 5);
     INSERT INTO records VALUES (1, 7, '{"title":"Blackstar"}');
     INSERT INTO overrides VALUES (1, 7, '{"title":"★"}');`);
   const add = db.prepare('INSERT INTO comments (shelf_id, instance_id, author_id, body, created_at) VALUES (1, 7, 2, ?, ?)');
   for (let i = 1; i <= 60; i++) add.run(`c${i}`, 1000 + i);
   for (const sql of [SITE_COMMENTS_SQL, POST_COMMENTS_SQL]) {
-    const plan = db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all().map((r) => r.detail).join(' | ');
+    const plan = db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(1).map((r) => r.detail).join(' | ');
     assert.doesNotMatch(plan, /TEMP B-TREE/, plan); // walks the newest ids and stops at 50
   }
-  const rows = db.prepare(SITE_COMMENTS_SQL).all();
+  const rows = db.prepare(SITE_COMMENTS_SQL).all(Number.MAX_SAFE_INTEGER);
   assert.equal(rows.length, 50);
   assert.equal(rows[0].body, 'c60');
+  const older = db.prepare(SITE_COMMENTS_SQL).all(11); // "Show older": below the last id shown
+  assert.equal(older.length, 10);
+  assert.equal(older[0].body, 'c10');
 
   const c = { id: 5, body: 'Hi', created_at: 100, parent_id: null, name: 'Bo', photo_url: null };
   const view = (x) => { const s = toSiteComment(x); return [s.place, s.href, s.reply]; };
@@ -513,6 +516,36 @@ test('All comments (admin): newest 50 read by id without a sort, links only wher
   assert.deepEqual(view({ ...c, instance_id: 7, owner: 'Bo', shelf: '', record: 'Ночь', parent_id: 3 }), ['Ночь, Bo’s shelf', null, true]); // no address: no link
   assert.deepEqual(view({ ...c, instance_id: 7, owner: null, shelf: '', record: null }), ['a removed record, a removed shelf', null, false]);
   assert.deepEqual(view({ ...c, post: 'my post' }), ['the blog post my post', 'https://ar-va.com/blog/my%20post#comment-5', false]);
+  // What the admin page needs to act on it: which table, its thread, and its author's state.
+  const s = toSiteComment({ ...c, ...rows[0] });
+  assert.deepEqual([s.source, s.thread, s.uploaded, s.off], ['comments', { shelfId: 1, instanceId: 7 }, true, true]);
+  const p = toSiteComment({ ...c, post: 'my post', photo_source: null, comments_off_at: null });
+  assert.deepEqual([p.source, p.thread, p.uploaded, p.off], ['post_comments', { slug: 'my post' }, false, false]);
+});
+
+test('mergeCommentPages: newest first across both, each table resumes where it stopped', async () => {
+  const { mergeCommentPages } = await import('../lib/lib.ts');
+  const mk = (source, id, at) => ({ source, id, created_at: at });
+  const shelves = Array.from({ length: 50 }, (_, i) => mk('comments', 100 - i, 1000 - i * 2)); // 1000, 998, …
+  const blog = [mk('post_comments', 9, 999), mk('post_comments', 8, 10)];
+  const page = mergeCommentPages(shelves, blog, { c: 1e15, p: 1e15 });
+  assert.equal(page.items.length, 50);
+  assert.deepEqual(page.items.slice(0, 3).map((x) => x.id), [100, 9, 99]);
+  assert.deepEqual(page.next, { c: 52, p: 9 }); // 49 shelf comments shown (100…52), blog 9 shown, blog 8 not yet
+  const last = mergeCommentPages([mk('comments', 3, 5)], [], { c: 4, p: 0 });
+  assert.deepEqual([last.items.length, last.next], [1, null]); // both finished
+  const blogOnly = mergeCommentPages([], blog, { c: 0, p: 1e15 });
+  assert.deepEqual([blogOnly.items.map((x) => x.id), blogOnly.next], [[9, 8], null]);
+  const quiet = mergeCommentPages([], [], { c: 1e15, p: 1e15 }); // nothing at all
+  assert.deepEqual([quiet.items, quiet.next], [[], null]);
+});
+
+test('COMMENTS_OFF_SQL lists only stopped people, latest first', async () => {
+  const { COMMENTS_OFF_SQL } = await import('../lib/lib.ts');
+  const db = new DatabaseSync(':memory:');
+  db.exec(`CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, photo_url TEXT, comments_off_at INTEGER);
+    INSERT INTO users VALUES (1, 'Ann', NULL, NULL), (2, 'Bo', NULL, 50), (3, 'Cy', NULL, 70);`);
+  assert.deepEqual(db.prepare(COMMENTS_OFF_SQL).all().map((r) => r.id), [3, 2]);
 });
 
 test('normalizeEmail: one form per address, nonsense refused', async () => {

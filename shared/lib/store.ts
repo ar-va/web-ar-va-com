@@ -2,7 +2,7 @@
 import { env } from 'cloudflare:workers';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { AstroCookies } from 'astro';
-import { activeLink, channelsFor, PHOTO_SQL, TELEGRAM_LINKED_SQL, TELEGRAM_LOGIN_SQL, TELEGRAM_REMOVED_SQL, commentNotices, connectCodeEmail, loginCodeEmail, loginCodeHash, readSigned, signed, type Channel, type NoticeTopic, LOGIN_CODE_SQL, LOGIN_CODES_PER_WINDOW, LOGIN_TRIES_PER_DAY, nameKey, newLoginCode, NOTICE_VERBS, NOTIFICATIONS_SQL, POST_COMMENTS_SQL, SHELF_THREAD, SITE_COMMENTS_SQL, seenUpTo, toSiteComment, type NoticeKind, type SiteComment, randomToken, seal, sha256, shelfView, siteDomain, unseal, type Match, type Overrides, type ReleaseDetail, type ShelfRecord } from './lib';
+import { activeLink, channelsFor, PHOTO_SQL, TELEGRAM_LINKED_SQL, TELEGRAM_LOGIN_SQL, TELEGRAM_REMOVED_SQL, commentNotices, connectCodeEmail, loginCodeEmail, loginCodeHash, readSigned, signed, type Channel, type NoticeTopic, LOGIN_CODE_SQL, LOGIN_CODES_PER_WINDOW, LOGIN_TRIES_PER_DAY, nameKey, newLoginCode, NOTICE_VERBS, NOTIFICATIONS_SQL, POST_COMMENTS_SQL, SHELF_THREAD, SITE_COMMENTS_SQL, COMMENTS_OFF, COMMENTS_OFF_SQL, mergeCommentPages, type CommentCursor, seenUpTo, toSiteComment, type NoticeKind, randomToken, seal, sha256, shelfView, siteDomain, unseal, type Match, type Overrides, type ReleaseDetail, type ShelfRecord } from './lib';
 import { notify, sendEmail } from './notify';
 
 // Tables are created lazily (no migration step in the deploy).
@@ -75,7 +75,8 @@ const COLUMNS = ['ALTER TABLE users ADD COLUMN shelf_note TEXT', 'ALTER TABLE us
   'ALTER TABLE users ADD COLUMN notify TEXT', 'ALTER TABLE users ADD COLUMN name_set INTEGER NOT NULL DEFAULT 0',
   'ALTER TABLE users ADD COLUMN photo_source TEXT', 'ALTER TABLE users ADD COLUMN telegram_photo TEXT',
   'ALTER TABLE email_codes ADD COLUMN tries_at INTEGER NOT NULL DEFAULT 0', 'ALTER TABLE users ADD COLUMN collection_hash TEXT',
-  'ALTER TABLE users ADD COLUMN record_count INTEGER', 'ALTER TABLE users ADD COLUMN shelf_version INTEGER NOT NULL DEFAULT 0'];
+  'ALTER TABLE users ADD COLUMN record_count INTEGER', 'ALTER TABLE users ADD COLUMN shelf_version INTEGER NOT NULL DEFAULT 0',
+  'ALTER TABLE users ADD COLUMN comments_off_at INTEGER'];
 
 let ready: Promise<unknown> | null = null;
 
@@ -132,6 +133,8 @@ export interface User {
   /** Where photo_url comes from (accounts step 5): null = Telegram's (or none while there's no Telegram), 'upload' = one
    *  they uploaded (R2, music's /avatars/), 'none' = they chose none (the ARVA leaf shows). */
   photo_source: 'upload' | 'none' | null;
+  /** When the admin stopped them commenting (admin → Comments), unix seconds; null = they may comment. */
+  comments_off_at: number | null;
   /** Telegram's photo, kept while another one is chosen, so "Use my Telegram photo" can bring it back. */
   telegram_photo: string | null;
   /** SHA-256 of the last collection upload (music api/discogs.ts): the same one again isn't read (audit 2026-12-05). */
@@ -848,6 +851,7 @@ function commentText(body: string) {
  */
 export async function addComment(t: Thread, author: User, body: string, parentId: number | null = null):
   Promise<{ error: string } | { id: number; parentAuthorId: number | null }> {
+  if (author.comments_off_at) return { error: COMMENTS_OFF };
   const checked = commentText(body);
   if ('error' in checked) return checked;
   const d = await db();
@@ -869,6 +873,7 @@ export async function addComment(t: Thread, author: User, body: string, parentId
 
 /** The author edits their own comment. Returns an error message or null. */
 export async function editComment(t: Thread, commentId: number, user: User, body: string) {
+  if (user.comments_off_at) return COMMENTS_OFF; // so an old comment can't be rewritten either
   const checked = commentText(body);
   if ('error' in checked) return checked.error;
   const { table, where, args } = threadSql(t);
@@ -931,12 +936,26 @@ export async function markAlertsSeen(user: User, upTo: unknown) {
   await (await db()).prepare('UPDATE users SET notifications_seen_at = ? WHERE id = ?').bind(seenUpTo(user.notifications_seen_at, upTo, now()), user.id).run();
 }
 
-/** The admin's "All comments": the newest 50 on shelves, records and blog posts, in one round trip. */
-export async function allComments(): Promise<SiteComment[]> {
+/** The admin's comments, newest first, 50 at a time on shelves, records and blog posts ('shelves' / 'blog': one only). */
+export async function commentsPage(show: 'all' | 'shelves' | 'blog', before: CommentCursor) {
+  const cursor = { c: show === 'blog' ? 0 : before.c, p: show === 'shelves' ? 0 : before.p };
   const d = await db();
-  const [onShelves, onBlog] = await d.batch([d.prepare(SITE_COMMENTS_SQL), d.prepare(POST_COMMENTS_SQL)]);
-  return [...onShelves.results, ...onBlog.results].map((c) => toSiteComment(c as Parameters<typeof toSiteComment>[0]))
-    .sort((a, b) => b.created_at - a.created_at).slice(0, 50);
+  const asked = [cursor.c && d.prepare(SITE_COMMENTS_SQL).bind(cursor.c), cursor.p && d.prepare(POST_COMMENTS_SQL).bind(cursor.p)];
+  const answers = await d.batch(asked.filter((q): q is D1PreparedStatement => !!q));
+  const rows = (q: unknown) => (q ? (answers.shift()!.results as Parameters<typeof toSiteComment>[0][]).map(toSiteComment) : []);
+  const [onShelves, onBlog] = [rows(asked[0]), rows(asked[1])];
+  return mergeCommentPages(onShelves, onBlog, cursor);
+}
+
+/** The admin stops someone commenting (or lets them again). Never the admin. */
+export async function setCommentsOff(personId: number, off: boolean) {
+  if (String(personId) === env.ADMIN_TELEGRAM_ID) return;
+  await (await db()).prepare('UPDATE users SET comments_off_at = ? WHERE id = ?').bind(off ? now() : null, personId).run();
+}
+
+export async function listCommentsOff() {
+  const { results } = await (await db()).prepare(COMMENTS_OFF_SQL).all<{ id: number; name: string; photo_url: string | null; comments_off_at: number }>();
+  return results;
 }
 
 /** Deleting a comment also deletes its replies, and the bell's alerts about them. */
