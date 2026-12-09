@@ -2,7 +2,7 @@
 import { env } from 'cloudflare:workers';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { AstroCookies } from 'astro';
-import { activeLink, channelsFor, PHOTO_SQL, TELEGRAM_LINKED_SQL, TELEGRAM_LOGIN_SQL, TELEGRAM_REMOVED_SQL, commentNotices, connectCodeEmail, loginCodeEmail, loginCodeHash, readSigned, signed, type Channel, type NoticeTopic, LOGIN_CODE_SQL, LOGIN_CODES_PER_WINDOW, LOGIN_TRIES_PER_DAY, nameKey, newLoginCode, NOTICE_VERBS, NOTIFICATIONS_SQL, POST_COMMENTS_SQL, SHELF_THREAD, SITE_COMMENTS_SQL, COMMENTS_OFF, COMMENTS_OFF_SQL, mergeCommentPages, type CommentCursor, seenUpTo, toSiteComment, type NoticeKind, randomToken, seal, sha256, shelfView, siteDomain, unseal, type Match, type Overrides, type ReleaseDetail, type ShelfRecord } from './lib';
+import { activeLink, type ShelfRequest, type AdminCounts, SHELF_REQUESTS_SQL, ADMIN_COUNTS_SQL, escapeHtml, channelsFor, PHOTO_SQL, TELEGRAM_LINKED_SQL, TELEGRAM_LOGIN_SQL, TELEGRAM_REMOVED_SQL, commentNotices, connectCodeEmail, loginCodeEmail, loginCodeHash, readSigned, signed, type Channel, type NoticeTopic, LOGIN_CODE_SQL, LOGIN_CODES_PER_WINDOW, LOGIN_TRIES_PER_DAY, nameKey, newLoginCode, NOTICE_VERBS, NOTIFICATIONS_SQL, POST_COMMENTS_SQL, SHELF_THREAD, SITE_COMMENTS_SQL, COMMENTS_OFF, COMMENTS_OFF_SQL, mergeCommentPages, type CommentCursor, seenUpTo, toSiteComment, type NoticeKind, randomToken, seal, sha256, shelfView, siteDomain, unseal, type Match, type Overrides, type ReleaseDetail, type ShelfRecord } from './lib';
 import { notify, sendEmail } from './notify';
 
 // Tables are created lazily (no migration step in the deploy).
@@ -530,6 +530,32 @@ export async function createInvite(by: User, expiresIn: number, maxUses: number)
   await d.prepare('INSERT INTO invite_links (id, code, created_by, created_at, expires_at, max_uses) VALUES (?, ?, ?, ?, ?, ?)')
     .bind(await sha256(code), await seal(code, env.TOKEN_KEY), by.id, now(), expiresIn ? now() + expiresIn : null, maxUses || null).run();
   return code;
+}
+
+/**
+ * Someone asked for a shelf and the admin sends them an invite (the admin page's Send invite, the Telegram button under
+ * the request): a one-use, 7-day link made as the admin, sent the way they get invite messages. `sent` false: it didn't
+ * go out, so the admin passes `link` on another way; `why` says which way failed. The caller checks canCollect first.
+ */
+export async function inviteToShelf(admin: User, person: User, host: string) {
+  const link = `https://${host}/invite/${await createInvite(admin, 604800, 1)}`;
+  const [sent] = await notify([{
+    userId: person.id,
+    topic: 'invites',
+    text: `<b>${escapeHtml(admin.name)}</b> invited you to put your record collection on music.ar-va.com.\n\nThe link works once, for 7 days.`,
+    buttons: [[{ text: 'Accept the invite', url: link }]],
+  }]);
+  const why: 'telegram' | 'email' = (await channelsOf(person, 'invites')).includes('telegram') ? 'telegram' : 'email';
+  return { link, sent: !!sent, why };
+}
+
+/** The admin page's counts (comments and new people: the last 30 days). */
+export async function adminCounts() {
+  return (await (await db()).prepare(ADMIN_COUNTS_SQL).bind(now() - 30 * 86400, adminTelegramId()).first<AdminCounts>())!;
+}
+
+export async function listShelfRequests() {
+  return (await (await db()).prepare(SHELF_REQUESTS_SQL).bind(adminTelegramId()).all<ShelfRequest>()).results;
 }
 
 /** Active invite links, newest first: the user's own, or everyone's for the admin (like Discord's Invites tab). */

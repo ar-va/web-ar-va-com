@@ -858,6 +858,26 @@ export function toSiteComment(c: { id: number; body: string; created_at: number;
   };
 }
 
+/**
+ * The admin page's counts in one read (?1: since, 30 days ago; ?2: the admin's id). Collectors as store's collectorSql
+ * has them; requests: people who asked for a shelf and don't have one.
+ */
+export const ADMIN_COUNTS_SQL = `SELECT (SELECT COUNT(*) FROM users) AS people,
+    (SELECT COUNT(*) FROM users WHERE created_at > ?1) AS new_people,
+    (SELECT COUNT(*) FROM users WHERE is_collector = 1 OR id = ?2) AS collectors,
+    (SELECT COUNT(*) FROM records) AS records,
+    (SELECT COUNT(*) FROM comments WHERE created_at > ?1) + (SELECT COUNT(*) FROM post_comments WHERE created_at > ?1) AS comments,
+    (SELECT MAX(t) FROM (SELECT MAX(created_at) AS t FROM comments UNION ALL SELECT MAX(created_at) FROM post_comments)) AS newest_comment,
+    (SELECT COUNT(*) FROM users WHERE shelf_request_at IS NOT NULL AND is_collector = 0 AND id != ?2) AS requests,
+    (SELECT COUNT(*) FROM users WHERE comments_off_at IS NOT NULL) AS stopped`;
+export interface AdminCounts { people: number; new_people: number; collectors: number; records: number; comments: number; newest_comment: number | null; requests: number; stopped: number }
+
+/** People who asked for a shelf (?1: the admin's id), the latest first, with their email if they log in with one. */
+export const SHELF_REQUESTS_SQL = `SELECT u.id, u.name, u.username, u.photo_url, u.shelf_request_at, e.email
+  FROM users u LEFT JOIN email_accounts e ON e.user_id = u.id
+  WHERE u.shelf_request_at IS NOT NULL AND u.is_collector = 0 AND u.id != ?1 ORDER BY u.shelf_request_at DESC`;
+export interface ShelfRequest { id: number; name: string; username: string | null; photo_url: string | null; shelf_request_at: number; email: string | null }
+
 /** Where "Show older" carries on: the id each table continues below; 0 = that table has nothing more. */
 export type CommentCursor = { c: number; p: number };
 

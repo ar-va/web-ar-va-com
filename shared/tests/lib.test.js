@@ -777,3 +777,30 @@ test('rowChanges: a sync writes only new and changed rows, and deletes only thos
   assert.deepEqual(rowChanges(stored, new Map([[3, 'c']])), { put: [], gone: [1, 2] });
   assert.deepEqual(rowChanges(new Map(), new Map([[9, 'z']])), { put: [[9, 'z']], gone: [] }); // a first sync
 });
+
+test('ADMIN_COUNTS_SQL counts people, collectors, records and recent comments', async () => {
+  const { ADMIN_COUNTS_SQL } = await import('../lib/lib.ts');
+  const db = new DatabaseSync(':memory:');
+  db.exec(`CREATE TABLE users (id INTEGER PRIMARY KEY, is_collector INTEGER NOT NULL DEFAULT 0, created_at INTEGER, shelf_request_at INTEGER, comments_off_at INTEGER);
+    CREATE TABLE records (user_id INTEGER, instance_id INTEGER);
+    CREATE TABLE comments (id INTEGER PRIMARY KEY, created_at INTEGER);
+    CREATE TABLE post_comments (id INTEGER PRIMARY KEY, created_at INTEGER);
+    INSERT INTO users VALUES (1, 0, 10, NULL, NULL), (2, 1, 10, NULL, NULL), (3, 0, 990, NULL, NULL), (4, 0, 10, 980, NULL), (5, 0, 10, NULL, 985);
+    INSERT INTO records VALUES (2, 1), (2, 2), (2, 3);
+    INSERT INTO comments (created_at) VALUES (10), (20), (995);
+    INSERT INTO post_comments (created_at) VALUES (996);`);
+  const row = db.prepare(ADMIN_COUNTS_SQL).get(900, 1); // since 900, the admin is 1
+  assert.deepEqual({ ...row }, { people: 5, new_people: 1, collectors: 2, records: 3, comments: 2, newest_comment: 996, requests: 1, stopped: 1 });
+  db.exec('DELETE FROM comments; DELETE FROM post_comments;');
+  assert.equal(db.prepare(ADMIN_COUNTS_SQL).get(900, 1).newest_comment, null); // no comments yet
+});
+
+test('SHELF_REQUESTS_SQL: people who asked, not collectors nor the admin, newest first, with their email', async () => {
+  const { SHELF_REQUESTS_SQL } = await import('../lib/lib.ts');
+  const db = new DatabaseSync(':memory:');
+  db.exec(`CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, username TEXT, photo_url TEXT, is_collector INTEGER NOT NULL DEFAULT 0, shelf_request_at INTEGER);
+    CREATE TABLE email_accounts (email TEXT PRIMARY KEY, user_id INTEGER NOT NULL UNIQUE, messages INTEGER NOT NULL DEFAULT 1);
+    INSERT INTO users VALUES (1, 'Admin', NULL, NULL, 0, 970), (2, 'Col', NULL, NULL, 1, 975), (4, 'Dee', NULL, NULL, 0, 980), (6, 'Fay', 'fay', NULL, 0, 990), (7, 'Gus', NULL, NULL, 0, NULL);
+    INSERT INTO email_accounts VALUES ('d@x.com', 4, 1);`);
+  assert.deepEqual(db.prepare(SHELF_REQUESTS_SQL).all(1).map((r) => [r.id, r.email]), [[6, null], [4, 'd@x.com']]);
+});
