@@ -70,7 +70,7 @@ const about = fromRecord ? `${fromRecord.title} by ${fromRecord.artist}` : fromP
 const records = shelves.reduce((n, x) => n + x.count, 0);
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 // "Request a shelf": log in here (the card), then settings sends the request (?request).
-const requestNext = `${musicOrigin}/settings?request`;
+const requestNext = `${musicOrigin}/settings/shelf?request`;
 // Continue with Telegram: Telegram's login window over this page (telegram-popup.ts), or the page itself where windows
 // are blocked; both come back through /auth/done to where the visitor was going.
 const botId = env.TELEGRAM_BOT_TOKEN?.split(':')[0];

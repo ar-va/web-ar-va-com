@@ -14,9 +14,9 @@ import { loginHref, siteDomain, telegramAuthUrl, timeLeft } from '@shared/lib/li
 
 const code = Astro.params.code!;
 const user = await currentUser(Astro.cookies);
-if (user && canCollect(user)) return Astro.redirect(Astro.url.searchParams.has('accept') ? '/settings?welcome' : '/settings');
+if (user && canCollect(user)) return Astro.redirect(Astro.url.searchParams.has('accept') ? '/settings/shelf?welcome' : '/settings/shelf');
 if (user && (Astro.request.method === 'POST' || Astro.url.searchParams.has('accept')) && (await acceptInvite(code, user))) {
-  return Astro.redirect('/settings?welcome', 303);
+  return Astro.redirect('/settings/shelf?welcome', 303);
 }
 const [invite, shelves] = await Promise.all([inviteDetails(code), directory(4)]);
 if (invite && !user) rememberInvite(Astro.cookies, code, Astro.url.hostname);

@@ -20,5 +20,5 @@ export const GET: APIRoute = async ({ url, cookies, redirect }) => {
   // the session starts, so the account menu already knows). Telegram's window (/auth/done) carries on to its own page.
   const invited = await acceptPendingInvite(cookies, user, url.hostname);
   await startSession(cookies, { id: user.id, name: user.name, photoUrl: user.photo_url }, url.hostname);
-  return redirect(invited && !returnTo.startsWith('/auth/done') ? `${url.protocol}//music.${url.host}/settings?welcome` : returnTo);
+  return redirect(invited && !returnTo.startsWith('/auth/done') ? `${url.protocol}//music.${url.host}/settings/shelf?welcome` : returnTo);
 };

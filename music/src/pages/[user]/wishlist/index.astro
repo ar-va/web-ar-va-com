@@ -144,7 +144,7 @@ const nomsgByEmail = q.has('nomsg') && user ? !(await channelsOf(user, 'gifts'))
 
         {notice && <Toast>{notice}</Toast>}
         {q.has('nomsg') && (user && nomsgByEmail
-          ? <Toast>Reserved, but the email to you didn’t go through, so there won’t be reminders. Check that messages are on in <a href="/settings#your-account" class="underline underline-offset-4">settings</a>.</Toast>
+          ? <Toast>Reserved, but the email to you didn’t go through, so there won’t be reminders. Check that messages are on in <a href="/settings/notifications" class="underline underline-offset-4">settings</a>.</Toast>
           : <Toast>Reserved. Telegram didn’t let the bot message you, so there won’t be reminders. <a href={loginHref(Astro.url)} class="underline underline-offset-4">Log in again</a> and allow messages to get them.</Toast>
         )}
 
@@ -159,7 +159,7 @@ const nomsgByEmail = q.has('nomsg') && user ? !(await channelsOf(user, 'gifts'))
               </span>
             </form>
             {data.source === 'discogs'
-              ? <p class="text-sm text-zinc-500 leading-relaxed">From your Discogs wantlist. Add records there (“Add to Wantlist” in the Discogs app) and they show here after the next <a href="/settings?update#shelf" class="text-kikyo-600 dark:text-kikyo-400 underline underline-offset-4">update from Discogs</a>. Your own list is kept while this one shows.</p>
+              ? <p class="text-sm text-zinc-500 leading-relaxed">From your Discogs wantlist. Add records there (“Add to Wantlist” in the Discogs app) and they show here after the next <a href="/settings/shelf?update" class="text-kikyo-600 dark:text-kikyo-400 underline underline-offset-4">update from Discogs</a>. Your own list is kept while this one shows.</p>
               : <WishForm values={draft ?? editing} editId={editing ? editId : undefined} error={error} />}
           </div>
         )}

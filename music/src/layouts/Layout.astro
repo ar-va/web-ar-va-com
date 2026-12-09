@@ -7,6 +7,6 @@ import Base from '@shared/layouts/Layout.astro';
 import type { ComponentProps } from 'astro/types';
 type Props = ComponentProps<typeof Base>;
 ---
-<Base {...Astro.props} footer={{ about: 'Vinyl collections, straight from their owners’ Discogs.', link: { href: '/settings#shelf', label: 'Ask for a shelf' } }}><slot /></Base>
+<Base {...Astro.props} footer={{ about: 'Vinyl collections, straight from their owners’ Discogs.', link: { href: '/settings/shelf', label: 'Ask for a shelf' } }}><slot /></Base>
 
 <script>import '../scripts/account-update';</script>

@@ -5,7 +5,7 @@ import { env } from 'cloudflare:workers';
 import { channelsFor, sha256, toEmail, type NoticeTopic } from './lib';
 
 const MAIL_FROM = 'ARVA Music <music@ar-va.com>';
-const SETTINGS = 'https://music.ar-va.com/settings#your-account';
+const SETTINGS = 'https://music.ar-va.com/settings/notifications';
 
 /**
  * One email through Resend's HTTP API; true if Resend took it. Without RESEND_API_KEY it fails (logged without the

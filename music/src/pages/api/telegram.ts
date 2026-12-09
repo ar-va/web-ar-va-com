@@ -60,7 +60,7 @@ export const POST: APIRoute = async ({ request, url }) => {
       // Given: a note that it's done (→ their reserved gifts). Cancelled: also the way back to the wishlist, to pick
       // another (user 2026-11-25).
       const keyboard = verb === 'gift'
-        ? [[{ text: done, url: `https://${url.host}/settings#gifts` }]]
+        ? [[{ text: done, url: `https://${url.host}/settings/gifts` }]]
         : [[{ text: done, callback_data: 'noop' }], [{ text: `Back to ${open!.owner_name.split(' ')[0]}’s wishlist`, url: `https://${url.host}${open!.wishlist}` }]];
       await bot('editMessageReplyMarkup', { chat_id: tap.message?.chat?.id, message_id: tap.message?.message_id, reply_markup: { inline_keyboard: keyboard } });
       await bot('answerCallbackQuery', { callback_query_id: tap.id, text: verb === 'gift' ? `Thank you! ${open!.owner_name.split(' ')[0]} has been told.` : 'Cancelled.' });
@@ -82,7 +82,7 @@ export const POST: APIRoute = async ({ request, url }) => {
       // The button turns into a note that it's done (a link to the invites in settings).
       await bot('editMessageReplyMarkup', {
         chat_id: tap.message?.chat?.id, message_id: tap.message?.message_id,
-        reply_markup: { inline_keyboard: [[{ text: '✓ Invite link sent', url: `https://${url.host}/settings#invites` }]] },
+        reply_markup: { inline_keyboard: [[{ text: '✓ Invite link sent', url: `https://${url.host}/admin/collectors` }]] },
       });
       await answer(`Invite link sent to ${person.name}.`);
     } else {

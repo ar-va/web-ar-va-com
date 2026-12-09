@@ -176,7 +176,8 @@ const cookieOptions = (hostname: string) => ({ secure: true, sameSite: 'lax', pa
 export function setWho(cookies: AstroCookies, user: User, hostname: string) {
   const shelf = canCollect(user) ? (user.discogs_username ? { s: shelfSlug(user) } : { d: 1 }) : {};
   // i: the account id, only to pick the same leaf avatar as everywhere else (lib avatarSrc) while there's no photo.
-  cookies.set(WHO_COOKIE, JSON.stringify({ n: user.name.split(' ')[0], p: user.photo_url, i: user.id, ...shelf }), cookieOptions(hostname));
+  // a: the admin, whose account menu has Admin (it only shows the link; the admin pages check for themselves).
+  cookies.set(WHO_COOKIE, JSON.stringify({ n: user.name.split(' ')[0], p: user.photo_url, i: user.id, ...shelf, ...(isAdmin(user) ? { a: 1 } : {}) }), cookieOptions(hostname));
 }
 
 export async function startSession(cookies: AstroCookies, user: { id: number; name: string; photoUrl: string | null }, hostname: string) {
@@ -237,7 +238,7 @@ export async function finishEmailLogin(cookies: AstroCookies, url: URL, email: s
   const { user, isNew } = await emailAccount(email);
   const invited = await acceptPendingInvite(cookies, user, url.hostname);
   await startSession(cookies, { id: user.id, name: user.name, photoUrl: null }, url.hostname);
-  const next = invited ? `${url.protocol}//music.${url.host}/settings?welcome` : returnTo;
+  const next = invited ? `${url.protocol}//music.${url.host}/settings/shelf?welcome` : returnTo;
   return isNew ? `/auth/name?return=${encodeURIComponent(next)}` : next;
 }
 
