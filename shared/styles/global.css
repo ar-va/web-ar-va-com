@@ -523,6 +523,7 @@ html { scroll-padding-top: calc(var(--header-h, 0px) + 1.5rem); }
   backdrop-filter: blur(18px) saturate(2.8);
 }
 .dark [data-site-header]::before { --header-tint: rgb(21 22 28 / 0.8); }
+html[data-page-top] [data-site-header]::before { visibility: hidden; } /* header.ts: no frost at the very top */
 html[data-header-hidden] [data-site-header] { translate: 0 -100%; }
 .stick-under-header { position: sticky; top: calc(var(--header-h, 0px) + 0.75rem); transition: top 0.25s cubic-bezier(0.23, 1, 0.32, 1); }
 html[data-header-hidden] .stick-under-header { top: 0.75rem; }

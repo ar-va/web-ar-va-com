@@ -5,8 +5,13 @@ const bar = document.querySelector<HTMLElement>('[data-site-header]');
 if (bar) {
   const root = document.documentElement;
   new ResizeObserver(() => root.style.setProperty('--header-h', `${bar.offsetHeight}px`)).observe(bar);
+  // At the very top nothing is under the bar, so it drops its frost and is just part of the page (user 2026-12-09: after
+  // scrolling back up it still looked like an overlay there, in another colour).
+  const atTop = () => root.toggleAttribute('data-page-top', scrollY < 1);
+  atTop();
   let lastY = Math.max(0, scrollY);
   addEventListener('scroll', () => {
+    atTop();
     const y = Math.max(0, scrollY); // iOS bounces past the top: negative
     // Small moves (a resting finger, a bounce) count only once they add up to 8 px.
     if (Math.abs(y - lastY) < 8 && y > bar.offsetHeight) return;
