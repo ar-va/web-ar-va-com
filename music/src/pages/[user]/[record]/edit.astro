@@ -217,10 +217,13 @@ const dated = new Set(['released', 'vinylRelease', 'added']);
                       ? (
                         <div class="flex gap-2">
                           <input id={`f-${key}`} name={key} value={values[key]} class={input} placeholder={key === 'added' ? 'YYYY-MM-DD' : 'YYYY-MM-DD, or just a year'} aria-invalid={errors[key] ? 'true' : undefined} />
-                          <!-- A calendar for picking the date; typing stays possible (a year alone, "around 1975"). -->
+                          <!-- A calendar for picking the date; typing stays possible (a year alone, "around 1975"). The hidden
+                               date input is sized to the button: Android's browser gives date inputs a width of their
+                               own, which made it 160 px reaching past the screen, so the page was wider than the
+                               phone and the fixed Save bar ran off its edge and slid out of view (2026-12-09). -->
                           <label class="relative shrink-0 grid place-items-center w-11 rounded-xl border border-zinc-200 dark:border-zinc-800 text-zinc-500 hover:text-kikyo-500 hover:border-kikyo-500 focus-within:text-kikyo-500 focus-within:border-kikyo-500 focus-within:ring-2 focus-within:ring-kikyo-500/30 transition-colors cursor-pointer" title="Pick a date">
                             <svg class="w-5 h-5 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2" /><path d="M3.5 9.5h17M8 3v4M16 3v4" stroke-linecap="round" /></svg>
-                            <input type="date" data-date-for={`f-${key}`} class="absolute inset-0 opacity-0 cursor-pointer" aria-label={`Pick the ${f.label.toLowerCase()} date`}
+                            <input type="date" data-date-for={`f-${key}`} class="absolute inset-0 w-full h-full min-w-0 opacity-0 cursor-pointer" aria-label={`Pick the ${f.label.toLowerCase()} date`}
                               value={/^\d{4}-\d{2}-\d{2}$/.test(values[key]) ? values[key] : undefined} />
                           </label>
                         </div>
@@ -299,7 +302,8 @@ const dated = new Set(['released', 'vinylRelease', 'added']);
       <!-- Save stays in reach at the bottom of the screen while editing. Phones: fixed to the screen, in line with the
            form (24 px in), not sticky: on the user's phone (Pixel 9 Pro, Brave) the sticky bar flickered in and out
            while scrolling (2026-12-05, screen recording; desktop Chrome never showed it); fixed bars like the toast
-           don't. The page's 96 px bottom
+           don't (the cause, found 2026-12-09: a hidden date input made the page wider than the phone; see the date
+           fields). The page's 96 px bottom
            padding keeps the last fields clear of it. Wider screens: sticky (it stays put there). The glass is on a
            ::before layer (glass-under), like the header's. 44 px: the 32 px buttons sit (44 − 32) / 2 = 6 px in. -->
       <div data-toast-avoid data-save-bar class="glass-under pill-text [--h:2.75rem] [--pad:1.25rem] sticky max-sm:fixed max-sm:inset-x-6 bottom-4 z-30 mt-3 rounded-full flex items-center gap-2 p-1.5 pl-(--text-edge)">
