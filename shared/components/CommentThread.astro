@@ -1,6 +1,8 @@
 ---
-// Comments list + form, shared by music record pages and blog posts. The "login" slot shows when logged out.
+// Comments list + form, shared by music record pages and blog posts. The "login" slot shows when logged out; someone
+// the admin stopped commenting (users.comments_off_at) gets the line that says so instead of the form.
 import { COMMENT_MAX, type Comment, type User } from '../lib/store';
+import { COMMENTS_OFF } from '../lib/lib';
 import CommentItem from './CommentItem.astro';
 
 interface Props {
@@ -35,7 +37,9 @@ const replies = (id: number) => comments.filter((c) => c.parent_id === id);
   </ul>
 )}
 
-{user ? (
+{user?.comments_off_at ? (
+  <p class="text-sm text-zinc-500">{COMMENTS_OFF}</p>
+) : user ? (
   <form method="post" action={action} class="flex flex-col gap-3">
     {Object.entries(hidden).map(([k, v]) => <input type="hidden" name={k} value={v} />)}
     <label for="comment-body" class="text-sm text-zinc-500">Comment as {user.name}</label>

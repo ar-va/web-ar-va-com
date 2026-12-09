@@ -1,0 +1,144 @@
+---
+// Every comment (admin only, 2026-12-09): shelves, records and blog posts together, newest first, 50 at a time with
+// "Show older" (a cursor per table: ?c= comments, ?p= post_comments, 0 = nothing more there). Open, Delete (with its
+// replies), and a ⋯ menu about the author: remove a photo they uploaded, stop them commenting or let them again. Those
+// stopped are listed at the end.
+export const prerender = false;
+import SettingsFrame from '../../components/SettingsFrame.astro';
+import RowMenu from '../../components/RowMenu.astro';
+import Avatar from '@shared/components/Avatar.astro';
+import { env } from 'cloudflare:workers';
+import { timeAgo } from '@shared/lib/lib';
+import { commentsPage, deleteComment, listCommentsOff, setCommentsOff, setPhoto, userById, type Thread } from '@shared/lib/store';
+import { deleteAvatar } from '../../lib/avatars';
+import { adminUser } from '../../lib/admin-user';
+import { ui } from '../../lib/settings';
+
+const admin = await adminUser(Astro.cookies);
+if (!admin) return Astro.rewrite('/404');
+
+const SHOWS = ['all', 'shelves', 'blog'] as const;
+type Show = (typeof SHOWS)[number];
+const query = Astro.url.searchParams;
+const show: Show = SHOWS.find((s) => s === query.get('show')) ?? 'all';
+// A cursor left out starts at the newest; 0 (or anything that isn't a number) means that table has nothing more.
+const cursorOf = (k: string) => (query.has(k) ? Math.max(0, Math.floor(Number(query.get(k))) || 0) : Number.MAX_SAFE_INTEGER);
+const cursor = { c: cursorOf('c'), p: cursorOf('p') };
+
+const said: Record<string, string> = {
+  deleted: 'The comment and its replies are deleted.',
+  photo: 'Their photo is removed.',
+  off: 'They can’t comment any more. Their comments stay until you delete them.',
+  on: 'They can comment again.',
+};
+let notice: string | null = null;
+for (const [flag, text] of Object.entries(said)) if (query.has(flag)) notice = text;
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const action = form.get('action');
+  const id = Number(form.get('id'));
+  // Back to the same filter and page, with what happened.
+  const back = (flag: string) => {
+    const keep = new URLSearchParams([...query].filter(([k]) => !(k in said)));
+    keep.set(flag, '');
+    return Astro.redirect(`/admin/comments?${keep}`, 303);
+  };
+  if (action === 'delete') {
+    const slug = form.get('slug');
+    const thread: Thread = slug ? { slug: String(slug) } : { shelfId: Number(form.get('shelf')), instanceId: Number(form.get('instance')) };
+    await deleteComment(thread, id, admin);
+    return back('deleted');
+  }
+  if (action === 'photo-remove') {
+    const them = await userById(id);
+    if (them) Astro.locals.cfContext.waitUntil(deleteAvatar(env.AVATARS, await setPhoto(them, 'none')));
+    return back('photo');
+  }
+  if (action === 'comments-off' || action === 'comments-on') {
+    await setCommentsOff(id, action === 'comments-off');
+    return back(action === 'comments-off' ? 'off' : 'on');
+  }
+}
+
+const [page, stopped] = await Promise.all([commentsPage(show, cursor), listCommentsOff()]);
+const showHref = (s: Show) => (s === 'all' ? '/admin/comments' : `/admin/comments?show=${s}`);
+const older = page.next && `/admin/comments?${new URLSearchParams({ ...(show === 'all' ? {} : { show }), c: String(page.next.c), p: String(page.next.p) })}`;
+const labels: Record<Show, string> = { all: 'All', shelves: 'Shelves', blog: 'Blog' };
+---
+<SettingsFrame title="Comments" intro="Every comment on the shelves, records and blog posts, newest first."
+  crumbs={[{ label: 'Shelves', href: '/' }, { label: 'Settings', href: '/settings' }, { label: 'Admin', href: '/admin' }, { label: 'Comments' }]} notice={notice}>
+  <nav aria-label="Show comments from" class="flex flex-wrap gap-2">
+    {SHOWS.map((s) => (
+      <a href={showHref(s)} aria-current={s === show ? 'page' : undefined}
+        class:list={['chip [--h:2rem] [--pad:0.875rem] transition-colors', s === show ? 'bg-(--on-bg) text-(--on-text)' : 'bg-(--well) text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white']}>{labels[s]}</a>
+    ))}
+  </nav>
+
+  <section class={ui.card} aria-label="Comments">
+    {page.items.length ? (
+      <ul class="-my-3 divide-y divide-zinc-100 dark:divide-zinc-800/60">
+        {page.items.map((c) => (
+          <li class="py-3 flex items-start gap-3">
+            <Avatar photo={c.photo_url} id={c.author_id} px={36} class="w-9 h-9 shrink-0" lazy />
+            <div class="min-w-0 grow flex flex-col gap-0.5">
+              <p class="text-zinc-600 dark:text-zinc-400">
+                <span class="font-medium text-zinc-900 dark:text-white">{c.name}</span>{c.off && <span class="text-xs text-zinc-500"> (stopped)</span>} {c.reply ? 'replied on' : 'on'} {c.href ? <a href={c.href} class="font-medium text-kikyo-600 dark:text-kikyo-400 hover:underline underline-offset-4">{c.place}</a> : <span class="font-medium text-zinc-800 dark:text-zinc-200">{c.place}</span>}
+              </p>
+              <p class="text-zinc-700 dark:text-zinc-300 line-clamp-3 break-words whitespace-pre-line">{c.body}</p>
+              <div class="mt-0.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                <span class="text-xs text-zinc-500">{timeAgo(c.created_at)}</span>
+                {c.href && <a href={c.href} class="text-zinc-500 hover:text-zinc-900 dark:hover:text-white transition-colors">Open</a>}
+                <form method="post" class="inline-flex">
+                  <input type="hidden" name="action" value="delete" /><input type="hidden" name="id" value={c.id} />
+                  {'slug' in c.thread
+                    ? <input type="hidden" name="slug" value={c.thread.slug} />
+                    : <><input type="hidden" name="shelf" value={c.thread.shelfId} /><input type="hidden" name="instance" value={c.thread.instanceId} /></>}
+                  <button class="text-zinc-500 hover:text-red-600 dark:hover:text-red-400 transition-colors" onclick={`return confirm('Delete this comment${c.reply ? '' : ' and its replies'}?')`}>Delete</button>
+                </form>
+              </div>
+            </div>
+            {c.author_id !== admin.id && (
+              <RowMenu id={`${c.source}-${c.id}`} label={`More about ${c.name}`}>
+                {c.uploaded && (
+                  <form method="post">
+                    <input type="hidden" name="action" value="photo-remove" /><input type="hidden" name="id" value={c.author_id} />
+                    <button class={ui.menuItem} onclick="return confirm('Remove the photo they uploaded?')">Remove their photo</button>
+                  </form>
+                )}
+                <form method="post">
+                  <input type="hidden" name="action" value={c.off ? 'comments-on' : 'comments-off'} /><input type="hidden" name="id" value={c.author_id} />
+                  {c.off
+                    ? <button class={ui.menuItem}>Let them comment again</button>
+                    : <button class={ui.menuDanger} onclick={`return confirm('Stop ${c.name.replace(/['\\]/g, '')} commenting? Their comments stay; they can’t post or edit any more.')`}>Stop them commenting…</button>}
+                </form>
+              </RowMenu>
+            )}
+          </li>
+        ))}
+      </ul>
+    ) : <p class="text-zinc-600 dark:text-zinc-400">{cursor.c === Number.MAX_SAFE_INTEGER && cursor.p === Number.MAX_SAFE_INTEGER ? 'No comments yet.' : 'No older comments.'}</p>}
+  </section>
+  {older && <div><a href={older} class="ctl">Show older</a></div>}
+
+  {stopped.length > 0 && (
+    <section class={ui.card} aria-labelledby="stopped-heading">
+      <h2 id="stopped-heading" class={ui.cardTitle}>Stopped from commenting</h2>
+      <ul class="mt-3 divide-y divide-zinc-100 dark:divide-zinc-800/60">
+        {stopped.map((s) => (
+          <li class="py-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <Avatar photo={s.photo_url} id={s.id} px={36} class="w-9 h-9 shrink-0" lazy />
+            <div class="min-w-0 grow">
+              <p class="font-medium text-zinc-900 dark:text-white">{s.name}</p>
+              <p class="text-sm text-zinc-500">Stopped {timeAgo(s.comments_off_at)}</p>
+            </div>
+            <form method="post">
+              <input type="hidden" name="action" value="comments-on" /><input type="hidden" name="id" value={s.id} />
+              <button class="ctl">Let them comment again</button>
+            </form>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+</SettingsFrame>

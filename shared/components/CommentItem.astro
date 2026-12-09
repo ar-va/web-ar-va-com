@@ -16,6 +16,8 @@ interface Props {
 }
 const { comment: c, user, canDelete, action, hidden, small = false } = Astro.props;
 const own = !!user && user.id === c.author_id;
+// Someone stopped from commenting (admin) can still delete their own comments, but not reply or edit.
+const writes = !!user && !user.comments_off_at;
 const date = (s: number) => dateFormat({ month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(s * 1000));
 const field = 'w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-night-surface px-3.5 py-2.5 text-zinc-900 dark:text-white leading-relaxed focus:outline-none focus:border-kikyo-500 transition-colors resize-y';
 const primary = 'btn-primary btn-sm';
@@ -38,8 +40,8 @@ const hint = 'ml-auto hidden sm:inline text-xs text-zinc-400 dark:text-zinc-500'
       <p class="mt-1 text-zinc-700 dark:text-zinc-300 whitespace-pre-line break-words"><LinkedText text={c.body} /></p>
       {user && (
         <div class="mt-1.5 flex items-center gap-4 text-sm">
-          <button type="button" class={act} data-open="reply" aria-expanded="false" aria-controls={`reply-${c.id}`}>Reply</button>
-          {own && <button type="button" class={act} data-open="edit" aria-expanded="false" aria-controls={`edit-${c.id}`}>Edit</button>}
+          {writes && <button type="button" class={act} data-open="reply" aria-expanded="false" aria-controls={`reply-${c.id}`}>Reply</button>}
+          {own && writes && <button type="button" class={act} data-open="edit" aria-expanded="false" aria-controls={`edit-${c.id}`}>Edit</button>}
           {canDelete && (
             <form method="post" action={action} class="inline-flex">
               {Object.entries(hidden).map(([k, v]) => <input type="hidden" name={k} value={v} />)}
@@ -52,7 +54,7 @@ const hint = 'ml-auto hidden sm:inline text-xs text-zinc-400 dark:text-zinc-500'
       )}
     </div>
 
-    {own && (
+    {own && writes && (
       <form id={`edit-${c.id}`} method="post" action={action} data-panel="edit" hidden class="comment-panel mt-1.5 flex flex-col gap-2">
         {Object.entries(hidden).map(([k, v]) => <input type="hidden" name={k} value={v} />)}
         <input type="hidden" name="action" value="edit" />
@@ -66,7 +68,7 @@ const hint = 'ml-auto hidden sm:inline text-xs text-zinc-400 dark:text-zinc-500'
       </form>
     )}
 
-    {user && (
+    {writes && (
       <form id={`reply-${c.id}`} method="post" action={action} data-panel="reply" hidden class="comment-panel mt-3 flex flex-col gap-2">
         {Object.entries(hidden).map(([k, v]) => <input type="hidden" name={k} value={v} />)}
         <input type="hidden" name="parent_id" value={c.id} />
