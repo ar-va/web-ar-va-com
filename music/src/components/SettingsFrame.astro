@@ -1,0 +1,21 @@
+---
+// The frame of every settings and admin page: the page frame, Breadcrumbs (the way back), the title with one line under
+// it, the toast for what just happened, then the page.
+import Layout from '../layouts/Layout.astro';
+import Breadcrumbs from './Breadcrumbs.astro';
+import Toast from '@shared/components/Toast.astro';
+
+interface Props { title: string; intro?: string | null; crumbs: { label: string; href?: string }[]; notice?: string | null; persist?: boolean }
+const { title, intro, crumbs, notice, persist = false } = Astro.props;
+---
+<Layout title={`${title} - ARVA`}>
+  <div class="max-w-5xl mx-auto px-6 w-full flex-grow pt-12 pb-24 *:max-w-3xl flex flex-col gap-6">
+    <Breadcrumbs items={crumbs} />
+    <header class="mt-2">
+      <h1 class="text-3xl font-bold text-zinc-900 dark:text-white">{title}</h1>
+      {intro && <p class="mt-1.5 text-zinc-600 dark:text-zinc-400 leading-relaxed">{intro}</p>}
+    </header>
+    {notice && <Toast persist={persist}>{notice}</Toast>}
+    <slot />
+  </div>
+</Layout>

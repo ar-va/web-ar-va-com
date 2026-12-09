@@ -42,3 +42,13 @@ export function notifySummary(channels: Channel[][]): string {
 
 /** "1 link working", "3 links working", or the words for none. */
 export const countLabel = (n: number, one: string, many: string, none: string) => (n === 0 ? none : `${n} ${n === 1 ? one : many}`);
+
+/** The settings and admin pages' shared looks (the single page's, kept). */
+export const ui = {
+  card: 'rounded-3xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-night-surface p-6 sm:p-7',
+  cardTitle: 'text-xl font-bold text-zinc-900 dark:text-white',
+  lead: 'mt-1.5 text-zinc-600 dark:text-zinc-400 leading-relaxed',
+  quiet: 'text-sm font-medium text-kikyo-600 dark:text-kikyo-400 hover:underline underline-offset-4',
+  select: 'h-10 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-night-surface px-3 text-sm font-normal text-zinc-900 dark:text-white focus:outline-none focus:border-kikyo-500',
+  field: 'h-10 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-night-surface px-3 font-normal text-zinc-900 dark:text-white focus:outline-none focus:border-kikyo-500',
+};

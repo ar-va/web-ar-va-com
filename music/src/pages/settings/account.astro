@@ -1,0 +1,168 @@
+---
+// How you log in and what this site keeps about you (settings → Log-in and privacy, 2026-12-09: a page of its own).
+// Email and Telegram: either can be added, and removed while the other stays (2026-12-05).
+export const prerender = false;
+import SettingsFrame from '../../components/SettingsFrame.astro';
+import Disclosure from '@shared/components/Disclosure.astro';
+import { env } from 'cloudflare:workers';
+import { loginHref, NOTICE_TOPICS, normalizeEmail, siteDomain, telegramAuthUrl } from '@shared/lib/lib';
+import { canCollect, connectEmail, isAdmin, removeEmail, removeTelegram, requestConnectCode, startTelegramConnect } from '@shared/lib/store';
+import { settingsUser } from '../../lib/settings-user';
+import { ui } from '../../lib/settings';
+
+const me = await settingsUser(Astro.cookies, Astro.url);
+if (!me) return Astro.redirect(loginHref(Astro.url));
+const { user, inbox, telegram, channels } = me;
+const topics = NOTICE_TOPICS.filter((t) => (t.key === 'invites' ? !canCollect(user) : t.key === 'admin' ? isAdmin(user) : true));
+const quiet = ui.quiet;
+// Adding an email: the address waits for its code in a short cookie (like the login's), here on this host only.
+const CONNECT_EMAIL = 'connect_email';
+if (Astro.url.searchParams.has('email-cancel')) Astro.cookies.delete(CONNECT_EMAIL, { path: '/' });
+const connecting = !inbox && !Astro.url.searchParams.has('email-cancel') ? Astro.cookies.get(CONNECT_EMAIL)?.value ?? null : null;
+
+let notice: string | null = null;
+// Refusals stay until closed; the rest fade.
+let persist = false;
+const ways: Record<string, [string, boolean?]> = {
+  'email=added': ['Your email is added: you can log in with it too.'],
+  'email=removed': ['Your email is removed. Log in with Telegram from now on.'],
+  'email=taken': ['That email already belongs to another account. Log in with it there, or use another address.', true],
+  'email=yours': ['That address is already yours.'],
+  'email=has': ['This account already has an email address.'],
+  'email=bad': ['That doesn’t look like an email address.', true],
+  'email=failed': ['The email couldn’t be sent just now. Try again later.', true],
+  'email=wait': ['You asked for a few codes just now: use the newest one, or ask again in 15 minutes.', true],
+  'email=wrong': ['That code isn’t right. Try again.', true],
+  'email=expired': ['That code has run out or was tried too many times. Ask for a new one.', true],
+  'email=locked': ['Too many wrong codes for that address today. Try again tomorrow.', true],
+  'telegram=ok': ['Telegram is connected: you can log in with it too.'],
+  'telegram=removed': ['Telegram is removed. Log in with your email from now on.'],
+  'telegram=taken': ['That Telegram already belongs to another account. Log in with it there, or connect another one.', true],
+  'telegram=has': ['This account already has a Telegram.'],
+  'last=1': ['One way to log in always stays: add the other one first.', true],
+};
+for (const [key, [text, stays]] of Object.entries(ways)) {
+  const [k, v] = key.split('=');
+  if (Astro.url.searchParams.get(k) === v) { notice = text; persist = !!stays; }
+}
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const action = form.get('action');
+  const back = (query: string) => Astro.redirect(`/settings/account?${query}`, 303);
+  if (action === 'add-email' && !inbox) {
+    const email = normalizeEmail(form.get('email'));
+    if (!email) return back('email=bad');
+    const sent = await requestConnectCode(user, email);
+    if (sent === 'sent' || sent === 'wait') {
+      Astro.cookies.set(CONNECT_EMAIL, email, { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: 900 });
+      return back(sent === 'wait' ? 'email=wait' : 'email-code');
+    }
+    return back(`email=${sent}`);
+  }
+  if (action === 'add-email-code' && !inbox && connecting) {
+    const result = await connectEmail(user, connecting, String(form.get('code') ?? ''));
+    if (result === 'ok' || result === 'taken') Astro.cookies.delete(CONNECT_EMAIL, { path: '/' });
+    return back(`email=${result === 'ok' ? 'added' : result}`);
+  }
+  if (action === 'remove-email') return back((await removeEmail(user)) ? 'email=removed' : 'last=1');
+  if (action === 'remove-telegram') return back((await removeTelegram(user)) ? 'telegram=removed' : 'last=1');
+  // Connecting Telegram: a short token for this account, then Telegram's login on ar-va.com (its bot's domain), which
+  // comes back to the confirm page there (/auth/connect).
+  if (action === 'connect-telegram' && !telegram) {
+    const botId = env.TELEGRAM_BOT_TOKEN?.split(':')[0];
+    if (!botId) return back('telegram=failed');
+    const main = `${Astro.url.protocol}//${siteDomain(Astro.url.host)}`;
+    await startTelegramConnect(Astro.cookies, user, Astro.url.hostname);
+    return Astro.redirect(telegramAuthUrl(botId, main, `${main}/auth/connect`), 303);
+  }
+}
+
+const since = new Date(user.created_at * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const shared: [string, string][] = [
+  ['Display name', user.name],
+  ...(inbox ? [['Email', inbox.email]] as [string, string][] : []),
+  ...(telegram ? [
+    ['Telegram username', user.username ? `@${user.username}` : 'none set in Telegram'],
+    ['Telegram ID', String(telegram.telegram_id)],
+  ] as [string, string][] : []),
+  ['Photo', user.photo_source === 'upload' ? 'one you uploaded' : user.photo_url ? 'from Telegram' : 'none (the ARVA leaf shows)'],
+  ['Messages', topics.map((t) => `${t.label}: ${channels(t.key).map((c) => (c === 'email' ? 'email' : 'Telegram')).join(' and ') || 'off'}`).join('; ')],
+];
+---
+<SettingsFrame title="Log-in and privacy" intro="How you log in, and what this site knows about you."
+  crumbs={[{ label: 'Shelves', href: '/' }, { label: 'Settings', href: '/settings' }, { label: 'Log-in and privacy' }]} notice={notice} persist={persist}>
+  <section class={ui.card} aria-labelledby="ways-heading">
+    <!-- The ways to log in (2026-12-05): either can be added, and removed while the other stays. -->
+    <h2 id="ways-heading" class={ui.cardTitle}>Ways to log in</h2>
+    <ul class="mt-1 divide-y divide-zinc-100 dark:divide-zinc-800/60">
+      <li class="py-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <span class="flex items-center gap-3 min-w-0">
+            <svg class="w-5 h-5 shrink-0 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5v10.5H3.75zM3.75 7.5l8.25 6 8.25-6" /></svg>
+            <span class="min-w-0"><span class="block font-medium text-zinc-900 dark:text-white">Email</span><span class="block text-sm text-zinc-500 wrap-anywhere">{inbox ? inbox.email : 'Not added'}</span></span>
+          </span>
+          {inbox && telegram && (
+            <form method="post" onsubmit="return confirm('Remove this email? You’ll log in with Telegram.')">
+              <input type="hidden" name="action" value="remove-email" />
+              <button class="ctl">Remove</button>
+            </form>
+          )}
+        </div>
+        {!inbox && (connecting ? (
+          <form method="post" class="mt-3 flex flex-wrap items-end gap-3">
+            <input type="hidden" name="action" value="add-email-code" />
+            <label class="flex flex-col gap-1.5 text-sm text-zinc-600 dark:text-zinc-400 grow min-w-48">
+              <span>A code is on its way to <span class="font-medium text-zinc-900 dark:text-white inline-block max-w-full wrap-anywhere">{connecting}</span>. Type it here:</span>
+              <input name="code" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" autofocus placeholder="6-digit code"
+                class="h-10 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-night-surface px-3 font-mono tracking-[0.3em] placeholder:font-sans placeholder:tracking-normal text-zinc-900 dark:text-white focus:outline-none focus:border-kikyo-500" />
+            </label>
+            <button class="btn-primary btn-sm">Add email</button>
+            <a href="/settings/account?email-cancel" class={quiet}>Use a different address</a>
+          </form>
+        ) : (
+          <form method="post" class="mt-3 flex flex-wrap items-end gap-3">
+            <input type="hidden" name="action" value="add-email" />
+            <label class="flex flex-col gap-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-300 grow min-w-48">Add an email to log in with
+              <input name="email" type="email" required autocomplete="email" maxlength="254" placeholder="Email address"
+                class="h-10 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-night-surface px-3 font-normal text-zinc-900 dark:text-white focus:outline-none focus:border-kikyo-500" />
+            </label>
+            <button class="ctl">Send a code</button>
+          </form>
+        ))}
+      </li>
+      <li class="py-3 flex flex-wrap items-center justify-between gap-3">
+        <span class="flex items-center gap-3 min-w-0">
+          <svg class="w-5 h-5 shrink-0 text-[#2aabee]" viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><path d="M41.4193 7.30899C41.4193 7.30899 45.3046 5.79399 44.9808 9.47328C44.8729 10.9883 43.9016 16.2908 43.1461 22.0262L40.5559 39.0159C40.5559 39.0159 40.3401 41.5048 38.3974 41.9377C36.4547 42.3705 33.5408 40.4227 33.0011 39.9898C32.5694 39.6652 24.9068 34.7955 22.2086 32.4148C21.4531 31.7655 20.5897 30.4669 22.3165 28.9519L33.6487 18.1305C34.9438 16.8319 36.2389 13.8019 30.8426 17.4812L15.7331 27.7616C15.7331 27.7616 14.0063 28.8437 10.7686 27.8698L3.75342 25.7055C3.75342 25.7055 1.16321 24.0823 5.58815 22.459C16.3807 17.3729 29.6555 12.1786 41.4193 7.30899Z"/></svg>
+          <span class="min-w-0"><span class="block font-medium text-zinc-900 dark:text-white">Telegram</span><span class="block text-sm text-zinc-500">{telegram ? (user.username ? <a href={`https://t.me/${user.username}`} class="hover:text-kikyo-500 transition-colors">@{user.username}</a> : 'Connected') : 'Not connected'}</span></span>
+        </span>
+        {telegram ? (inbox && (
+          <form method="post" onsubmit="return confirm('Remove Telegram? You’ll log in with your email.')">
+            <input type="hidden" name="action" value="remove-telegram" />
+            <button class="ctl">Remove</button>
+          </form>
+        )) : (
+          <form method="post">
+            <input type="hidden" name="action" value="connect-telegram" />
+            <button class="ctl">Connect Telegram</button>
+          </form>
+        )}
+      </li>
+    </ul>
+    <p class="mt-1 text-sm text-zinc-500 leading-relaxed">{inbox && telegram ? 'Log in with either: it’s the same account. No password lives here.' : 'No password lives here. Add the other way to log in with either; one always stays.'}</p>
+    <p class="mt-3 text-sm text-zinc-500">Joined {since}</p>
+    <Disclosure title="What this site knows about you" class="text-sm mt-4">
+      <dl class="mt-3 grid grid-cols-1 sm:grid-cols-[9rem_1fr] gap-x-6 gap-y-1 sm:gap-y-2">
+        {shared.map(([k, v]) => (
+          <>
+            <dt class="text-zinc-500 mt-2 sm:mt-0">{k}</dt>
+            <dd class="text-zinc-800 dark:text-zinc-200 break-words">{v}</dd>
+          </>
+        ))}
+        <dt class="text-zinc-500 mt-2 sm:mt-0">Never shared</dt>
+        <dd class="text-zinc-800 dark:text-zinc-200">{[inbox && 'Your email address isn’t shown on the site (the admin sees it only if you ask for a shelf).', telegram && 'Your phone number, contacts and chats: Telegram doesn’t give those to sites.'].filter(Boolean).join(' ')}</dd>
+      </dl>
+      {user.id > 0 && telegram && <p class="mt-3 text-xs text-zinc-500">{user.name_set && user.photo_source ? 'Your name and photo stay as you set them; Telegram doesn’t change them.' : user.name_set ? 'Your photo updates each time you log in with Telegram; your name stays as you set it.' : 'Your name and photo update each time you log in with Telegram, until you change them above.'}</p>}
+    </Disclosure>
+  </section>
+</SettingsFrame>

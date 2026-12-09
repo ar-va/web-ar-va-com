@@ -1,0 +1,28 @@
+---
+// One row of the settings and admin lists (2026-12-09, user: layout B with the account menu's plain grey icons): icon,
+// title, a line with the current value, and a chevron; the whole row is the link. `face` replaces the icon (the
+// avatar), `end` the chevron (the theme switch). `submit`: the row is a form's button (Log out).
+import { ICONS, type IconName } from '../lib/icons';
+
+interface Props { href?: string; title: string; value?: string | null; icon?: IconName; danger?: boolean; submit?: { name: string; value: string } }
+const { href, title, value, icon, danger = false, submit } = Astro.props;
+const Tag = href ? 'a' : submit ? 'button' : 'div';
+const acts = !!(href || submit);
+---
+<li>
+  {submit && <form method="post" id={`row-${submit.value}`}><input type="hidden" name={submit.name} value={submit.value} /></form>}
+  <Tag href={href} form={submit ? `row-${submit.value}` : undefined}
+    class:list={['w-full flex items-center gap-3 min-h-14 px-4 sm:px-5 py-2.5 text-left', acts && 'hover:bg-(--well) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-kikyo-500 transition-colors cursor-pointer']}>
+    {Astro.slots.has('face') ? <slot name="face" /> : icon && (
+      <svg class:list={['w-[18px] h-[18px] shrink-0', danger ? 'text-red-600 dark:text-red-400' : 'text-zinc-400 dark:text-zinc-500']} fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+        stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={ICONS[icon]} />
+    )}
+    <span class="min-w-0 grow flex flex-col">
+      <span class:list={['font-medium', danger ? 'text-red-600 dark:text-red-400' : 'text-zinc-900 dark:text-white']}>{title}</span>
+      {value && <span class="text-sm text-zinc-500 truncate">{value}</span>}
+    </span>
+    {Astro.slots.has('end') ? <slot name="end" /> : href && (
+      <svg class="w-4 h-4 shrink-0 text-zinc-400 dark:text-zinc-500" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m9 5.5 6.5 6.5L9 18.5" /></svg>
+    )}
+  </Tag>
+</li>
