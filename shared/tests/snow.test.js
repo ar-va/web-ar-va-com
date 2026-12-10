@@ -104,11 +104,11 @@ test('a flake already below the drift line never settles (the footer moved up ov
   assert.ok(f.y < 0);
 });
 
-test('three amounts: no snow, a little (the standard, in the middle), more (user 2026-12-10)', () => {
+test('three amounts: no snow, a little (the standard, in the middle), more: 13 flakes (user 2026-12-10)', () => {
   assert.deepEqual(SNOW_LEVELS.map((l) => l.name), ['Off', 'A little', 'More']);
-  assert.deepEqual(SNOW_LEVELS.map((l) => l.count), [0, 7, 26]);
+  assert.deepEqual(SNOW_LEVELS.map((l) => l.count), [0, 7, 13]);
   assert.equal(SNOW_DEFAULT, 1);
-  assert.deepEqual([0, 7, 26].map(frontCount), [0, 1, 3]);
+  assert.deepEqual([0, 7, 13].map(frontCount), [0, 1, 1]);
   assert.deepEqual([0, 1, 2].map(levelFill), [0, 50, 100]);
 });
 
@@ -116,8 +116,8 @@ test('the amount is read from the cookie; the five-stop values go to the nearest
   assert.equal(snowLevel(''), 1);
   assert.equal(snowLevel('snow=off'), 0);
   assert.equal(snowLevel('a=1; snow=more'), 2);
-  // Saved by the five-stop slider: 1 A few (7) and 2 Light (13) are nearest a little, 3 More (20) and 4 Full (26) more.
-  assert.deepEqual(['1', '2', '3', '4'].map((v) => snowLevel('snow=' + v)), [1, 1, 2, 2]);
+  // Saved by the five-stop slider: 1 A few (7) is a little; 2 Light (13), 3 More (20) and 4 Full (26) are nearest more.
+  assert.deepEqual(['1', '2', '3', '4'].map((v) => snowLevel('snow=' + v)), [1, 2, 2, 2]);
   assert.equal(snowLevel('snow=x'), 1);
   assert.equal(snowLevel('nosnow=more'), 1);
 });
