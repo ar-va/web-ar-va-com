@@ -112,8 +112,8 @@ export function albumPlayer(tracks: Track[], halt: () => void) {
     const first = current < 0;
     current = i;
     if (title) title.textContent = tracks[i].title;
-    // A new track slides in (not on load, not with reduced motion).
-    if (!first && title && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    // A new track slides in (not on load, not with reduced motion, not while the player's swipe slides it in).
+    if (!first && title && !card?.hasAttribute('data-swiping') && !matchMedia('(prefers-reduced-motion: reduce)').matches)
       title.animate([{ opacity: 0, transform: 'translateY(0.4rem)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
     // The queue's rows and the tracklist's play buttons: matched by their track number, not their order on the page.
     items.forEach((b) => b.setAttribute('aria-current', String(Number(b.dataset.barGo) === i)));
@@ -239,6 +239,8 @@ export function albumPlayer(tracks: Track[], halt: () => void) {
       const i = step(current, -1);
       return player && (player.getCurrentTime() > 3 || i < 0) ? player.seekTo(0, true) : go(Math.max(0, i));
     },
+    /** The player's swipe right: the playable track before, never a restart (nothing when there's none). */
+    back: () => { const i = step(current, -1); if (i >= 0) go(i); },
     /** Keyboard ↑ / ↓: moves the bar's volume slider (also when it's hidden on phones), with all its rules. */
     volumeBy: (d: number) => {
       if (!volume) return;
