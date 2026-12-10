@@ -2,6 +2,7 @@
 // typed barcode or catalogue number; the pressing picked shows at the bottom with its own button, which adds it to the
 // owner's Discogs collection and shelf (lib/sync.ts addPressing), then opens its page.
 import { addPressing, discogsPressings, discogsSearch, ownedCopies } from '../lib/sync';
+import { canScan, startScan } from './scan';
 import { barcodeOf, type AlbumRow, type Pressing } from '@shared/lib/lib';
 
 type Row = { kind: 'album'; album: AlbumRow & { pressing?: Pressing } } | { kind: 'pressing'; pressing: Pressing; withTitle: boolean } | { kind: 'heading'; text: string };
@@ -225,6 +226,39 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-add-record]')) 
     });
   }
 
+  // ---- Scanning: the camera only on the button, and off again on a code, the button, closing, a hidden tab ----
+  const scanBtn = $<HTMLButtonElement>('scan'), camera = $('camera'), video = $<HTMLVideoElement>('video');
+  let stopScan: (() => void) | null = null;
+  const cameraOff = () => {
+    stopScan?.();
+    stopScan = null;
+    camera.hidden = true;
+    scanBtn.setAttribute('aria-pressed', 'false');
+  };
+  scanBtn.hidden = !canScan();
+  scanBtn.addEventListener('click', () => {
+    if (stopScan) { cameraOff(); say(''); return; }
+    showAlbums();
+    camera.hidden = false;
+    scanBtn.setAttribute('aria-pressed', 'true');
+    say('Hold the barcode inside the frame.');
+    stopScan = startScan(video, (code) => {
+      cameraOff();
+      navigator.vibrate?.(40);
+      box.value = code;
+      clearTimeout(timer);
+      run(code);
+    }, (e) => {
+      cameraOff();
+      const name = (e as { name?: string }).name;
+      say(name === 'NotAllowedError' ? 'The camera isn’t allowed for this site. Type the barcode instead, or allow the camera in the browser’s settings.'
+        : name === 'NotFoundError' || name === 'OverconstrainedError' ? 'No camera found. Type the barcode instead.'
+        : 'The camera didn’t start. Type the barcode instead.');
+    });
+  });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && stopScan) { cameraOff(); say('The camera stopped while the page was hidden.'); } });
+  box.addEventListener('input', () => { if (stopScan) cameraOff(); });
+
   // ---- Opening and closing ----
   const open = () => {
     if (dialog.open) return;
@@ -235,6 +269,6 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-add-record]')) 
   $('close').addEventListener('click', () => dialog.close());
   // A tap on the backdrop (outside the card) closes it, like Esc.
   dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
-  dialog.addEventListener('close', () => { seq++; clearTimeout(timer); openBtn.focus({ preventScroll: true }); });
+  dialog.addEventListener('close', () => { cameraOff(); seq++; clearTimeout(timer); openBtn.focus({ preventScroll: true }); });
   if (new URLSearchParams(location.search).has('add')) open();
 }

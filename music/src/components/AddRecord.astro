@@ -33,7 +33,17 @@ const field = 'flex-1 min-w-0 self-stretch bg-transparent text-zinc-900 dark:tex
             role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="add-results"
             aria-label="Search Discogs: artist and album, a barcode or a catalogue number" placeholder="Search Discogs"
             class={`${field} pl-1`} />
+          <!-- Shown where the browser has a camera (scripts/add-record.ts). -->
+          <button type="button" data-add-scan hidden class="ctl pill-icon shrink-0 [--h:2.5rem] [--icon:1.25rem]" aria-pressed="false"
+            aria-label="Scan the barcode with the camera" title="Scan the barcode with the camera">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M15.5 8v8M17 8v8" /></svg>
+          </button>
         </div>
+      </div>
+      <!-- The camera while scanning, with a frame to put the barcode in. Off on a found code, on close, on a hidden tab. -->
+      <div data-add-camera hidden class="relative mx-5 mt-3 overflow-hidden rounded-2xl bg-black aspect-[4/3] max-h-[40dvh]">
+        <video data-add-video playsinline muted class="h-full w-full object-cover"></video>
+        <span aria-hidden="true" class="pointer-events-none absolute inset-x-[12%] top-1/2 h-[42%] -translate-y-1/2 rounded-xl border-2 border-white/85 shadow-[0_0_0_100vmax_rgb(0_0_0/0.35)]"></span>
       </div>
       <p data-add-status role="status" aria-live="polite" class="px-6 pt-2 text-sm text-zinc-500 empty:hidden"></p>
       <p data-add-hint class="px-6 pt-2 text-sm text-zinc-500">Type the artist and album, the barcode, or the catalogue number from the spine.</p>
