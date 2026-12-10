@@ -74,7 +74,8 @@ const field = 'flex-1 min-w-0 self-stretch bg-transparent text-zinc-900 dark:tex
           </div>
           <button type="button" data-add-go class="btn-primary btn-sm shrink-0" disabled>Add to my shelf</button>
         </div>
-        <p data-add-owned class="mt-2 text-xs text-zinc-500 empty:hidden"></p>
+        <!-- Progress and errors of the add: a live region that's always there, so the first message is read too. -->
+        <p data-add-owned role="status" aria-live="polite" class="mt-1.5 min-h-4 text-xs text-zinc-500"></p>
       </div>
     </div>
   </dialog>

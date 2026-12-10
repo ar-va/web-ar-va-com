@@ -31,12 +31,16 @@ export function startScan(video: HTMLVideoElement, onCode: (code: string) => voi
     video.srcObject = null;
   };
   (async () => {
-    const [s, r] = await Promise.all([navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }), reader()]);
-    stream = s;
+    // The reader loads while the camera starts; the camera is kept first, so a reader that fails to load (offline, a
+    // file gone after a deploy) still finds it here to turn off (review 2026-12-10: it stayed on).
+    const loading = reader().catch(() => { throw Object.assign(new Error('The barcode reader didn’t load.'), { name: 'ReaderError' }); });
+    loading.catch(() => {});
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
     // Closed while the camera was starting: it goes straight off again.
     if (stopped) return stop();
-    video.srcObject = s;
+    video.srcObject = stream;
     await video.play();
+    const r = await loading;
     while (!stopped) {
       const [found] = await r.detect(video).catch(() => []);
       if (found && !stopped) {

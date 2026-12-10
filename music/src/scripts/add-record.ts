@@ -146,7 +146,8 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-add-record]')) 
     } catch (e) {
       if (mine === seq) say(failure(e));
     }
-    if (mine === seq) filter.focus({ preventScroll: true });
+    // With a mouse or keys only: on a touch screen the keyboard would cover the list.
+    if (mine === seq && matchMedia('(pointer: fine)').matches) filter.focus({ preventScroll: true });
   };
   const showAlbums = () => {
     if (albumHead.hidden) return;
@@ -194,21 +195,23 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-add-record]')) 
     const { pressing } = picked;
     go.disabled = true;
     go.textContent = 'Adding…';
+    let before: number[] | null = picked.copies;
     try {
       // copies unknown (the check failed): read them now, so the new copy can be told from an old one.
-      const before = picked.copies ?? await ownedCopies(username, pressing.id);
+      before ??= await ownedCopies(username, pressing.id);
       const instanceId = await addPressing(username, pressing.id, before, (m) => (owned.textContent = m));
       owned.textContent = 'Added. Opening it…';
       location.href = `${base}/${instanceId}`;
     } catch (e) {
-      owned.textContent = `${failure(e)}`;
-      // Whatever happened at Discogs, the button says what a tap does now.
-      if (picked?.pressing === pressing) {
-        const copies = await ownedCopies(username, pressing.id).catch(() => null);
-        picked.copies = copies;
-        go.textContent = copies?.length ? 'Add another copy' : 'Add to my shelf';
-        go.disabled = false;
-      }
+      owned.textContent = failure(e);
+      // Whatever happened at Discogs, the button says what a tap does now, and a copy that did arrive is said.
+      if (picked?.pressing !== pressing) return;
+      const copies = await ownedCopies(username, pressing.id).catch(() => null);
+      if (picked?.pressing !== pressing) return;
+      if (before && copies?.some((c) => !before.includes(c))) owned.textContent = 'It’s in your Discogs collection; your shelf shows it after the next sync.';
+      picked.copies = copies;
+      go.textContent = copies?.length ? 'Add another copy' : 'Add to my shelf';
+      go.disabled = false;
     }
   });
 
@@ -253,6 +256,7 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-add-record]')) 
       const name = (e as { name?: string }).name;
       say(name === 'NotAllowedError' ? 'The camera isn’t allowed for this site. Type the barcode instead, or allow the camera in the browser’s settings.'
         : name === 'NotFoundError' || name === 'OverconstrainedError' ? 'No camera found. Type the barcode instead.'
+        : name === 'ReaderError' ? 'The barcode reader didn’t load. Type the barcode instead, or try again.'
         : 'The camera didn’t start. Type the barcode instead.');
     });
   });
