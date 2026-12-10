@@ -83,7 +83,7 @@ const ago = (s: number | null) => (s ? timeAgo(s) : 'not yet');
 const shelfUrl = `/${encodeURIComponent(shelfSlug(user))}`;
 const steps = [
   { done: true, title: user.id < 0 ? 'Logged in with your email' : 'Logged in with Telegram', text: 'Done. That’s your account here: no password to remember.' },
-  { done: false, title: 'Connect Discogs', text: 'Discogs is the free catalogue where collectors keep a list of their records. Connecting lets this site read your list to show it; it never changes anything there.' },
+  { done: false, title: 'Connect Discogs', text: 'Discogs is the free catalogue where collectors keep a list of their records. Connecting lets this site read your list to show it. It adds a record to that list only when you add one from your shelf.' },
   { done: false, title: 'Your shelf appears', text: 'Covers first, then tracklists and listening links, usually within a minute or two. After that it keeps itself up to date.' },
 ];
 const intro = !collector ? 'Shelves are by invitation.' : connected ? 'It fills itself from your Discogs collection.' : 'Let’s get your records on the shelf.';
@@ -168,7 +168,7 @@ const intro = !collector ? 'Shelves are by invitation.' : connected ? 'It fills 
           <p>Discogs collection fields (Discogs → Collection → Settings → custom fields) show on each record page <strong class="font-medium text-zinc-800 dark:text-zinc-200">when the field is set to public</strong>. “Gifted by”, “Purchased” or “Note” work well. You can also edit any record here: open it and press Edit.</p>
         </Disclosure>
         <Disclosure title="Discogs connection" class="text-sm">
-          <p>Connected as <strong class="font-medium text-zinc-800 dark:text-zinc-200">{user.discogs_username}</strong>. The site only reads your collection; nothing on Discogs is changed. If updates stop working, reconnect.</p>
+          <p>Connected as <strong class="font-medium text-zinc-800 dark:text-zinc-200">{user.discogs_username}</strong>. The site reads your collection, and adds to it only when you use “Add a record” on your shelf. If updates stop working, reconnect.</p>
           <div class="mt-3 flex flex-wrap items-center gap-4">
             <button type="button" data-connect class={ui.quiet}>Reconnect Discogs</button>
             <form method="post"><input type="hidden" name="action" value="disconnect" /><button class="text-sm font-medium text-zinc-500 hover:text-red-600 dark:hover:text-red-400 transition-colors" onclick="return confirm('Disconnect Discogs and empty your shelf here? Your Discogs collection is not touched.')">Disconnect and empty the shelf</button></form>

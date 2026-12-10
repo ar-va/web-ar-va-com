@@ -4,6 +4,7 @@
 import RecordHero from './RecordHero.astro';
 import Note from './Note.astro';
 import WishlistLink from './WishlistLink.astro';
+import AddRecord from './AddRecord.astro';
 import RecordBrowser, { type BrowserItem } from './RecordBrowser.astro';
 import type { shelfView } from '@shared/lib/lib';
 
@@ -33,15 +34,22 @@ const items: BrowserItem[] = records.map((r) => ({
     <section class="mt-2">
       <RecordHero record={latest} artist={latest.artist} title={latest.title} released={latest.released} genres={latest.genres}
         trackCount={latest.trackCount} links={latest.links} runtime={latest.runtime ?? undefined} href={`${base}/${latest.instanceId}`}>
-        <!-- The wishlist's button at the other end of the Latest row (user 2026-11-25); always for the owner. -->
+        <!-- The wishlist's button at the other end of the Latest row (user 2026-11-25); always for the owner, with
+             "Add a record" before it (2026-12-10). -->
         <div slot="above" class="flex flex-1 items-center justify-between gap-4">
           <h2 class="font-sans"><span class="chip bg-bengara-tint text-bengara dark:bg-bengara-tint-dark dark:text-bengara-light">Latest</span></h2>
-          {(wishCount > 0 || canEdit) && <WishlistLink href={`${base}/wishlist`} count={wishCount} />}
+          {(wishCount > 0 || canEdit) && <div class="flex items-center gap-2">
+            {canEdit && <AddRecord discogs={owner.discogs_username} base={base} />}
+            <WishlistLink href={`${base}/wishlist`} count={wishCount} />
+          </div>}
         </div>
       </RecordHero>
     </section>
   )}
-  {!latest && (wishCount > 0 || canEdit) && <div class="mt-2 flex justify-end"><WishlistLink href={`${base}/wishlist`} count={wishCount} /></div>}
+  {!latest && (wishCount > 0 || canEdit) && <div class="mt-2 flex justify-end gap-2">
+    {canEdit && <AddRecord discogs={owner.discogs_username} base={base} />}
+    <WishlistLink href={`${base}/wishlist`} count={wishCount} />
+  </div>}
 
   <!-- The shelf's card, between the Latest hero and the whole collection (user, 2026-10-29): the collector's photo, the
        shelf's name, its counts and Telegram (user 2026-11-21: merged into it from the top of the page), then their note. -->

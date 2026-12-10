@@ -1,0 +1,75 @@
+---
+// "Add a record" (the owner, on their own shelf; user 2026-12-10: "So people don't have to go to Discogs"): typed words
+// list Discogs' albums, an album lists its vinyl pressings, a barcode or catalogue number lists the pressings that have
+// it. The pressing picked is added to the owner's Discogs collection and shelf only from its own button
+// (scripts/add-record.ts). `?add` on the shelf's address opens it on arrival.
+import WishIcon from './WishIcon.astro';
+
+interface Props { discogs: string; base: string }
+const { discogs, base } = Astro.props;
+const pill = 'compose pill-text rounded-full [--bw:1px] h-(--h) flex items-center gap-2';
+const field = 'flex-1 min-w-0 self-stretch bg-transparent text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none';
+---
+<div data-add-record data-discogs={discogs} data-base={base} class="contents">
+  <button type="button" data-add-open class="ctl" aria-haspopup="dialog">
+    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+    Add a record
+  </button>
+  <!-- Full screen on a phone, a card above. No slide in or out (keyboard and reduced motion alike). -->
+  <dialog data-add-dialog aria-labelledby="add-heading"
+    class="add-dialog p-0 max-w-none max-h-none bg-white dark:bg-night-surface text-zinc-700 dark:text-zinc-300 backdrop:bg-black/40
+      w-full h-dvh m-0 sm:m-auto sm:w-[min(36rem,calc(100vw-2rem))] sm:h-[min(44rem,calc(100dvh-4rem))] sm:rounded-3xl sm:border sm:border-zinc-200 sm:dark:border-zinc-800 sm:shadow-2xl">
+    <div class="flex h-full flex-col">
+      <div class="flex items-center justify-between gap-4 px-5 pt-4">
+        <h2 id="add-heading" class="text-lg font-bold text-zinc-900 dark:text-white">Add a record</h2>
+        <button type="button" data-add-close class="ctl pill-icon" aria-label="Close">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </div>
+      <div class="px-5 pt-3">
+        <div class={`${pill} [--h:3.125rem] [--pad:1.25rem] pr-1`}>
+          <WishIcon name="search" class="shrink-0 ml-3.5 w-5 h-5 text-zinc-400 dark:text-zinc-500" />
+          <input data-add-search type="text" enterkeyhint="search" autocomplete="off" spellcheck="false"
+            role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="add-results"
+            aria-label="Search Discogs: artist and album, a barcode or a catalogue number" placeholder="Search Discogs"
+            class={`${field} pl-1`} />
+        </div>
+      </div>
+      <p data-add-status role="status" aria-live="polite" class="px-6 pt-2 text-sm text-zinc-500 empty:hidden"></p>
+      <p data-add-hint class="px-6 pt-2 text-sm text-zinc-500">Type the artist and album, the barcode, or the catalogue number from the spine.</p>
+      <!-- An album's pressings: back to the albums, and a filter. -->
+      <div data-add-album hidden class="px-5 pt-3">
+        <div class="flex items-center gap-2 min-w-0">
+          <button type="button" data-add-back class="ctl shrink-0">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+            Albums
+          </button>
+          <p data-add-album-title class="min-w-0 truncate font-medium text-zinc-900 dark:text-white"></p>
+        </div>
+        <div class={`${pill} [--h:2.5rem] [--pad:1rem] mt-3 px-(--text-edge)`}>
+          <input data-add-filter type="text" autocomplete="off" spellcheck="false"
+            role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="add-results"
+            aria-label="Filter the pressings by year, country, label, catalogue number or format" placeholder="Filter the pressings"
+            class={`${field} text-sm`} />
+        </div>
+      </div>
+      <ul id="add-results" data-add-results role="listbox" aria-label="Found on Discogs" class="flex-1 min-h-0 overflow-y-auto px-3 py-2"></ul>
+      <!-- The pressing picked: added only from here (a stray tap in the list adds nothing). -->
+      <div data-add-pick hidden class="border-t border-zinc-200 dark:border-zinc-800 px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div class="flex items-center gap-3">
+          <img data-add-pick-cover alt="" width="48" height="48" referrerpolicy="no-referrer" class="w-12 h-12 shrink-0 rounded-md object-cover bg-zinc-200 dark:bg-zinc-800" />
+          <div class="min-w-0 flex-1 text-sm">
+            <p data-add-pick-title class="truncate font-medium text-zinc-900 dark:text-white"></p>
+            <p data-add-pick-line class="truncate text-zinc-500"></p>
+          </div>
+          <button type="button" data-add-go class="btn-primary btn-sm shrink-0" disabled>Add to my shelf</button>
+        </div>
+        <p data-add-owned class="mt-2 text-xs text-zinc-500 empty:hidden"></p>
+      </div>
+    </div>
+  </dialog>
+</div>
+
+<script>
+  import '../scripts/add-record';
+</script>

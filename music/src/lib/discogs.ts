@@ -128,7 +128,7 @@ export async function saveAdded(user: User, fields: CollectionField[], item: any
       record_count = (SELECT COUNT(*) FROM records WHERE user_id = ?1) WHERE id = ?1 RETURNING record_count`).bind(user.id),
   ]);
   await closeOwnedReservations(user);
-  return { instanceId: r.instanceId, count: row.results[0]?.record_count ?? 0, missing: await missingReleases(user) };
+  return { instanceId: r.instanceId, count: row.results[0]?.record_count ?? 0, missing: await missingReleases(user), unmatched: await unmatchedReleases(user) };
 }
 
 /**
