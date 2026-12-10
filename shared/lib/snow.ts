@@ -93,3 +93,32 @@ export function resample(drift: Float32Array, width: number): Float32Array {
   for (let i = 0; i < n; i++) out[i] = drift[Math.round((i * (drift.length - 1)) / Math.max(1, n - 1))];
   return out;
 }
+
+// How much snow (spec, "Change 3": a slider from Off to Full; today's amount is the most).
+
+/** The slider's five stops: their names and how many flakes fall. */
+export const SNOW_LEVELS = [
+  { name: 'Off', count: 0 },
+  { name: 'A few', count: 7 },
+  { name: 'Light', count: 13 },
+  { name: 'More', count: 20 },
+  { name: 'Full', count: 26 },
+] as const;
+
+/** The amount saved in the `snow` cookie: `off` is 0, `1`–`3` those stops, anything else (or none) Full. */
+export function snowLevel(cookie: string): number {
+  const v = cookie.match(/(?:^|; )snow=([^;]*)/)?.[1];
+  return v === 'off' ? 0 : v === '1' || v === '2' || v === '3' ? Number(v) : 4;
+}
+
+/** The cookie value for an amount; Full is no cookie at all. */
+export const levelCookie = (level: number) => (level === 0 ? 'off' : level >= 4 ? null : String(level));
+
+/** How many of `n` flakes fall in front of the page: about one in ten. */
+export const frontCount = (n: number) => Math.round(n / 10);
+
+/** About 60 moves a second on any screen. `next` is when the next move is due; a frame at `t` within 2 ms of it (or
+ *  later) moves the snow and gets the deadline after it, else null. Each deadline follows the last one, not the frame,
+ *  so a 75 or 144 Hz screen still makes about 60 (a reset to `t` gave 75 Hz 38). After a pause it starts from `t`,
+ *  without catching up. The time a move covers (`dt`) is measured separately, from the last move. */
+export const paced = (t: number, next: number): number | null => (t < next - 2 ? null : Math.max(next + 1000 / 60, t));

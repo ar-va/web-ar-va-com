@@ -820,3 +820,15 @@ html:not([data-snow]) [data-snow-row] { display: none; }
 .flake.soft svg { filter: blur(1.5px); }
 .snow-pile { position: absolute; left: 0; bottom: 100%; width: 100%; height: 26px; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { :is(.snow, .snow-pile) { display: none; } }
+/* How much snow (SnowSlider): a thin line, kikyo up to the amount (`--p`, set by scripts/snow.ts), a white knob. */
+.snow-range {
+  --fill: var(--color-kikyo-600);
+  appearance: none; width: 7rem; height: 1.75rem; cursor: pointer; background:
+    linear-gradient(var(--fill), var(--fill)) 0 50% / var(--p, 100%) 6px no-repeat,
+    linear-gradient(var(--well-hover), var(--well-hover)) 0 50% / 100% 6px no-repeat;
+  border-radius: 9999px;
+}
+.dark .snow-range { --fill: var(--color-kikyo-500); }
+.snow-range::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.25); }
+.snow-range::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.25); }
+.snow-range:focus-visible { outline: 2px solid var(--color-kikyo-500); outline-offset: 2px; }

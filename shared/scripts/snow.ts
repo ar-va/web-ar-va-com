@@ -1,14 +1,16 @@
-// Snow's flakes, drift and switches (spec: claude-notes/specs/2026-12-09-snow-design.md). Loaded on every page by the
+// Snow's flakes, drift and amount sliders (spec: claude-notes/specs/2026-12-09-snow-design.md). Loaded on every page by the
 // Layout; it does nothing unless the Layout's pre-paint script set `data-snow` on <html> (a site that has snow, in
 // season, with motion allowed). Nine flakes in ten fall behind the page (z-index −1: under sleeves, cards, buttons, over
 // the page colour) and lag the scroll; three in front pass it. Those behind settle on the footer's top line into a
-// drift (a canvas). Each flake is drawn once (lib/snow.ts `crystal`); a frame loop moves it (lib/snow.ts `step`).
-import { crystal, DRIFT, newDrift, resample, settle, snowOn, step, swayX, type Flake } from '../lib/snow';
+// drift (a canvas). Each flake is drawn once (lib/snow.ts `crystal`); a frame loop moves it (lib/snow.ts `step`), at
+// most 60 times a second. The slider (Off to Full) shows the first flakes of each layer for its amount.
+import { crystal, DRIFT, frontCount, paced, levelCookie, newDrift, resample, settle, SNOW_LEVELS, snowLevel, step, swayX, type Flake } from '../lib/snow';
 import { setSiteCookie } from './cookie';
 
 const html = document.documentElement;
 const between = (a: number, b: number) => a + Math.random() * (b - a);
-const flakes: { f: Flake; el: HTMLElement }[] = [];
+const flakes: { f: Flake; el: HTMLElement; side: 'back' | 'front'; shown: boolean }[] = [];
+let level = snowLevel(document.cookie);
 
 function layer(side: 'back' | 'front', count: number, min: number, max: number, a0: number, a1: number, d0: number, d1: number, soft = false) {
   const box = document.querySelector<HTMLElement>(`.snow.${side}`) ?? document.body.appendChild(Object.assign(document.createElement('div'), { className: `snow ${side}` }));
@@ -19,7 +21,7 @@ function layer(side: 'back' | 'front', count: number, min: number, max: number, 
     el.style.cssText = `width:${size}px;height:${size}px;opacity:${between(a0, a1)}`;
     el.innerHTML = crystal(Math.random);
     box.append(el);
-    flakes.push({ el, f: {
+    flakes.push({ el, side, shown: true, f: {
       x: between(0, innerWidth), y: between(-40, innerHeight), size, depth, lands: side === 'back',
       vy: ((innerHeight + 80) / fall) * (0.6 + 0.4 * Math.min(depth, 1)),
       sway: between(8, 34), swayT: between(3, 7), phase: between(0, 7), rot: between(0, 360),
@@ -72,28 +74,33 @@ function draw() {
 // One loop at most, only while snow is on and motion is allowed: switched off, or reduced motion turned on with the
 // page open (CSS hides the snow then), the frames stop.
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-let running = false, last = 0, lastScroll = 0;
+let running = false, last = 0, next = 0, lastScroll = 0;
 function frame(t: number) {
   if (html.dataset.snow !== 'on' || still.matches) { running = false; return; }
+  requestAnimationFrame(frame);
+  // About 60 moves a second: every other frame at 120 Hz, four in five at 75 Hz.
+  const due = paced(t, next);
+  if (due === null) return;
+  next = due;
   const dt = Math.min(0.05, (t - last) / 1000), dy = scrollY - lastScroll;
   last = t;
   lastScroll = scrollY;
   const view = { w: innerWidth, h: innerHeight };
   const box = canvas && footer ? footer.getBoundingClientRect() : null;
   const ground = box && box.top > 0 && box.top < view.h ? { left: box.left, top: box.top, drift } : null;
-  for (const { f, el } of flakes) {
+  for (const { f, el, shown } of flakes) {
+    if (!shown) continue;
     const col = step(f, dt, dy, ground, view, Math.random);
     if (col !== null) { settle(drift, col, f.size); dirty = true; }
     el.style.transform = `translate(${swayX(f).toFixed(1)}px,${f.y.toFixed(1)}px) rotate(${f.rot.toFixed(1)}deg)`;
   }
   if (dirty) draw();
-  requestAnimationFrame(frame);
 }
 function run() {
   if (running) return;
   running = true;
   lastScroll = scrollY;
-  requestAnimationFrame((t) => { last = t; frame(t); });
+  requestAnimationFrame((t) => { last = next = t; frame(t); });
 }
 
 let built = false;
@@ -103,8 +110,10 @@ function show() {
   if (on && !built) {
     built = true;
     layer('back', 23, 5, 12, 0.35, 0.65, 0.35, 0.8);
+    // In front, in the order fewer flakes keep them: a soft one, the near one, another soft one.
+    layer('front', 1, 22, 34, 0.18, 0.32, 1.3, 1.5, true);
     layer('front', 1, 12, 16, 0.5, 0.75, 1.15, 1.3);
-    layer('front', 2, 22, 34, 0.18, 0.32, 1.3, 1.5, true);
+    layer('front', 1, 22, 34, 0.18, 0.32, 1.3, 1.5, true);
     if (footer) {
       canvas = Object.assign(document.createElement('canvas'), { className: 'snow-pile' });
       canvas.setAttribute('aria-hidden', 'true');
@@ -115,15 +124,31 @@ function show() {
     }
   }
   if (on && !still.matches) run();
-  for (const s of document.querySelectorAll('[data-snow-switch]')) s.setAttribute('aria-checked', String(on));
+  apply();
+}
+
+// The amount: the first flakes of each layer, the sliders and settings' line in step.
+function apply() {
+  const { name, count } = SNOW_LEVELS[level], front = frontCount(count);
+  let back = 0, ahead = 0;
+  for (const flake of flakes) {
+    flake.shown = flake.side === 'back' ? back++ < count - front : ahead++ < front;
+    flake.el.style.display = flake.shown ? '' : 'none';
+  }
+  for (const s of document.querySelectorAll<HTMLInputElement>('[data-snow-level]')) {
+    s.value = String(level);
+    s.setAttribute('aria-valuetext', name);
+    s.style.setProperty('--p', `${level * 25}%`);
+  }
+  for (const v of document.querySelectorAll('[data-snow-row] [data-row-value]')) v.textContent = name;
 }
 
 if (html.dataset.snow) {
-  for (const s of document.querySelectorAll('[data-snow-switch]')) {
-    s.addEventListener('click', () => {
-      const on = html.dataset.snow !== 'on';
-      setSiteCookie('snow', on ? null : 'off');
-      html.dataset.snow = on ? 'on' : 'off';
+  for (const s of document.querySelectorAll<HTMLInputElement>('[data-snow-level]')) {
+    s.addEventListener('input', () => {
+      level = Number(s.value);
+      setSiteCookie('snow', levelCookie(level));
+      html.dataset.snow = level ? 'on' : 'off';
       show();
     });
   }
@@ -131,7 +156,8 @@ if (html.dataset.snow) {
   // A page kept by the back-forward cache comes back as it was left: switched since (on another page), it follows.
   addEventListener('pageshow', (e) => {
     if (!e.persisted) return;
-    html.dataset.snow = snowOn(document.cookie) ? 'on' : 'off';
+    level = snowLevel(document.cookie);
+    html.dataset.snow = level ? 'on' : 'off';
     show();
   });
   show();

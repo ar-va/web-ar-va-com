@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { crystal, DRIFT, inSeason, newDrift, resample, settle, snowOn, step } from '../lib/snow.ts';
+import { crystal, DRIFT, frontCount, paced, inSeason, levelCookie, newDrift, resample, settle, SNOW_LEVELS, snowLevel, snowOn, step } from '../lib/snow.ts';
 
 test('snow falls from December 1 to the end of February, by the local date', () => {
   assert.equal(inSeason(new Date(2026, 10, 30)), false);
@@ -102,4 +102,47 @@ test('a flake already below the drift line never settles (the footer moved up ov
   const f = flake({ y: 520 });
   assert.equal(step(f, 0.1, 0, { left: 0, top: 500, drift: flat() }, view, seeded(1)), null);
   assert.ok(f.y < 0);
+});
+
+test('the amount of snow is read from the cookie: off, 1 to 3, else Full', () => {
+  assert.equal(snowLevel(''), 4);
+  assert.equal(snowLevel('snow=off'), 0);
+  assert.equal(snowLevel('a=1; snow=2'), 2);
+  assert.equal(snowLevel('snow=9'), 4);
+  assert.equal(snowLevel('snow=x'), 4);
+  assert.equal(snowLevel('nosnow=1'), 4);
+});
+
+test('each amount is saved so that reading it back gives the same amount', () => {
+  assert.deepEqual([0, 1, 2, 3, 4].map(levelCookie), ['off', '1', '2', '3', null]);
+  for (const l of [0, 1, 2, 3]) assert.equal(snowLevel('snow=' + levelCookie(l)), l);
+  assert.equal(snowLevel(''), 4);
+});
+
+test('five amounts from Off to Full, about one flake in ten in front', () => {
+  assert.deepEqual(SNOW_LEVELS.map((l) => l.count), [0, 7, 13, 20, 26]);
+  assert.deepEqual(SNOW_LEVELS.map((l) => l.name), ['Off', 'A few', 'Light', 'More', 'Full']);
+  assert.deepEqual([0, 7, 13, 20, 26].map(frontCount), [0, 1, 1, 2, 3]);
+});
+
+// One second of frames at `hz`, with ±0.8 ms of jitter: how many of them move the snow.
+const moves = (hz) => {
+  let next = 0, n = 0;
+  for (let i = 1; i <= hz; i++) {
+    const t = (i * 1000) / hz + (i % 2 ? 0.8 : -0.8);
+    const due = paced(t, next);
+    if (due !== null) { next = due; n++; }
+  }
+  return n;
+};
+
+test('the snow moves about 60 times a second on any screen, and every frame on a 60 Hz one', () => {
+  assert.equal(moves(60), 60);
+  for (const hz of [75, 90, 120, 144]) assert.ok(Math.abs(moves(hz) - 60) <= 2, `${hz} Hz: ${moves(hz)} moves`);
+  assert.equal(moves(30), 30);
+});
+
+test('after a pause (a hidden tab) the snow moves on the first frame back, without catching up', () => {
+  assert.equal(paced(5000, 100), 5000);
+  assert.equal(paced(5016.7, 5000), 5016.7);
 });

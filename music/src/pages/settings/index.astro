@@ -9,8 +9,9 @@ import SettingsList from '../../components/SettingsList.astro';
 import SettingsRow from '../../components/SettingsRow.astro';
 import Avatar from '@shared/components/Avatar.astro';
 import ThemePicker from '@shared/components/ThemePicker.astro';
-import SnowSwitch from '@shared/components/SnowSwitch.astro';
+import SnowSlider from '@shared/components/SnowSlider.astro';
 import { loginHref } from '@shared/lib/lib';
+import { SNOW_LEVELS, snowLevel } from '@shared/lib/snow';
 import { canCollect, endSession, isAdmin, listInvites, shelfSlug } from '@shared/lib/store';
 import { myReservations } from '../../lib/wishes';
 import { settingsUser } from '../../lib/settings-user';
@@ -27,6 +28,8 @@ if (Astro.request.method === 'POST' && (await Astro.request.formData()).get('act
   return Astro.redirect(`${Astro.url.protocol}//${Astro.url.host.replace(/^music\./, '')}/`, 303);
 }
 
+// The snow's amount by name, as the slider's script keeps it (shared/scripts/snow.ts).
+const snowName = SNOW_LEVELS[snowLevel(`snow=${Astro.cookies.get('snow')?.value ?? ''}`)].name;
 const collector = canCollect(user);
 const admin = isAdmin(user);
 const [invites, gifts] = await Promise.all([collector ? listInvites(user) : [], myReservations(user)]);
@@ -54,7 +57,7 @@ const shelfValue = !collector ? (requested ? 'Requested: your invite link is on 
       <SettingsRow href="/settings/notifications" icon="bell" title="Notifications" value={notifySummary(topics.map((t) => channels(t.key)))} />
       <SettingsRow href="/settings/account" icon="key" title="Log-in and privacy" value={loginSummary(!!inbox, !!telegram)} />
       <SettingsRow icon="theme" title="Theme"><ThemePicker slot="end" /></SettingsRow>
-      <SettingsRow icon="snow" title="Snow" data-snow-row><SnowSwitch slot="end" /></SettingsRow>
+      <SettingsRow icon="snow" title="Snow" value={snowName} data-snow-row><SnowSlider slot="end" /></SettingsRow>
     </SettingsList>
 
     <SettingsList>
