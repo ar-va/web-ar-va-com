@@ -16,7 +16,13 @@ if (bar) {
     if (opacity === 1) el.style.removeProperty('--fade'); else el.style.setProperty('--fade', String(opacity));
     el.style.pointerEvents = opacity === 0 ? 'none' : '';
   });
-  const update = () => { atTop(); fade(); };
+  // A page that scrolls less than the phone header's change from bar to pill (72 px, global.css) would leave it half
+  // way: there the pill switches at once instead (audit 2026-12-10).
+  const short = () => root.toggleAttribute('data-short', root.scrollHeight - innerHeight < 72);
+  const update = () => { atTop(); fade(); short(); };
   update();
   addEventListener('scroll', update, { passive: true });
+  // The page or the window changing size (rotating, a filter, more records) moves things without a scroll.
+  addEventListener('resize', update);
+  new ResizeObserver(update).observe(document.body);
 }

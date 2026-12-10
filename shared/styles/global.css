@@ -544,13 +544,14 @@ html[data-page-top] [data-site-header]::before { visibility: hidden; } /* header
   .list-toolbar { padding: 0.75rem; }
 }
 /* The change from the bar into the pill follows the scroll over the first 72 px, both ways (user: "seamless"). Without
-   scroll-driven animations, or with reduced motion, data-page-top above switches it at once. */
+   scroll-driven animations, with reduced motion, or on a page that scrolls less than that (data-short, header.ts),
+   data-page-top above switches it at once. */
 @keyframes header-pill { from { inset: -0.375rem 0; border-radius: 0; opacity: 0; } }
 @keyframes header-drop { from { transform: none; } }
 @media (max-width: 639px) and (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: scroll()) {
-    #site-header::before { animation: header-pill linear both; animation-timeline: scroll(root); animation-range: 0 72px; }
-    [data-site-header] { animation: header-drop linear both; animation-timeline: scroll(root); animation-range: 0 72px; }
+    html:not([data-short]) #site-header::before { animation: header-pill linear both; animation-timeline: scroll(root); animation-range: 0 72px; }
+    html:not([data-short]) [data-site-header] { animation: header-drop linear both; animation-timeline: scroll(root); animation-range: 0 72px; }
   }
 }
 

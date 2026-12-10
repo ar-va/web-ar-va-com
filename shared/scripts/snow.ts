@@ -109,11 +109,13 @@ function show() {
   // Once per page: a page restored from the back-forward cache keeps its flakes and its drift.
   if (on && !built) {
     built = true;
-    layer('back', 23, 5, 12, 0.35, 0.65, 0.35, 0.8);
+    // As many as the most snow shows (the slider's last stop), no more.
+    const most = SNOW_LEVELS[SNOW_LEVELS.length - 1].count, ahead = frontCount(most);
+    layer('back', most - ahead, 5, 12, 0.35, 0.65, 0.35, 0.8);
     // In front, in the order fewer flakes keep them: a soft one, the near one, another soft one.
-    layer('front', 1, 22, 34, 0.18, 0.32, 1.3, 1.5, true);
-    layer('front', 1, 12, 16, 0.5, 0.75, 1.15, 1.3);
-    layer('front', 1, 22, 34, 0.18, 0.32, 1.3, 1.5, true);
+    if (ahead > 0) layer('front', 1, 22, 34, 0.18, 0.32, 1.3, 1.5, true);
+    if (ahead > 1) layer('front', 1, 12, 16, 0.5, 0.75, 1.15, 1.3);
+    if (ahead > 2) layer('front', 1, 22, 34, 0.18, 0.32, 1.3, 1.5, true);
     if (footer) {
       canvas = Object.assign(document.createElement('canvas'), { className: 'snow-pile' });
       canvas.setAttribute('aria-hidden', 'true');

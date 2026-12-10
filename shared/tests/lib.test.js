@@ -608,12 +608,26 @@ test('login codes: wrong tries count per address per day, whatever code they wer
   // An attacker asking for a new code every 15 minutes all day, guessing each time.
   for (let window = 0; window < 96; window++, now += 900) {
     const row = ask(now);
-    if (row.tries >= LOGIN_TRIES_PER_DAY) continue; // no email: the day's tries are gone
+    if (row.tries >= LOGIN_TRIES_PER_DAY) continue; // the email has a link only (loginSend): no code to guess
     while (guess(now + 1)) guesses++;
   }
   assert.equal(guesses, LOGIN_TRIES_PER_DAY);
   // A day after the first try of that day: tries again.
   assert.equal(ask(10_000 + 86400).tries, 0);
+});
+
+test('a login email: wait past 3 in 15 minutes; past the day\'s wrong codes a link only, so nobody can lock the owner out', async () => {
+  const { loginSend, loginCodeEmail, LOGIN_TRIES_PER_DAY: max } = await import('../lib/lib.ts');
+  assert.equal(loginSend({ sends: 1, tries: 0 }), 'code');
+  assert.equal(loginSend({ sends: 3, tries: max - 1 }), 'code');
+  assert.equal(loginSend({ sends: 1, tries: max }), 'link');
+  assert.equal(loginSend({ sends: 4, tries: max }), 'wait');
+  assert.equal(loginSend({ sends: 4, tries: 0 }), 'wait');
+  const l = loginCodeEmail(null, 'https://ar-va.com/auth/link?t=x');
+  assert.equal(l.subject, 'Your ar-va.com login link');
+  assert.match(l.html, /href="https:\/\/ar-va\.com\/auth\/link\?t=x"/);
+  assert.match(l.text, /https:\/\/ar-va\.com\/auth\/link\?t=x/);
+  assert.doesNotMatch(l.text + l.html, /type this code|null/);
 });
 
 test('login codes: a code to connect an address remembers the account, a login code clears it', async () => {

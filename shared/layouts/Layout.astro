@@ -81,8 +81,9 @@ const { title, description, noindex = false, image, header = {}, footer = {}, sn
       })();
     </script>
     {snow && <script is:inline>
-      // Before paint, so the Snow rows never flash: in season (lib/snow.ts `inSeason`, repeated here) and with motion
-      // allowed, `data-snow` is on or off (the `snow` cookie); without it there's no snow and no Snow rows.
+      // Before paint, so the Snow rows never flash: in season (December to February, by the visitor's date; the only
+      // place this is decided) and with motion allowed, `data-snow` is on or off (the `snow` cookie); without it there's
+      // no snow and no Snow rows.
       if ([11, 0, 1].includes(new Date().getMonth()) && !matchMedia('(prefers-reduced-motion: reduce)').matches)
         document.documentElement.dataset.snow = /(?:^|; )snow=off/.test(document.cookie) ? 'off' : 'on';
     </script>}
