@@ -34,9 +34,9 @@ const side = `w-9 h-9 sm:w-10 sm:h-10 ${base} bg-[var(--well)] hover:bg-[var(--w
        over the plain page (user 2026-11-21: the player's rim should glow like the toolbar's over covers); the card's
        0.85 inside only shows a hint of it. Kept the card's height by the script below. -->
   {cover && <div data-bar-ambient aria-hidden="true" class="player-ambient absolute right-0 bottom-3 w-full h-[4.25rem] rounded-3xl overflow-hidden"><img src={cover} alt="" /></div>}
-  <!-- Minimised (.mini, user 2026-11-21): the cover shrinks it to the cover and the previous / play / next pill at the
-       right, at the same height; the cover again, or music started from the page (the record, a track), bring it back.
-       Swipes sideways change the track (user 2026-12-10, see the script). -->
+  <!-- Minimised (.mini, user 2026-11-21): the cover (or a swipe down, user 2026-12-10) shrinks it to the cover and the
+       previous / play / next pill at the right, at the same height; the cover again, or music started from the page
+       (the record, a track), bring it back. Swipes sideways change the track (user 2026-12-10, see the script). -->
   <section data-bar-card aria-label="Album player" class="player-card glass pointer-events-auto absolute inset-x-0 bottom-3 rounded-3xl pl-2.5 pr-2.5 pt-2.5 pb-3.5">
     <!-- Both ends 11 px in (its 1 px rim + 10 px): the cover and the last control match (2026-12-05; a circle at the
          same distance already looks a little further off than the cover's square, so more on the right looked lopsided). -->
@@ -228,46 +228,64 @@ const side = `w-9 h-9 sm:w-10 sm:h-10 ${base} bg-[var(--well)] hover:bg-[var(--w
   // before, on the full and the minimised player. The track's title (minimised: the cover's picture) follows the finger
   // inside its own box; let go past min(60 px, a quarter of the card) or with a quick flick and the track changes, the
   // new one sliding in from the other side; otherwise it springs back, and with no track that way it only gives a third.
-  // Sliders, the queue's list and vertical scrolling (touch-action) are left alone; a swipe isn't also a click. Reduced
-  // motion: nothing follows or slides, the track just changes.
+  // Swipe down (user 2026-12-10), one step a swipe: the open queue closes, the closed player minimises; the player
+  // follows at half the finger's pace, past 60 px or a flick it acts, otherwise it springs back. In the queue's list only
+  // from its top (else the list scrolls), and never sideways there. Sliders and the page's scrolling (touch-action,
+  // below) are left alone; a swipe isn't also a click. Reduced motion: nothing follows or slides, it just acts.
   const nextBtn = document.querySelector<HTMLButtonElement>('[data-bar-next]');
   const prevBtn = document.querySelector<HTMLButtonElement>('[data-bar-prev]');
   const moving = () => (isMini() ? miniBtn?.querySelector('img') : expandBtn?.firstElementChild) as HTMLElement | null | undefined;
   // A way is open when its button isn't greyed out (album-player: no playable track that way).
   const canGo = (dx: number) => !(dx < 0 ? nextBtn : prevBtn)?.disabled;
   const swipe = (dx: number) => document.dispatchEvent(new CustomEvent('player:swipe', { detail: dx < 0 ? 1 : -1 }));
-  let drag: { x: number; y: number; id: number; dx: number; active: boolean; trail: [number, number][] } | null = null;
+  type Drag = { x: number; y: number; id: number; dx: number; dy: number; axis: 'x' | 'y' | null; inQueue: boolean; inList: boolean; trail: [number, number, number][] };
+  let drag: Drag | null = null;
   let dragged = false;
   card?.addEventListener('pointerdown', (e) => {
     dragged = false;
-    if (e.button !== 0 || card.hasAttribute('data-swiping') || (e.target as Element).closest('input, #player-queue')) return;
-    // trail: [time, dx] of the last 100 ms, from the touch-down (a flick can be a single move event).
-    drag = { x: e.clientX, y: e.clientY, id: e.pointerId, dx: 0, active: false, trail: [[e.timeStamp, 0]] };
+    const at = e.target as Element;
+    if (e.button !== 0 || card.hasAttribute('data-swiping') || at.closest('input')) return;
+    // trail: [time, dx, dy] of the last 100 ms, from the touch-down (a flick can be a single move event).
+    drag = { x: e.clientX, y: e.clientY, id: e.pointerId, dx: 0, dy: 0, axis: null, inQueue: !!at.closest('#player-queue'), inList: !!at.closest('[data-bar-list]'), trail: [[e.timeStamp, 0, 0]] };
   });
   card?.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (!drag.active) {
-      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
-      if (Math.abs(dx) < 10) return;
-      drag.active = true;
+    if (!drag.axis) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 10) return;
+      const down = dy > Math.abs(dx) && !isMini() && !(drag.inList && list && list.scrollTop > 0);
+      const side = Math.abs(dx) >= Math.abs(dy) && !drag.inQueue;
+      if (!down && !side) { drag = null; return; }
+      drag.axis = down ? 'y' : 'x';
       card.setPointerCapture(e.pointerId);
     }
     drag.dx = dx;
-    drag.trail = [...drag.trail.filter(([t]) => e.timeStamp - t <= 100), [e.timeStamp, dx]];
+    drag.dy = dy;
+    drag.trail = [...drag.trail.filter(([t]) => e.timeStamp - t <= 100), [e.timeStamp, dx, dy]];
+    if (still()) return;
+    if (drag.axis === 'y') { if (wrap) wrap.style.transform = `translateY(${Math.max(0, dy) / 2}px)`; return; }
     const part = moving();
-    if (part && !still()) part.style.transform = `translateX(${canGo(dx) ? dx : dx / 3}px)`;
+    if (part) part.style.transform = `translateX(${canGo(dx) ? dx : dx / 3}px)`;
   });
   const endDrag = async (e: PointerEvent) => {
     if (!drag || e.pointerId !== drag.id) return;
-    const { active, dx, trail } = drag;
+    const { axis, dx, dy, trail } = drag;
     drag = null;
-    if (!active || !card) return;
+    if (!axis || !card) return;
     dragged = true;
     // The flick: px per ms over the last 100 ms, the same way as the swipe.
-    const [t0, x0] = trail.find(([t]) => e.timeStamp - t <= 100) ?? [e.timeStamp, dx];
-    const speed = (dx - x0) / Math.max(1, e.timeStamp - t0);
-    const change = e.type === 'pointerup' && canGo(dx)
+    const [t0, x0, y0] = trail.find(([t]) => e.timeStamp - t <= 100) ?? [e.timeStamp, dx, dy];
+    const ms = Math.max(1, e.timeStamp - t0);
+    const up = e.type === 'pointerup';
+    if (axis === 'y') {
+      const shown = still() ? 0 : Math.max(0, dy) / 2;
+      if (wrap) wrap.style.transform = '';
+      if (up && (dy >= 60 || (dy - y0) / ms >= 0.5)) isOpen() ? openQueue(false) : setMini(true);
+      if (shown && wrap) wrap.animate([{ transform: `translateY(${shown}px)` }, { transform: 'none' }], { duration: DURATION, easing: spring });
+      return;
+    }
+    const speed = (dx - x0) / ms;
+    const change = up && canGo(dx)
       && (Math.abs(dx) >= Math.min(60, card.offsetWidth / 4) || (Math.abs(speed) >= 0.5 && Math.sign(speed) === Math.sign(dx)));
     const part = moving();
     if (!part || still()) { if (part) part.style.transform = ''; if (change) swipe(dx); return; }
@@ -287,15 +305,25 @@ const side = `w-9 h-9 sm:w-10 sm:h-10 ${base} bg-[var(--well)] hover:bg-[var(--w
     await part.animate([{ transform: `translateX(${-out}px)` }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }).finished.catch(() => {});
     delete card.dataset.swiping;
   };
+  // The list at its top: a downward pull is the card's (closing the queue), not the list's overscroll, so the browser
+  // mustn't take it (it would cancel the pointer).
+  let touchY = 0;
+  list?.addEventListener('touchstart', (e) => { touchY = e.touches[0].clientY; }, { passive: true });
+  list?.addEventListener('touchmove', (e) => { if (e.cancelable && list.scrollTop <= 0 && e.touches[0].clientY > touchY) e.preventDefault(); }, { passive: false });
   card?.addEventListener('pointerup', endDrag);
   card?.addEventListener('pointercancel', endDrag);
   card?.addEventListener('click', (e) => { if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; } }, true);
 </script>
 
 <style is:global>
+  /* Touches (the swipes, see the script): the closed full card leaves the browser only a push up, scrolling the page down
+     (pan-down; browsers without one-way panning, Safari and Firefox, get none: nothing scrolls from it); open, every
+     touch is the card's (its list still scrolls itself); minimised, vertical scrolling is the page's. */
+  .player-card { touch-action: none; touch-action: pan-down; }
+  .player-card.mini { touch-action: pan-y; }
+  .player-card:has(.player-queue.open) { touch-action: none; }
   /* Minimised: the card shrinks to its content at the right; the track, volume and queue step out; the cover turns
-     round (it brings the full player back). pan-y: horizontal drags are the card's, vertical scrolling the page's. */
-  .player-card { touch-action: pan-y; }
+     round (it brings the full player back). */
   .player-card.mini, .player-card.anchor-right { left: auto; }
   .player-card.mini .mini-hide { display: none; }
   [data-bar-mini] { transition-property: transform, border-radius; transition-duration: 0.15s, 0.25s; }
