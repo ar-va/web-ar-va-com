@@ -2,7 +2,7 @@
 import { env } from 'cloudflare:workers';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { AstroCookies } from 'astro';
-import { activeLink, type ShelfRequest, type AdminCounts, SHELF_REQUESTS_SQL, ADMIN_COUNTS_SQL, escapeHtml, channelsFor, PHOTO_SQL, TELEGRAM_LINKED_SQL, TELEGRAM_LOGIN_SQL, TELEGRAM_REMOVED_SQL, commentNotices, connectCodeEmail, loginCodeEmail, loginCodeHash, loginSend, readSigned, signed, type Channel, type NoticeTopic, LOGIN_CODE_SQL, LOGIN_CODES_PER_WINDOW, LOGIN_TRIES_PER_DAY, nameKey, newLoginCode, NOTICE_VERBS, NOTIFICATIONS_SQL, POST_COMMENTS_SQL, SHELF_THREAD, SITE_COMMENTS_SQL, COMMENTS_OFF, COMMENTS_OFF_SQL, mergeCommentPages, type CommentCursor, seenUpTo, toSiteComment, type NoticeKind, randomToken, seal, sha256, shelfView, siteDomain, unseal, type Match, type Overrides, type ReleaseDetail, type ShelfRecord } from './lib';
+import { activeLink, type ShelfRequest, type AdminCounts, SHELF_REQUESTS_SQL, ADMIN_COUNTS_SQL, escapeHtml, channelsFor, PHOTO_SQL, TELEGRAM_LINKED_SQL, TELEGRAM_LOGIN_SQL, TELEGRAM_REMOVED_SQL, commentNotices, connectCodeEmail, loginCodeEmail, loginCodeHash, loginSend, readSigned, signed, type Channel, type NoticeTopic, LOGIN_CODE_SQL, LOGIN_TRIES_PER_DAY, nameKey, newLoginCode, NOTICE_VERBS, NOTIFICATIONS_SQL, POST_COMMENTS_SQL, SHELF_THREAD, SITE_COMMENTS_SQL, COMMENTS_OFF, COMMENTS_OFF_SQL, mergeCommentPages, type CommentCursor, seenUpTo, toSiteComment, type NoticeKind, randomToken, seal, sha256, shelfView, siteDomain, unseal, type Match, type Overrides, type ReleaseDetail, type ShelfRecord } from './lib';
 import { notify, sendEmail } from './notify';
 
 // Tables are created lazily (no migration step in the deploy).
@@ -393,8 +393,9 @@ export async function requestConnectCode(user: User, email: string): Promise<'se
   const code = newLoginCode();
   const row = await d.prepare(LOGIN_CODE_SQL)
     .bind(email, await loginCodeHash(code, email, codeKey()), now() + CODE_SECONDS, now(), null, user.id).first<{ sends: number; tries: number }>();
-  if (!row || row.sends > LOGIN_CODES_PER_WINDOW) return 'wait';
-  if (row.tries >= LOGIN_TRIES_PER_DAY) return 'locked';
+  // The login's limits (loginSend); past the day's wrong codes there's no link to send instead, so it's locked.
+  const send = row ? loginSend(row) : 'wait';
+  if (send !== 'code') return send === 'wait' ? 'wait' : 'locked';
   return (await sendEmail(email, connectCodeEmail(code))) ? 'sent' : 'failed';
 }
 
