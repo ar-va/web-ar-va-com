@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { crystal, DRIFT, frontCount, paced, inSeason, levelCookie, newDrift, resample, settle, SNOW_LEVELS, snowLevel, snowOn, step } from '../lib/snow.ts';
+import { crystal, DRIFT, frontCount, paced, inSeason, levelCookie, newDrift, resample, settle, SNOW_DEFAULT, SNOW_LEVELS, snowLevel, snowOn, step } from '../lib/snow.ts';
 
 test('snow falls from December 1 to the end of February, by the local date', () => {
   assert.equal(inSeason(new Date(2026, 10, 30)), false);
@@ -104,19 +104,22 @@ test('a flake already below the drift line never settles (the footer moved up ov
   assert.ok(f.y < 0);
 });
 
-test('the amount of snow is read from the cookie: off, 1 to 3, else Full', () => {
-  assert.equal(snowLevel(''), 4);
+test('the amount of snow is read from the cookie: off, 1 to 4, else A few (user 2026-12-10: the standard)', () => {
+  assert.equal(SNOW_DEFAULT, 1);
+  assert.equal(snowLevel(''), 1);
   assert.equal(snowLevel('snow=off'), 0);
   assert.equal(snowLevel('a=1; snow=2'), 2);
-  assert.equal(snowLevel('snow=9'), 4);
-  assert.equal(snowLevel('snow=x'), 4);
-  assert.equal(snowLevel('nosnow=1'), 4);
+  assert.equal(snowLevel('snow=4'), 4);
+  assert.equal(snowLevel('snow=1'), 1);
+  assert.equal(snowLevel('snow=9'), 1);
+  assert.equal(snowLevel('snow=x'), 1);
+  assert.equal(snowLevel('nosnow=4'), 1);
 });
 
-test('each amount is saved so that reading it back gives the same amount', () => {
-  assert.deepEqual([0, 1, 2, 3, 4].map(levelCookie), ['off', '1', '2', '3', null]);
-  for (const l of [0, 1, 2, 3]) assert.equal(snowLevel('snow=' + levelCookie(l)), l);
-  assert.equal(snowLevel(''), 4);
+test('each amount is saved so that reading it back gives the same amount; the standard is saved as nothing', () => {
+  assert.deepEqual([0, 1, 2, 3, 4].map(levelCookie), ['off', null, '2', '3', '4']);
+  for (const l of [0, 2, 3, 4]) assert.equal(snowLevel('snow=' + levelCookie(l)), l);
+  assert.equal(snowLevel(''), 1);
 });
 
 test('five amounts from Off to Full, about one flake in ten in front', () => {
