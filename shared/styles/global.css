@@ -529,17 +529,18 @@ html[data-page-top] [data-site-header]::before { visibility: hidden; } /* header
 
 /* Phones (user 2026-12-10, "B2"): once you scroll, the header is one pill of the toolbar's glass (#site-header::before
    joins the .glass rules above; without `content` it isn't drawn on wider screens). Its edge reaches 12 px outside the
-   page frame, so the logo and the account stay in line with the page, and it drops 12 px from the top (transform: no
-   layout shift). The toolbar reaches out to the same edges, with 12 px padding all round so its round buttons sit evenly
-   in its round ends and stay in line with the page. At the very top the header is the open bar, as on every screen. */
+   page frame, so the logo and the account stay in line with the page. It is as tall as the toolbar, 64 px (user: "you can
+   tell the difference"; 10 px above and below the 44 px row), and drops 16 px so it stands 12 px from the top (transform:
+   no layout shift). The toolbar reaches out to the same edges, 12 px under it, with 12 px padding all round so its round
+   buttons sit evenly in its round ends and stay in line with the page. At the very top the header is the open bar. */
 @media (max-width: 639px) {
-  html { scroll-padding-top: calc(var(--header-h, 0px) + 2.25rem); }
+  html { scroll-padding-top: calc(var(--header-h, 0px) + 2.75rem); }
   [data-site-header]::before { display: none; }
-  #site-header::before { content: ''; position: absolute; z-index: -1; inset: -0.375rem 0.75rem; border-radius: 28px; }
-  [data-site-header] { transform: translateY(0.75rem); }
+  #site-header::before { content: ''; position: absolute; z-index: -1; inset: -0.625rem 0.75rem; border-radius: 32px; }
+  [data-site-header] { transform: translateY(1rem); }
   html[data-page-top] [data-site-header] { transform: none; }
   html[data-page-top] #site-header::before { opacity: 0; }
-  .stick-under-header { margin-inline: -0.75rem; top: calc(var(--header-h, 0px) + 1.5rem); }
+  .stick-under-header { margin-inline: -0.75rem; top: calc(var(--header-h, 0px) + 2rem); }
   .list-toolbar { padding: 0.75rem; }
 }
 /* The change from the bar into the pill follows the scroll over the first 72 px, both ways (user: "seamless"). Without
