@@ -105,14 +105,18 @@ export const SNOW_LEVELS = [
   { name: 'Full', count: 26 },
 ] as const;
 
-/** The amount saved in the `snow` cookie: `off` is 0, `1`–`3` those stops, anything else (or none) Full. */
+/** The standard amount, with nothing saved: A few (user 2026-12-10, from their phone: "I want this amount to be the
+ *  standard"). */
+export const SNOW_DEFAULT = 1;
+
+/** The amount saved in the `snow` cookie: `off` is 0, `1`–`4` those stops, anything else (or none) the standard. */
 export function snowLevel(cookie: string): number {
   const v = cookie.match(/(?:^|; )snow=([^;]*)/)?.[1];
-  return v === 'off' ? 0 : v === '1' || v === '2' || v === '3' ? Number(v) : 4;
+  return v === 'off' ? 0 : v === '1' || v === '2' || v === '3' || v === '4' ? Number(v) : SNOW_DEFAULT;
 }
 
-/** The cookie value for an amount; Full is no cookie at all. */
-export const levelCookie = (level: number) => (level === 0 ? 'off' : level >= 4 ? null : String(level));
+/** The cookie value for an amount; the standard is no cookie at all. */
+export const levelCookie = (level: number) => (level === 0 ? 'off' : level === SNOW_DEFAULT ? null : String(level));
 
 /** How many of `n` flakes fall in front of the page: about one in ten. */
 export const frontCount = (n: number) => Math.round(n / 10);
