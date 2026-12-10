@@ -1059,3 +1059,7 @@ export function gallery(main: string | null, discogsCover: string | null, images
   const rest = main && main !== discogsCover ? images : images.slice(1);
   return [...new Set([main, ...rest].filter((u): u is string => !!u))];
 }
+
+// A sticky list toolbar that has let go (the shelf ended) fades out over 24 px of scrolling, so it never slides into the
+// header (user 2026-12-10). `left`: how far it has moved up past its sticky top; under half a pixel counts as stuck.
+export const toolbarOpacity = (left: number) => (left > 0.5 ? Math.max(0, 1 - left / 24) : 1);

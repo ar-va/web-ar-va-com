@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createHash, createHmac } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import {
-  verifyTelegramLogin, vinylWear, oauthHeader, signablePath, seal, unseal, toShelfRecord, toReleaseDetail, shelfView, formatReleased, safeReturnPath, siteDomain, loginHref, vinylColor, vinylPick, safeVinyl, timeLeft, popularTracks, withMatchLinks, toCsv, safeDay, playCount, addedNeedsDate, telegramAuthUrl, tracklistToText, textToTracklist, safeStreamingUrl, activeLink, youtubeId,
+  verifyTelegramLogin, vinylWear, oauthHeader, signablePath, seal, unseal, toShelfRecord, toReleaseDetail, shelfView, formatReleased, safeReturnPath, siteDomain, loginHref, vinylColor, vinylPick, safeVinyl, timeLeft, popularTracks, withMatchLinks, toCsv, safeDay, playCount, addedNeedsDate, telegramAuthUrl, tracklistToText, textToTracklist, safeStreamingUrl, activeLink, youtubeId, toolbarOpacity,
 } from '../lib/lib.ts';
 
 const BOT = '123:test-bot-token';
@@ -803,4 +803,12 @@ test('SHELF_REQUESTS_SQL: people who asked, not collectors nor the admin, newest
     INSERT INTO users VALUES (1, 'Admin', NULL, NULL, 0, 970), (2, 'Col', NULL, NULL, 1, 975), (4, 'Dee', NULL, NULL, 0, 980), (6, 'Fay', 'fay', NULL, 0, 990), (7, 'Gus', NULL, NULL, 0, NULL);
     INSERT INTO email_accounts VALUES ('d@x.com', 4, 1);`);
   assert.deepEqual(db.prepare(SHELF_REQUESTS_SQL).all(1).map((r) => [r.id, r.email]), [[6, null], [4, 'd@x.com']]);
+});
+
+test('toolbarOpacity: full until the toolbar lets go, then gone over 24 px', () => {
+  for (const left of [-10, 0, 0.5]) assert.equal(toolbarOpacity(left), 1);
+  assert.equal(toolbarOpacity(6), 0.75);
+  assert.equal(toolbarOpacity(12), 0.5);
+  assert.equal(toolbarOpacity(24), 0);
+  assert.equal(toolbarOpacity(40), 0);
 });

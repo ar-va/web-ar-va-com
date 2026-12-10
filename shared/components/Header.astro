@@ -36,8 +36,8 @@ const menu = MAIN_SITE_PUBLIC && !minimal;
 <!-- With a menu: three columns, equal sides, so the menu sits in the middle of the page. Without one (hidden site, anon):
      logo and the rest, so the account side gets all the room (2026-11-26: with the bell, half the row squeezed the avatar
      on phones). -->
-<!-- The bar: sticky and frosted, the menus' glass with an edge that only shows what's under it (global.css); it slides
-     away while you scroll down and back when you scroll up (shared/scripts/header.ts). -->
+<!-- The bar: sticky and frosted, the menus' glass with an edge that only shows what's under it (global.css); it stays
+     while you scroll (shared/scripts/header.ts). -->
 <div data-site-header class="sticky top-0 z-50 w-full py-1.5">
 <nav id="site-header" class:list={['relative max-w-5xl mx-auto px-6 w-full grid items-center gap-3', menu ? 'grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]' : 'grid-cols-[auto_minmax(0,1fr)]']}>
   <a href={home} class="shrink-0 justify-self-start h-11 flex items-center gap-3" aria-label={label ? `${label}.ar-va.com home` : 'ARVA home'}>

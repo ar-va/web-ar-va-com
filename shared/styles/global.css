@@ -467,7 +467,7 @@ iframe[id^="telegram-login"] { color-scheme: light dark; }
    text stays clear. Four layered soft shadows rest it on the page. The dark glass (.glass-dark: the record's play button
    over the cover, the photo viewer's controls over photos, the copy tip) has the same rim since 2026-11-21. Values = the user's own pick in
    the pen's config panel: blur 18, saturate 2.8, brightness 1, contrast 1, border 1 (their second pick). */
-.glass, .glass-under::before {
+.glass, .glass-under::before, #site-header::before {
   background-color: rgb(253 253 251 / 0.85);
   background-clip: padding-box;
   border: 1px solid rgb(31 35 53 / 0.08);
@@ -478,7 +478,7 @@ iframe[id^="telegram-login"] { color-scheme: light dark; }
   -webkit-backdrop-filter: blur(18px) saturate(2.8) brightness(1) contrast(1);
   backdrop-filter: blur(18px) saturate(2.8) brightness(1) contrast(1);
 }
-.dark .glass, .dark .glass-under::before {
+.dark .glass, .dark .glass-under::before, .dark #site-header::before {
   background-color: rgb(30 32 41 / 0.85);
   border-color: rgb(255 255 255 / 0.1);
   box-shadow:
@@ -499,13 +499,11 @@ html[data-theme-choice="dark"] [data-theme-picker] .theme-knob { translate: 200%
 .glass { --bw: 1px; } /* its border, for "Pill edges" */
 dialog[data-lightbox] .glass, .glass.glass-dark { background-color: rgb(21 22 28 / 0.5); border-color: rgb(255 255 255 / 0.1); box-shadow: 0 8px 24px -10px rgb(0 0 0 / 0.6); }
 
-/* Jumps to #sections stop a little below the header (it shows again when a jump goes up the page). */
+/* Jumps to #sections stop a little below the header. */
 html { scroll-padding-top: calc(var(--header-h, 0px) + 1.5rem); }
 
-/* The site header (Header.astro) slides up out of sight while you scroll down and back when you scroll up
-   (shared/scripts/header.ts sets html[data-header-hidden] and --header-h, its height). What sticks to the top (the list
-   toolbars) sits under it while it shows. Sticky `top` only applies when stuck, so the toolbars don't move otherwise. */
-[data-site-header] { transition: translate 0.25s cubic-bezier(0.23, 1, 0.32, 1); }
+/* The site header (Header.astro) stays at the top (user 2026-12-10: it no longer hides on scroll down;
+   shared/scripts/header.ts sets --header-h, its height). What sticks to the top (the list toolbars) sits under it. */
 /* Its frost (user 2026-12-04: no grey line under it when pinned, frosted instead, an edge like the menus'): the .glass
    recipe (blur 18, saturate 2.8, the tint inside a rim that the blur covers too), on a layer behind its content as
    .glass-under does, so the glass menus inside keep their own blur. Unlike the menus' rim this one has no tint at all: over
@@ -524,10 +522,37 @@ html { scroll-padding-top: calc(var(--header-h, 0px) + 1.5rem); }
 }
 .dark [data-site-header]::before { --header-tint: rgb(21 22 28 / 0.8); }
 html[data-page-top] [data-site-header]::before { visibility: hidden; } /* header.ts: no frost at the very top */
-html[data-header-hidden] [data-site-header] { translate: 0 -100%; }
-.stick-under-header { position: sticky; top: calc(var(--header-h, 0px) + 0.75rem); transition: top 0.25s cubic-bezier(0.23, 1, 0.32, 1); }
-html[data-header-hidden] .stick-under-header { top: 0.75rem; }
-@media (prefers-reduced-motion: reduce) { [data-site-header], .stick-under-header { transition: none; } }
+.stick-under-header { position: sticky; top: calc(var(--header-h, 0px) + 0.75rem); }
+/* Where the list ends the toolbar fades out (header.ts sets --fade). The fade goes on its parts, not on the wrapper:
+   opacity below 1 on an ancestor cuts the glass's blur off from the page behind (it becomes the backdrop root). */
+.stick-under-header > :not(.list-toolbar), .stick-under-header .list-toolbar::before, .stick-under-header .list-toolbar > * { opacity: var(--fade, 1); }
+
+/* Phones (user 2026-12-10, "B2"): once you scroll, the header is one pill of the toolbar's glass (#site-header::before
+   joins the .glass rules above; without `content` it isn't drawn on wider screens). Its edge reaches 12 px outside the
+   page frame, so the logo and the account stay in line with the page. It is as tall as the toolbar, 64 px (user: "you can
+   tell the difference"; 10 px above and below the 44 px row), and drops 16 px so it stands 12 px from the top (transform:
+   no layout shift). The toolbar reaches out to the same edges, 12 px under it, with 12 px padding all round so its round
+   buttons sit evenly in its round ends and stay in line with the page. At the very top the header is the open bar. */
+@media (max-width: 639px) {
+  html { scroll-padding-top: calc(var(--header-h, 0px) + 2.75rem); }
+  [data-site-header]::before { display: none; }
+  #site-header::before { content: ''; position: absolute; z-index: -1; inset: -0.625rem 0.75rem; border-radius: 32px; }
+  [data-site-header] { transform: translateY(1rem); }
+  html[data-page-top] [data-site-header] { transform: none; }
+  html[data-page-top] #site-header::before { opacity: 0; }
+  .stick-under-header { margin-inline: -0.75rem; top: calc(var(--header-h, 0px) + 2rem); }
+  .list-toolbar { padding: 0.75rem; }
+}
+/* The change from the bar into the pill follows the scroll over the first 72 px, both ways (user: "seamless"). Without
+   scroll-driven animations, or with reduced motion, data-page-top above switches it at once. */
+@keyframes header-pill { from { inset: -0.375rem 0; border-radius: 0; opacity: 0; } }
+@keyframes header-drop { from { transform: none; } }
+@media (max-width: 639px) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    #site-header::before { animation: header-pill linear both; animation-timeline: scroll(root); animation-range: 0 72px; }
+    [data-site-header] { animation: header-drop linear both; animation-timeline: scroll(root); animation-range: 0 72px; }
+  }
+}
 
 /* Shelf reveal (RecordBrowser.astro): below the fold a record waits faded, so there's visibly more to scroll to, then
    rises and fades in the first time it scrolls into view. Faded, not blurred (2026-12-04): with every waiting cover
