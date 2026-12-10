@@ -3,6 +3,7 @@
 // before the page paints; this module keeps it applied (System follows the device live), keeps every picker
 // (ThemePicker: the account menu) in step, and tells settings' cards (`themechange`). Loaded on every page by the Layout.
 import { circleReveal } from './reveal';
+import { setSiteCookie } from './cookie';
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
 const device = matchMedia('(prefers-color-scheme: dark)');
@@ -27,11 +28,7 @@ function show() {
 
 /** Saves the choice and shows it; from (x, y) the new theme spreads as a circle where the browser can (reveal.ts). */
 export function setThemeChoice(choice: ThemeChoice, from?: { x: number; y: number }) {
-  // Browsers refuse Domain=localhost: locally the cookie is the host's own.
-  const site = location.hostname.endsWith('localhost') ? '' : `; domain=${location.hostname.split('.').slice(-2).join('.')}`;
-  document.cookie = choice === 'system'
-    ? `theme=; path=/; max-age=0; samesite=lax${site}`
-    : `theme=${choice}; path=/; max-age=31536000; samesite=lax${site}`;
+  setSiteCookie('theme', choice === 'system' ? null : choice);
   try { localStorage.removeItem('theme'); } catch {}
   const willBeDark = choice === 'system' ? device.matches : choice === 'dark';
   if (from && willBeDark !== dark()) circleReveal(from.x, from.y, show);

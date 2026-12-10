@@ -16,8 +16,10 @@ interface Props {
   header?: HeaderProps;
   /** The site's own line in the footer (and its one link): each site's layout sets it. */
   footer?: FooterProps;
+  /** Snow from December to February, switchable off (shared/scripts/snow.ts): music and ar-va.com's landing page. */
+  snow?: boolean;
 }
-const { title, description, noindex = false, image, header = {}, footer = {} } = Astro.props;
+const { title, description, noindex = false, image, header = {}, footer = {}, snow = false } = Astro.props;
 ---
 
 <!doctype html>
@@ -75,13 +77,19 @@ const { title, description, noindex = false, image, header = {}, footer = {} } =
         document.documentElement.classList.toggle('dark', choice ? choice === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
       })();
     </script>
+    {snow && <script is:inline>
+      // Before paint, so the Snow rows never flash: in season (lib/snow.ts `inSeason`, repeated here) and with motion
+      // allowed, `data-snow` is on or off (the `snow` cookie); without it there's no snow and no Snow rows.
+      if ([11, 0, 1].includes(new Date().getMonth()) && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+        document.documentElement.dataset.snow = /(?:^|; )snow=off/.test(document.cookie) ? 'off' : 'on';
+    </script>}
   </head>
   <body class="bg-paper text-zinc-900 transition-colors duration-300 dark:bg-zinc-950 dark:text-zinc-300 antialiased min-h-screen flex flex-col">
-    <Header {...header}><slot name="header-actions" slot="actions" /></Header>
+    <Header {...header} snow={snow}><slot name="header-actions" slot="actions" /></Header>
     <div class="flex-grow flex flex-col">
       <slot />
     </div>
     <Footer {...footer} />
-    <script>import '../scripts/grow'; import '../scripts/busy'; import '../scripts/theme';</script>
+    <script>import '../scripts/grow'; import '../scripts/busy'; import '../scripts/theme'; import '../scripts/snow';</script>
   </body>
 </html>

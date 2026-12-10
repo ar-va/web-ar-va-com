@@ -1,0 +1,8 @@
+---
+// Snow on or off (spec: claude-notes/specs/2026-12-09-snow-design.md): in the account menu and in settings, both kept in
+// step by shared/scripts/snow.ts, which the Layout loads. Its row carries `data-snow-row`, hidden out of season.
+---
+<button type="button" role="switch" aria-checked="false" aria-label="Snow" data-snow-switch
+  class="group relative h-7 w-12 shrink-0 rounded-full bg-(--well) aria-checked:bg-kikyo-600 dark:aria-checked:bg-kikyo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kikyo-500 transition-colors cursor-pointer">
+  <span aria-hidden="true" class="absolute left-0.5 top-0.5 h-6 w-6 rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.15)] group-aria-checked:translate-x-5 motion-safe:transition-transform"></span>
+</button>
