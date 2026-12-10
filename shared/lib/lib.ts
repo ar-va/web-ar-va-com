@@ -121,15 +121,64 @@ export async function oauthHeader(
   return 'OAuth ' + Object.entries(oauth).map(([k, v]) => `${pct(k)}="${pct(v)}"`).join(', ');
 }
 
-/** Discogs URLs the server will sign for a collector: their own collection, identity, and public release/master data. */
-export function signablePath(path: string, discogsUsername: string | null) {
+/** Discogs URLs the server will sign for a collector: their own collection, identity, public release/master data and
+ * the database search. The one write: adding a release to their own folder 1 (Uncategorized). */
+export function signablePath(path: string, discogsUsername: string | null, method: 'GET' | 'POST' = 'GET') {
   const u = new URL(path, 'https://api.discogs.com');
   if (u.origin !== 'https://api.discogs.com') return null;
   const user = discogsUsername ? `/users/${encodeURIComponent(discogsUsername)}/` : null;
-  const ok = u.pathname === '/oauth/identity'
-    || /^\/(releases|masters)\/\d+$/.test(u.pathname)
-    || (user !== null && [`${user}collection/fields`, `${user}collection/folders/0/releases`, `${user}wants`].includes(u.pathname));
+  const p = u.pathname;
+  const mine = (re: RegExp) => user !== null && p.startsWith(user) && re.test(p.slice(user.length));
+  const ok = method === 'POST'
+    ? mine(/^collection\/folders\/1\/releases\/\d+$/)
+    : p === '/oauth/identity' || p === '/database/search'
+      || /^\/(releases|masters)\/\d+$/.test(p) || /^\/masters\/\d+\/versions$/.test(p)
+      || mine(/^(collection\/fields|collection\/folders\/0\/releases|wants|collection\/releases\/\d+)$/);
   return ok ? u.href : null;
+}
+
+/** A typed or scanned barcode: 8 to 14 digits once spaces and dashes are gone. */
+export function barcodeOf(text: string) {
+  const digits = text.replace(/[\s-]/g, '');
+  return /^\d{8,14}$/.test(digits) ? digits : null;
+}
+
+const discogsImage = (url: unknown) => typeof url === 'string' && url.startsWith('https://i.discogs.com/') ? url : null;
+
+export interface AlbumRow { kind: 'master' | 'release'; id: number; title: string; artist: string; year: string; thumb: string | null }
+
+/** Discogs search results as albums: masters in Discogs' order, then releases that have no master, each once. */
+export function albumRows(masters: any[] | null | undefined, releases: any[] | null | undefined, max = 10): AlbumRow[] {
+  const seen = new Set<string>();
+  const rows: AlbumRow[] = [];
+  const add = (kind: AlbumRow['kind'], r: any) => {
+    if (!Number.isInteger(r?.id) || seen.has(kind + r.id) || rows.length >= max) return;
+    seen.add(kind + r.id);
+    const full = String(r.title ?? '');
+    const cut = full.indexOf(' - ');
+    rows.push({
+      kind, id: r.id, title: cut < 0 ? full : full.slice(cut + 3), artist: cut < 0 ? '' : cleanName(full.slice(0, cut)),
+      year: /^\d{4}$/.test(String(r.year ?? '')) ? String(r.year) : '', thumb: discogsImage(r.thumb),
+    });
+  };
+  for (const m of masters ?? []) add('master', m);
+  for (const r of releases ?? []) if (!r?.master_id) add('release', r);
+  return rows;
+}
+
+export interface Pressing { id: number; title: string; line: string; format: string; thumb: string | null }
+
+/** A master's version or a release search result, as a pressing row: "1959 · US · Columbia · CL 1355". */
+export function toPressing(v: any): Pressing {
+  const year = String(v.released ?? v.year ?? '').slice(0, 4);
+  const label = Array.isArray(v.label) ? v.label[0] : v.label;
+  const format = Array.isArray(v.format) ? v.format.filter((f: string) => f !== 'Vinyl').join(', ') : String(v.format ?? '');
+  return {
+    id: v.id, title: String(v.title ?? ''),
+    line: [/^\d{4}$/.test(year) && year !== '0000' ? year : '', v.country, label && cleanName(String(label)), v.catno]
+      .filter((x) => x && String(x).toLowerCase() !== 'none').join(' · '),
+    format, thumb: discogsImage(v.thumb),
+  };
 }
 
 async function aesKey(secret: string) {
