@@ -6,7 +6,7 @@ export const prerender = false;
 import Layout from '../../../layouts/Layout.astro';
 import Breadcrumbs from '../../../components/Breadcrumbs.astro';
 import Toast from '@shared/components/Toast.astro';
-import SkippingRecord from '../../../components/SkippingRecord.astro';
+import NotFound from '../../../components/NotFound.astro';
 import RecordBrowser, { type BrowserItem } from '../../../components/RecordBrowser.astro';
 import WishForm from '../../../components/WishForm.astro';
 import { loginHref } from '@shared/lib/lib';
@@ -178,7 +178,7 @@ const nomsgByEmail = q.has('nomsg') && user ? !(await channelsOf(user, 'gifts'))
         </section>
       </>
     ) : (
-      <SkippingRecord heading="Shelf not found">There’s no shelf here. <a href="/" class="text-kikyo-600 dark:text-kikyo-400 underline underline-offset-4">See all shelves</a></SkippingRecord>
+      <NotFound title="Shelf Not Found" line="There’s no shelf here." user={user} />
     )}
   </div>
 </Layout>

@@ -27,8 +27,12 @@ interface Props {
   /** Album page: the tracks found on YouTube Music, in order. The record's sound plays them (scripts/album-player.ts),
    *  with the player bar the album page renders at its end (PlayerBar.astro). */
   play?: { id: string; title: string; duration: string }[];
+  /** false: no "Listen on" menu (a not-found page's record has nothing to listen to). */
+  listen?: boolean;
+  /** A sentence in place of the "Added" line (a not-found page says why it's empty). */
+  line?: string;
 }
-const { record, artist, title, released, genres, trackCount, links, href, runtime, askAdded, play, addedPrefix = 'Added to the shelf' } = Astro.props;
+const { record, artist, title, released, genres, trackCount, links, href, runtime, askAdded, play, addedPrefix = 'Added to the shelf', listen = true, line } = Astro.props;
 // Discogs' added date is in the collector's local time: show that day, not the UTC one.
 const day = record.added.slice(0, 10);
 const added = day ? `${addedPrefix} ${formatReleased(day)}` : 'Added date unknown';
@@ -81,7 +85,7 @@ const copy = 'cursor-copy text-left [text-transform:inherit] rounded-sm hover:op
       <Heading class="min-w-0 text-3xl sm:text-5xl font-bold leading-[1.05] text-zinc-900 dark:text-white">
         {href ? <a href={href} class="hover:text-kikyo-600 dark:hover:text-kikyo-400 transition-colors">{title}</a> : <button type="button" data-copy title="Click to copy" class={copy}>{title}</button>}
       </Heading>
-      <span class="-mt-0.5 sm:mt-1"><Listen size="md" query={`${artist} ${title}`} label={`Listen to ${title}`} links={links} /></span>
+      {listen && <span class="-mt-0.5 sm:mt-1"><Listen size="md" query={`${artist} ${title}`} label={`Listen to ${title}`} links={links} /></span>}
     </div>
     {facts.length > 0 && <p class="mt-5 flex flex-wrap gap-y-1 text-zinc-700 dark:text-zinc-300">{facts.map((f) => <span class="fact">{f !== GENRES ? f : genres.length === 1 ? genres[0] : (
       <button type="button" data-genres aria-expanded="false" title="Show all genres"
@@ -92,8 +96,8 @@ const copy = 'cursor-copy text-left [text-transform:inherit] rounded-sm hover:op
       </button>
     )}</span>)}</p>}
     <p class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-zinc-500">
-      {added}
-      {askAdded && (
+      {line ?? added}
+      {askAdded && !line && (
         <button type="button" popovertarget="added-ask" title="Set the day this record joined your collection"
           class="chip text-xs [--h:1.25rem] [--pad:0.5rem] text-warning dark:text-warning-light bg-warning/10 dark:bg-warning-light/15 hover:bg-warning/20 dark:hover:bg-warning-light/25 focus-visible:outline-2 focus-visible:outline-kikyo-500 transition-colors">
           <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5M12 16.5h.01" /></svg>{day ? 'Is this date right?' : 'Add the date'}
