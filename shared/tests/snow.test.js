@@ -104,22 +104,23 @@ test('a flake already below the drift line never settles (the footer moved up ov
   assert.ok(f.y < 0);
 });
 
-test('the amount of snow is read from the cookie: off, 1 to 4, else A few (user 2026-12-10: the standard)', () => {
-  assert.equal(SNOW_DEFAULT, 1);
-  assert.equal(snowLevel(''), 1);
+test('the amount of snow is read from the cookie: off, 1 to 4, else Light, the middle stop (user 2026-12-10)', () => {
+  assert.equal(SNOW_DEFAULT, 2);
+  assert.equal(SNOW_LEVELS[SNOW_DEFAULT].name, 'Light');
+  assert.equal(snowLevel(''), 2);
   assert.equal(snowLevel('snow=off'), 0);
-  assert.equal(snowLevel('a=1; snow=2'), 2);
+  assert.equal(snowLevel('a=1; snow=3'), 3);
   assert.equal(snowLevel('snow=4'), 4);
   assert.equal(snowLevel('snow=1'), 1);
-  assert.equal(snowLevel('snow=9'), 1);
-  assert.equal(snowLevel('snow=x'), 1);
-  assert.equal(snowLevel('nosnow=4'), 1);
+  assert.equal(snowLevel('snow=9'), 2);
+  assert.equal(snowLevel('snow=x'), 2);
+  assert.equal(snowLevel('nosnow=4'), 2);
 });
 
 test('each amount is saved so that reading it back gives the same amount; the standard is saved as nothing', () => {
-  assert.deepEqual([0, 1, 2, 3, 4].map(levelCookie), ['off', null, '2', '3', '4']);
-  for (const l of [0, 2, 3, 4]) assert.equal(snowLevel('snow=' + levelCookie(l)), l);
-  assert.equal(snowLevel(''), 1);
+  assert.deepEqual([0, 1, 2, 3, 4].map(levelCookie), ['off', '1', null, '3', '4']);
+  for (const l of [0, 1, 3, 4]) assert.equal(snowLevel('snow=' + levelCookie(l)), l);
+  assert.equal(snowLevel(''), 2);
 });
 
 test('five amounts from Off to Full, about one flake in ten in front', () => {

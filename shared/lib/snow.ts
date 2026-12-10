@@ -105,9 +105,9 @@ export const SNOW_LEVELS = [
   { name: 'Full', count: 26 },
 ] as const;
 
-/** The standard amount, with nothing saved: A few (user 2026-12-10, from their phone: "I want this amount to be the
- *  standard"). */
-export const SNOW_DEFAULT = 1;
+/** The standard amount, with nothing saved: Light, the middle stop (user 2026-12-10: "the default snowflakes amount
+ *  should be like if the toggle was in the middle"; it was A few earlier that day). */
+export const SNOW_DEFAULT = 2;
 
 /** The amount saved in the `snow` cookie: `off` is 0, `1`–`4` those stops, anything else (or none) the standard. */
 export function snowLevel(cookie: string): number {
