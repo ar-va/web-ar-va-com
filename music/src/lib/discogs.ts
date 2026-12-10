@@ -2,7 +2,7 @@
 // per-address limit (measured 2026-10-27: 71 of 25 used before our first request). Instead it signs requests that
 // the collector's browser sends (src/music/sync.ts) and stores what the browser brings back.
 import { env } from 'cloudflare:workers';
-import { isReservedAddress, oauthHeader, rowChanges, safeCoverUrl, safeStreamingUrl, seal, signablePath, toReleaseDetail, toShelfRecord, unseal, type CollectionField, type Match } from '@shared/lib/lib';
+import { isReservedAddress, MATCH_KEPT_SQL, oauthHeader, rowChanges, safeCoverUrl, safeStreamingUrl, seal, signablePath, toReleaseDetail, toShelfRecord, unseal, type CollectionField, type Match } from '@shared/lib/lib';
 import { spotifyMatch } from './spotify';
 import { youtubeMatch } from './youtube';
 import { db, shelfChanged, type User } from '@shared/lib/store';
@@ -211,11 +211,16 @@ export async function backfillYoutube(user: User, limit = 10) {
   }
 }
 
-/** Stores what the browser found on Apple Music (checked) plus a Spotify lookup; only for releases on the user's shelf. */
+/**
+ * Stores what the browser found on Apple Music (checked) plus a Spotify lookup; only for releases on the user's shelf.
+ * 'shared': another collector has or wants the release and its match is fresh, so it stays (nothing is looked up).
+ */
 export async function saveMatch(user: User, releaseId: number, apple: any, artist?: unknown, title?: unknown) {
   const d = await db();
   const record = Number.isSafeInteger(releaseId) && await hasOrWants(d, user.id, releaseId);
   if (!record) return false;
+  const kept = await d.prepare(MATCH_KEPT_SQL).bind(releaseId, now() - MATCH_MAX_AGE, user.id).first<{ kept: number }>();
+  if (kept?.kept) return 'shared';
   const match: Match = {};
   const albumUrl = typeof apple?.url === 'string' ? safeStreamingUrl(apple.url, 'apple') : null;
   if (albumUrl) {
@@ -241,5 +246,5 @@ export async function saveMatch(user: User, releaseId: number, apple: any, artis
   // next visit either: a lasting failure, like expired keys, would re-match every album, and spend YouTube quota, on every visit).
   await d.prepare('INSERT OR REPLACE INTO matches (release_id, data, matched_at) VALUES (?, ?, ?)')
     .bind(releaseId, JSON.stringify(match), spotifyFailed ? now() - MATCH_MAX_AGE + 86400 : now()).run();
-  return true;
+  return 'saved';
 }

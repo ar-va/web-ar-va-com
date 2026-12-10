@@ -819,6 +819,27 @@ test('SHELF_REQUESTS_SQL: people who asked, not collectors nor the admin, newest
   assert.deepEqual(db.prepare(SHELF_REQUESTS_SQL).all(1).map((r) => [r.id, r.email]), [[6, null], [4, 'd@x.com']]);
 });
 
+test('MATCH_KEPT_SQL: a fresh match stays when another collector has or wants the release', async () => {
+  const { MATCH_KEPT_SQL } = await import('../lib/lib.ts');
+  const db = new DatabaseSync(':memory:');
+  db.exec(`CREATE TABLE users (id INTEGER PRIMARY KEY);
+    CREATE TABLE records (user_id INTEGER NOT NULL, instance_id INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (user_id, instance_id));
+    CREATE TABLE wants (user_id INTEGER NOT NULL, release_id INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (user_id, release_id));
+    CREATE TABLE matches (release_id INTEGER PRIMARY KEY, data TEXT NOT NULL, matched_at INTEGER NOT NULL);
+    INSERT INTO users VALUES (1), (2), (3);
+    INSERT INTO records VALUES (1, 10, '{"releaseId":100}'), (2, 20, '{"releaseId":100}'), (1, 11, '{"releaseId":200}'), (1, 12, '{"releaseId":300}');
+    INSERT INTO wants VALUES (2, 300, '{}');
+    INSERT INTO matches VALUES (100, '{}', 950), (200, '{}', 950), (300, '{}', 950), (400, '{}', 950);`);
+  // Collector 1 asks to match again; matches from before 900 are stale.
+  const kept = (release, user = 1, stale = 900) => db.prepare(MATCH_KEPT_SQL).get(release, stale, user)?.kept === 1;
+  assert.equal(kept(100), true); // collector 2 has it on the shelf too
+  assert.equal(kept(300), true); // collector 2 wants it
+  assert.equal(kept(200), false); // only collector 1 has it
+  assert.equal(kept(400), false); // nobody else has it
+  assert.equal(kept(100, 1, 960), false); // stale: anyone may match it again
+  assert.equal(kept(500), false); // not matched yet
+});
+
 test('toolbarOpacity: full until the toolbar lets go, then gone over 24 px', () => {
   for (const left of [-10, 0, 0.5]) assert.equal(toolbarOpacity(left), 1);
   assert.equal(toolbarOpacity(6), 0.75);

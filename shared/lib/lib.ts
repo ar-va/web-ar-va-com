@@ -939,6 +939,17 @@ export interface Match {
   youtube?: { url?: string | null; tracks: { title: string; url: string; views: number }[] } | null;
 }
 
+/**
+ * A release's match (?1) is shared by every collector who has or wants it: `kept` is 1 when it stays, because it's
+ * newer than ?2 (stale before then) and someone other than ?3 has or wants the release (audit 2026-12-10: one
+ * collector's "Match again" changed, or emptied, another's links). Asked per user, so the shelves' indexes are used,
+ * and only for a fresh match (in the result, not the WHERE, which SQLite would run for every automatic match too).
+ */
+export const MATCH_KEPT_SQL = `SELECT EXISTS (SELECT 1 FROM users u WHERE u.id != ?3
+  AND (EXISTS (SELECT 1 FROM records WHERE user_id = u.id AND json_extract(data, '$.releaseId') = ?1)
+    OR EXISTS (SELECT 1 FROM wants WHERE user_id = u.id AND release_id = ?1))) AS kept
+  FROM matches WHERE release_id = ?1 AND matched_at > ?2`;
+
 /** For comparing names across catalogues: no accents, case, punctuation or "(Deluxe…)"-style suffixes. */
 export const normalizeName = (s: string) => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
   .replace(/[‘’'`]/g, '').replace(/\s*[([](deluxe|remaster|expanded|anniversary|edition|bonus|explicit|clean)[^)\]]*[)\]]/g, '')
