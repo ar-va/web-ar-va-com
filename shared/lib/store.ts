@@ -2,7 +2,7 @@
 import { env } from 'cloudflare:workers';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { AstroCookies } from 'astro';
-import { activeLink, type ShelfRequest, type AdminCounts, SHELF_REQUESTS_SQL, ADMIN_COUNTS_SQL, escapeHtml, channelsFor, PHOTO_SQL, TELEGRAM_LINKED_SQL, TELEGRAM_LOGIN_SQL, TELEGRAM_REMOVED_SQL, commentNotices, connectCodeEmail, loginCodeEmail, loginCodeHash, readSigned, signed, type Channel, type NoticeTopic, LOGIN_CODE_SQL, LOGIN_CODES_PER_WINDOW, LOGIN_TRIES_PER_DAY, nameKey, newLoginCode, NOTICE_VERBS, NOTIFICATIONS_SQL, POST_COMMENTS_SQL, SHELF_THREAD, SITE_COMMENTS_SQL, COMMENTS_OFF, COMMENTS_OFF_SQL, mergeCommentPages, type CommentCursor, seenUpTo, toSiteComment, type NoticeKind, randomToken, seal, sha256, shelfView, siteDomain, unseal, type Match, type Overrides, type ReleaseDetail, type ShelfRecord } from './lib';
+import { activeLink, type ShelfRequest, type AdminCounts, SHELF_REQUESTS_SQL, ADMIN_COUNTS_SQL, escapeHtml, channelsFor, PHOTO_SQL, TELEGRAM_LINKED_SQL, TELEGRAM_LOGIN_SQL, TELEGRAM_REMOVED_SQL, commentNotices, connectCodeEmail, loginCodeEmail, loginCodeHash, loginSend, readSigned, signed, type Channel, type NoticeTopic, LOGIN_CODE_SQL, LOGIN_CODES_PER_WINDOW, LOGIN_TRIES_PER_DAY, nameKey, newLoginCode, NOTICE_VERBS, NOTIFICATIONS_SQL, POST_COMMENTS_SQL, SHELF_THREAD, SITE_COMMENTS_SQL, COMMENTS_OFF, COMMENTS_OFF_SQL, mergeCommentPages, type CommentCursor, seenUpTo, toSiteComment, type NoticeKind, randomToken, seal, sha256, shelfView, siteDomain, unseal, type Match, type Overrides, type ReleaseDetail, type ShelfRecord } from './lib';
 import { notify, sendEmail } from './notify';
 
 // Tables are created lazily (no migration step in the deploy).
@@ -203,16 +203,19 @@ const codeKey = () => env.TELEGRAM_BOT_TOKEN ?? '';
 
 /**
  * Emails a new login code and login link (`link` turns the link's random key into its address), unless this address
- * already had 3 in the last 15 minutes ('failed': the email didn't go). The link's key is stored hashed like the code.
+ * already had 3 in the last 15 minutes ('failed': the email didn't go; 'link': the link only, past the day's wrong
+ * codes). The link's key is stored hashed like the code.
  */
-export async function requestLoginCode(email: string, link: (key: string) => string): Promise<'sent' | 'wait' | 'locked' | 'failed'> {
+export async function requestLoginCode(email: string, link: (key: string) => string): Promise<'sent' | 'link' | 'wait' | 'failed'> {
   const code = newLoginCode();
   const key = randomToken();
   const row = await (await db()).prepare(LOGIN_CODE_SQL)
     .bind(email, await loginCodeHash(code, email, codeKey()), now() + CODE_SECONDS, now(), await linkHash(key), null).first<{ sends: number; tries: number }>();
-  if (!row || row.sends > LOGIN_CODES_PER_WINDOW) return 'wait';
-  if (row.tries >= LOGIN_TRIES_PER_DAY) return 'locked';
-  return (await sendEmail(email, loginCodeEmail(code, link(key)))) ? 'sent' : 'failed';
+  const send = row ? loginSend(row) : 'wait';
+  if (send === 'wait') return 'wait';
+  // Past the day's wrong codes the email has the link only ('link'): typed codes stay refused (checkLoginCode).
+  if (!await sendEmail(email, loginCodeEmail(send === 'code' ? code : null, link(key)))) return 'failed';
+  return send === 'code' ? 'sent' : 'link';
 }
 
 // A login link's key (128 random bits: no tries to count) is looked up by its hash alone.

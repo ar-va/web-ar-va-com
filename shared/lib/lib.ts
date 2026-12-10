@@ -690,6 +690,13 @@ export const LOGIN_CODE_WINDOW = 900;
  */
 export const LOGIN_TRIES_PER_DAY = 10;
 /**
+ * What a request for a login email gets, from LOGIN_CODE_SQL's answer: nothing past 3 in 15 minutes ('wait'); past the
+ * day's wrong codes the login link only, which can't be guessed (audit 2026-12-10: no email at all then let anyone who
+ * typed 10 wrong codes lock the owner out for a day, every day).
+ */
+export const loginSend = (row: { sends: number; tries: number }) =>
+  row.sends > LOGIN_CODES_PER_WINDOW ? 'wait' : row.tries >= LOGIN_TRIES_PER_DAY ? 'link' : 'code';
+/**
  * Stores a new login code and login link for an address (bound: email, code hash, expires at, now, link hash, and the
  * account a code to connect the address is for, else NULL) and returns how many codes it got
  * in the current 15-minute window, and the wrong tries of the day so far. Past 3, the stored code stays as it was and the
@@ -764,14 +771,18 @@ export function toEmail(m: { text: string; buttons?: ({ text: string; url: strin
  * can't use it up), then the code alone on a Mist box in Plex Mono for typing on another device, left-aligned with the
  * text (the brand's rule).
  */
-export function loginCodeEmail(code: string, link: string) {
-  const after = 'Both work for 10 minutes. If you didn’t ask for this, ignore this email: nobody can log in without it.';
+export function loginCodeEmail(code: string | null, link: string) {
+  const after = `${code ? 'Both work' : 'It works'} for 10 minutes. If you didn’t ask for this, ignore this email: nobody can log in without it.`;
   const body = '<p style="margin:0">Log in to ar-va.com with one tap:</p>'
     + `<p style="margin:16px 0 24px"><a href="${escapeHtml(link)}" style="display:inline-block;padding:12px 28px;border-radius:999px;background:${MAIL.kikyo};color:#FFFFFF;text-decoration:none;font-size:16px;font-weight:600">Log in</a></p>`
-    + '<p style="margin:0">Or type this code:</p>'
-    + `<p style="margin:12px 0 16px;padding:16px 20px;background:${MAIL.mist};border-radius:16px;font-family:'IBM Plex Mono',Menlo,monospace;font-size:32px;letter-spacing:0.25em;color:${MAIL.text}">${code}</p>`
+    + (code ? '<p style="margin:0">Or type this code:</p>'
+      + `<p style="margin:12px 0 16px;padding:16px 20px;background:${MAIL.mist};border-radius:16px;font-family:'IBM Plex Mono',Menlo,monospace;font-size:32px;letter-spacing:0.25em;color:${MAIL.text}">${code}</p>` : '')
     + `<p style="margin:0">${after}</p>`;
-  return { subject: `${code} is your ar-va.com code`, html: emailFrame(body, null), text: `Log in: ${link}\n\nOr type this code: ${code}\n\n${after}` };
+  return {
+    subject: code ? `${code} is your ar-va.com code` : 'Your ar-va.com login link',
+    html: emailFrame(body, null),
+    text: `Log in: ${link}\n\n${code ? `Or type this code: ${code}\n\n` : ''}${after}`,
+  };
 }
 
 /**
