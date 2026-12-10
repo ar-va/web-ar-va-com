@@ -66,9 +66,9 @@ export async function setUsername(user: User, username: string) {
 }
 
 /** A signed GET for one of the URLs `signablePath` allows, or null. */
-export async function signFor(user: User, path: string) {
-  const url = signablePath(path, user.discogs_username);
-  return url && user.discogs_token ? signed('GET', url, await tokenOf(user)) : null;
+export async function signFor(user: User, path: string, method: 'GET' | 'POST' = 'GET') {
+  const url = signablePath(path, user.discogs_username, method);
+  return url && user.discogs_token ? signed(method, url, await tokenOf(user)) : null;
 }
 
 // ---- What the browser brings back ----
@@ -111,6 +111,24 @@ export async function saveCollection(user: User, fields: CollectionField[], item
   await closeOwnedReservations(user);
   await d.prepare('UPDATE users SET collection_hash = ? WHERE id = ?').bind(hash, user.id).run();
   return { count: next.size, missing: await missingReleases(user) };
+}
+
+/** One copy the collector just added to Discogs from the site ("Add a record"): on the shelf at once, without waiting
+ *  for the next collection upload, which will find it unchanged. */
+export async function saveAdded(user: User, fields: CollectionField[], item: any) {
+  if (!Array.isArray(fields) || typeof item?.basic_information !== 'object' || !item.basic_information) throw new Error('Unexpected collection data');
+  const r = toShelfRecord(item, fields);
+  if (!Number.isSafeInteger(r.instanceId) || !Number.isSafeInteger(r.releaseId)) throw new Error('Unexpected collection data');
+  const d = await db();
+  // collection_hash: the next upload is read in full; shelf_version: the shelf page's cache key changes (shelfData).
+  const [, row] = await d.batch<{ record_count: number }>([
+    d.prepare(`INSERT INTO records (user_id, instance_id, data) VALUES (?, ?, ?)
+      ON CONFLICT (user_id, instance_id) DO UPDATE SET data = excluded.data`).bind(user.id, r.instanceId, JSON.stringify(r)),
+    d.prepare(`UPDATE users SET collection_hash = NULL, shelf_version = shelf_version + 1,
+      record_count = (SELECT COUNT(*) FROM records WHERE user_id = ?1) WHERE id = ?1 RETURNING record_count`).bind(user.id),
+  ]);
+  await closeOwnedReservations(user);
+  return { instanceId: r.instanceId, count: row.results[0]?.record_count ?? 0, missing: await missingReleases(user) };
 }
 
 /**
