@@ -45,15 +45,15 @@ export function albumPlayer(tracks: Track[], halt: () => void) {
   let fade = 0;
   // Tracks YouTube won't play on this page (its owner blocks other sites: error 150, e.g. a label's "Topic" tracks, user
   // 2026-12-05: the album skipped to side B in silence). They're dimmed in the tracklist and the queue, skipped, and the
-  // bar says so once the next track starts.
+  // bar says so at once (user 2026-12-10): the queue row reads "Won’t play", the note names the track until the next plays.
   const refused = new Set<number>();
-  let skipped = 0; // refused since the last track that played
+  let skipped = 0; // refused since the last track that played (autoplay's check waits while it skips)
   const title = $('[data-bar-title]'), note = $('[data-bar-note]');
   const seek = $<HTMLInputElement>('[data-bar-seek]'), card = $('[data-bar-card]');
   const nexts = [...document.querySelectorAll<HTMLButtonElement>('[data-bar-next]')]; // the mini row's and the full card's
+  const prevBtn = $<HTMLButtonElement>('[data-bar-prev]');
   const items = [...document.querySelectorAll<HTMLElement>('[data-bar-go]')];
   const say = (text: string) => { if (note) note.textContent = text || note.dataset.artist || ''; };
-  const skipNote = () => (skipped ? `Skipped ${skipped} track${skipped === 1 ? '' : 's'} YouTube won’t play here` : '');
   // The next track YouTube may play, going forward (1) or back (−1) from i.
   const step = (i: number, d: number) => { do i += d; while (refused.has(i)); return i; };
   let current = -1;
@@ -66,7 +66,11 @@ export function albumPlayer(tracks: Track[], halt: () => void) {
     document.title = on && tracks[current] ? `▶ ${tracks[current].title} · ${pageTitle}` : pageTitle;
     for (const [link, href] of icons) link.href = on ? RECORD_ICON : href;
   };
-  const canNext = () => nexts.forEach((b) => { b.disabled = step(current, 1) >= tracks.length; });
+  // Previous / next are greyed out with no playable track that way (user 2026-12-10: Previous on the first track).
+  const canStep = () => {
+    nexts.forEach((b) => { b.disabled = step(current, 1) >= tracks.length; });
+    if (prevBtn) prevBtn.disabled = step(current, -1) < 0;
+  };
   // Mute (the bar's speaker button, key M): YouTube's own mute, so the fades' volume is kept for unmuting; the needle
   // stays quiet too. This page only.
   let muted = false;
@@ -108,12 +112,12 @@ export function albumPlayer(tracks: Track[], halt: () => void) {
     const first = current < 0;
     current = i;
     if (title) title.textContent = tracks[i].title;
-    // A new track slides in (not on load, not with reduced motion).
-    if (!first && title && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    // A new track slides in (not on load, not with reduced motion, not while the player's swipe slides it in).
+    if (!first && title && !card?.hasAttribute('data-swiping') && !matchMedia('(prefers-reduced-motion: reduce)').matches)
       title.animate([{ opacity: 0, transform: 'translateY(0.4rem)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
     // The queue's rows and the tracklist's play buttons: matched by their track number, not their order on the page.
     items.forEach((b) => b.setAttribute('aria-current', String(Number(b.dataset.barGo) === i)));
-    canNext();
+    canStep();
     if (onTab) tab(true);
   };
   show(0);
@@ -172,7 +176,7 @@ export function albumPlayer(tracks: Track[], halt: () => void) {
         onStateChange: (e: { data: number }) => {
           if (e.data === PLAYING) {
             if (!wanted) return player.pauseVideo();
-            say(skipNote());
+            say('');
             skipped = 0;
             tab(true);
             if (fadeMs) { ramp(level, fadeMs); fadeMs = 0; }
@@ -187,10 +191,18 @@ export function albumPlayer(tracks: Track[], halt: () => void) {
           const i = at >= 0 ? at : playing();
           refused.add(i);
           skipped++;
-          for (const b of items) if (Number(b.dataset.barGo) === i) { b.dataset.refused = ''; b.title = 'YouTube won’t play this track here'; }
-          canNext();
-          if (refused.size >= tracks.length) { wanted = false; tab(false); liftNeedle(0, true); say('YouTube won’t play this album here'); }
-          else if (i >= tracks.length - 1) { say(skipNote()); skipped = 0; end(); }
+          for (const b of items) if (Number(b.dataset.barGo) === i) {
+            b.dataset.refused = '';
+            b.title = 'YouTube won’t play this track here';
+            const len = b.querySelector('[data-bar-len]');
+            if (len) len.textContent = 'Won’t play';
+          }
+          canStep();
+          const last = i >= tracks.length - 1;
+          if (refused.size >= tracks.length) say('YouTube won’t play this album here');
+          else if (tracks[i]) say(`“${tracks[i].title}” won’t play here${last ? '' : ', skipping'}`);
+          if (refused.size >= tracks.length) { wanted = false; tab(false); liftNeedle(0, true); }
+          else if (last) { skipped = 0; end(); }
           else player.nextVideo();
         },
       },
@@ -227,6 +239,8 @@ export function albumPlayer(tracks: Track[], halt: () => void) {
       const i = step(current, -1);
       return player && (player.getCurrentTime() > 3 || i < 0) ? player.seekTo(0, true) : go(Math.max(0, i));
     },
+    /** The player's swipe right: the playable track before, never a restart (nothing when there's none). */
+    back: () => { const i = step(current, -1); if (i >= 0) go(i); },
     /** Keyboard ↑ / ↓: moves the bar's volume slider (also when it's hidden on phones), with all its rules. */
     volumeBy: (d: number) => {
       if (!volume) return;

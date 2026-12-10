@@ -5,7 +5,7 @@
 // title's most played video. That costs 201 of the 10,000 daily quota units per album; a failed call leaves the album
 // for a later try.
 import { env } from 'cloudflare:workers';
-import { artistKey, firstArtist, normalizeName, pickAlbum, playCount, type Match } from '@shared/lib/lib';
+import { artistKey, firstArtist, isoLength, normalizeName, pickAlbum, playCount, trackLength, youtubeId, type Match } from '@shared/lib/lib';
 import type { AlbumLookup } from '@shared/lib/wishlist';
 
 const key = () => (env as Record<string, string | undefined>).YOUTUBE_API_KEY;
@@ -75,11 +75,33 @@ async function findAlbum(artist: string, title: string) {
   return (pickAlbum(found, artist, title) ?? (firstArtist(artist) !== artist ? pickAlbum(found, firstArtist(artist), title) : null))?.id ?? null;
 }
 
-/** An album page's tracks: title, YouTube Music link and plays. */
+/** An album page's tracks: title, YouTube Music link, plays and length ("" when the page has none). */
 async function albumTracks(browseId: string) {
   return rows(await music('browse', { browseId }))
     .filter((r) => r.videoId && r.cols[0])
-    .map((r) => ({ title: r.cols[0], url: `https://music.youtube.com/watch?v=${r.videoId}`, views: playCount(r.cols.find((c) => /plays?\b/i.test(c)) ?? '') }));
+    .map((r) => ({ title: r.cols[0], url: `https://music.youtube.com/watch?v=${r.videoId}`, views: playCount(r.cols.find((c) => /plays?\b/i.test(c)) ?? ''), duration: trackLength(r.fixed[0]) }));
+}
+
+/**
+ * Lengths for a match saved before they were kept (2026-12-10), its links unchanged: from its album page when it has
+ * one (no quota), the rest from the official API (1 unit). Tracks not found get "" (asked); undefined = failed, try
+ * again later.
+ */
+export async function youtubeLengths(youtube: NonNullable<Match['youtube']>) {
+  const lengths = new Map<string, string>();
+  try {
+    const album = youtube.url?.match(/\/browse\/(MPREb_[\w-]+)/)?.[1];
+    if (album) for (const t of await albumTracks(album)) lengths.set(t.url, t.duration);
+    const rest = youtube.tracks.filter((t) => !lengths.get(t.url)).map((t) => youtubeId(t.url)).filter(Boolean).slice(0, 50);
+    if (rest.length && key()) {
+      const { items = [] } = await api(`videos?part=contentDetails&id=${rest.join(',')}`);
+      for (const v of items) lengths.set(`https://music.youtube.com/watch?v=${v.id}`, isoLength(v.contentDetails?.duration ?? ''));
+    }
+  } catch (e) {
+    console.log(`youtube lengths failed for ${youtube.url}: ${e instanceof Error ? e.message : e}`);
+    return undefined;
+  }
+  return youtube.tracks.map((t) => ({ ...t, duration: lengths.get(t.url) ?? '' }));
 }
 
 /** Albums for words typed in the wishlist's box: YouTube Music's own "Albums" search, best first. */
@@ -123,7 +145,7 @@ export async function youtubeAlbum(id: string): Promise<AlbumLookup | null> {
     // The thumbnail is served at any size by its name.
     cover: typeof thumbs.at(-1)?.url === 'string' ? thumbs.at(-1).url.replace(/=w\d+-h\d+/, '=w600-h600') : null,
     link: `https://music.youtube.com/browse/${browseId}`,
-    tracks: rows(data).filter((r) => r.videoId && r.cols[0]).map((r) => ({ title: r.cols[0], duration: r.fixed[0] ?? '', url: `https://music.youtube.com/watch?v=${r.videoId}` })),
+    tracks: rows(data).filter((r) => r.videoId && r.cols[0]).map((r) => ({ title: r.cols[0], duration: trackLength(r.fixed[0]), url: `https://music.youtube.com/watch?v=${r.videoId}` })),
   };
 }
 
@@ -149,22 +171,24 @@ export async function youtubeMatch(artist: string, title: string): Promise<Match
 }
 
 /** The official API's way: the artist's Topic channel, searched for the album title; undefined = not configured or failed. */
-async function topicMatch(artist: string, title: string): Promise<{ tracks: { title: string; url: string; views: number }[] } | null | undefined> {
+async function topicMatch(artist: string, title: string): Promise<{ tracks: NonNullable<Match['youtube']>['tracks'] } | null | undefined> {
   if (!key()) return undefined;
   try {
     const channel = (await topicChannel(artist)) ?? (firstArtist(artist) !== artist ? await topicChannel(firstArtist(artist)) : undefined);
     if (!channel) return null;
     const { items: found = [] } = await api(`search?part=snippet&type=video&maxResults=50&channelId=${channel}&q=${encodeURIComponent(title)}`);
     if (!found.length) return null;
-    const { items: stats = [] } = await api(`videos?part=statistics&id=${found.map((i: any) => i.id.videoId).join(',')}`);
-    const views = new Map<string, number>(stats.map((v: any) => [v.id, Number(v.statistics?.viewCount ?? 0)]));
+    // Lengths come with the same call (contentDetails costs no extra quota).
+    const { items: stats = [] } = await api(`videos?part=statistics,contentDetails&id=${found.map((i: any) => i.id.videoId).join(',')}`);
+    const videos = new Map<string, any>(stats.map((v: any) => [v.id, v]));
     // One entry per title, its most played version (remasters and alternate takes share a title).
-    const best = new Map<string, { title: string; url: string; views: number }>();
+    const best = new Map<string, { title: string; url: string; views: number; duration: string }>();
     for (const i of found) {
       const t = decode(i.snippet.title);
-      const v = views.get(i.id.videoId) ?? 0;
+      const video = videos.get(i.id.videoId);
+      const v = Number(video?.statistics?.viewCount ?? 0);
       const k = normalizeName(t);
-      if ((best.get(k)?.views ?? -1) < v) best.set(k, { title: t, url: `https://music.youtube.com/watch?v=${i.id.videoId}`, views: v });
+      if ((best.get(k)?.views ?? -1) < v) best.set(k, { title: t, url: `https://music.youtube.com/watch?v=${i.id.videoId}`, views: v, duration: isoLength(video?.contentDetails?.duration ?? '') });
     }
     return { tracks: [...best.values()] };
   } catch (e) {

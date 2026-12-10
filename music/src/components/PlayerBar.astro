@@ -4,7 +4,7 @@
 // One compact row (the user liked the mini view and dropped the full card and Repeat): cover and track, then previous /
 // play / next in their own pill and volume (a slider rises above it on hover; a click mutes). The progress is a thin
 // line along the card's bottom that shows its knob on hover and can be dragged. Clicking the track (or Q) unfolds the
-// queue inside the card: the row slides up, the list sits between it and the progress line. (A Queue button was
+// queue inside the card: the row slides up, the progress line moves under it and the list below. (A Queue button was
 // dropped, user 2026-11-21: the track does it.)
 interface Props {
   tracks: { id: string; title: string; duration: string }[]; artist: string; cover: string | null;
@@ -34,9 +34,9 @@ const side = `w-9 h-9 sm:w-10 sm:h-10 ${base} bg-[var(--well)] hover:bg-[var(--w
        over the plain page (user 2026-11-21: the player's rim should glow like the toolbar's over covers); the card's
        0.85 inside only shows a hint of it. Kept the card's height by the script below. -->
   {cover && <div data-bar-ambient aria-hidden="true" class="player-ambient absolute right-0 bottom-3 w-full h-[4.25rem] rounded-3xl overflow-hidden"><img src={cover} alt="" /></div>}
-  <!-- Minimised (.mini, user 2026-11-21): the cover, or a swipe / drag right, shrinks it to the cover and the previous /
-       play / next pill at the right, at the same height; the cover again, a swipe left, or music started from the page
-       (the record, a track) bring it back. -->
+  <!-- Minimised (.mini, user 2026-11-21): the cover (or a swipe down, user 2026-12-10) shrinks it to the cover and the
+       previous / play / next pill at the right, at the same height; the cover again, or music started from the page
+       (the record, a track), bring it back. Swipes sideways change the track (user 2026-12-10, see the script). -->
   <section data-bar-card aria-label="Album player" class="player-card glass pointer-events-auto absolute inset-x-0 bottom-3 rounded-3xl pl-2.5 pr-2.5 pt-2.5 pb-3.5">
     <!-- Both ends 11 px in (its 1 px rim + 10 px): the cover and the last control match (2026-12-05; a circle at the
          same distance already looks a little further off than the cover's square, so more on the right looked lopsided). -->
@@ -55,7 +55,7 @@ const side = `w-9 h-9 sm:w-10 sm:h-10 ${base} bg-[var(--well)] hover:bg-[var(--w
         </span>
       </button>
       <button type="button" data-bar-expand aria-expanded="false" aria-controls="player-queue" aria-keyshortcuts="Q" title="Show the queue (Q)"
-        class="mini-hide min-w-0 flex-1 text-left rounded-lg cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kikyo-500">
+        class="mini-hide min-w-0 flex-1 overflow-hidden text-left rounded-lg cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kikyo-500">
         <span class="block" aria-live="polite">
           <span data-bar-title class="block truncate text-[0.9375rem] font-semibold leading-5 text-zinc-900 dark:text-white">{tracks[0].title}</span>
           <span data-bar-note data-artist={artist} class="block truncate text-sm leading-5 text-zinc-500">{artist}</span>
@@ -66,7 +66,7 @@ const side = `w-9 h-9 sm:w-10 sm:h-10 ${base} bg-[var(--well)] hover:bg-[var(--w
         <!-- Previous / play / next together in a pill. -->
         <!-- px-1: the end buttons sit as far from the sides as from the top and bottom, concentric with the round ends. -->
         <div class="flex items-center gap-0.5 rounded-full bg-[var(--well)] px-1 py-0.5">
-          <button type="button" data-bar-prev aria-label="Previous track" aria-keyshortcuts="Shift+ArrowLeft" title="Previous track (Shift+←)" class={`${icon} motion-safe:active:-translate-x-0.5`}>
+          <button type="button" data-bar-prev aria-label="Previous track" aria-keyshortcuts="Shift+ArrowLeft" title="Previous track (Shift+←)" disabled class={`${icon} motion-safe:active:-translate-x-0.5`}>
             <svg class="w-[1.125rem] h-[1.125rem]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="2.6" height="14" rx="1" /><path d="M19 5.5v13L8.5 12z" /></svg>
           </button>
           <button type="button" data-bar-play aria-pressed="false" aria-label="Play" aria-keyshortcuts="Space K" title="Play (Space)" class={`${playBtn} group`}>
@@ -96,11 +96,12 @@ const side = `w-9 h-9 sm:w-10 sm:h-10 ${base} bg-[var(--well)] hover:bg-[var(--w
       </div>
     </div>
 
-    <!-- The queue unfolds between the track and the progress line; the card grows upward as it opens. -->
+    <!-- The queue unfolds under the track and the progress line (which moves up there, in the divider's place, user
+         2026-12-10); the card grows upward as it opens. -->
     <!-- mini-hide: even closed, its long track titles count toward the card's width, so minimised it couldn't shrink. -->
     <div id="player-queue" class="player-queue mini-hide -mx-2" inert>
       <div class="min-h-0 overflow-hidden px-2">
-        <div class="mt-3 mb-1 border-t border-zinc-200/70 dark:border-white/10 pt-2">
+        <div class="mt-3 mb-1 pt-2">
           <p class="pb-1.5 flex items-baseline justify-between gap-3 text-xs text-zinc-500">
             <span class="font-medium text-zinc-700 dark:text-zinc-300">Queue</span>
             <span>{tracks.length} track{tracks.length === 1 ? '' : 's'} from YouTube Music</span>
@@ -111,7 +112,7 @@ const side = `w-9 h-9 sm:w-10 sm:h-10 ${base} bg-[var(--well)] hover:bg-[var(--w
                 <button type="button" data-bar-go={i} class="group w-full flex items-baseline gap-3 rounded-xl px-2 py-2 text-left text-sm cursor-pointer text-zinc-700 dark:text-zinc-300 hover:bg-[var(--well)] aria-[current=true]:bg-[var(--on-bg)] aria-[current=true]:text-[var(--on-text)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-kikyo-500 motion-safe:active:scale-[0.98] transition-[transform,background-color,color] duration-150">
                   <span class="w-5 shrink-0 font-mono text-xs text-zinc-500 group-aria-[current=true]:text-inherit">{i + 1}</span>
                   <span class="flex-1 min-w-0 truncate">{t.title}</span>
-                  <span class="font-mono text-xs text-zinc-500 group-aria-[current=true]:text-inherit">{t.duration}</span>
+                  <span data-bar-len class="font-mono text-xs text-zinc-500 group-aria-[current=true]:text-inherit">{t.duration}</span>
                 </button>
               </li>
             ))}
@@ -120,7 +121,8 @@ const side = `w-9 h-9 sm:w-10 sm:h-10 ${base} bg-[var(--well)] hover:bg-[var(--w
       </div>
     </div>
 
-    <!-- The progress: a thin line along the bottom; a taller invisible hit area, the knob on hover, drag to seek. -->
+    <!-- The progress: a thin line along the bottom (the queue open: under the track); a taller invisible hit area, the
+         knob on hover, drag to seek. -->
     <input data-bar-seek type="range" min="0" max="0" value="0" step="1" disabled aria-label="Position in the track" aria-keyshortcuts="ArrowLeft ArrowRight"
       class="player-seek player-progress" />
   </section>
@@ -192,18 +194,15 @@ const side = `w-9 h-9 sm:w-10 sm:h-10 ${base} bg-[var(--well)] hover:bg-[var(--w
   const miniBtn = document.querySelector<HTMLElement>('[data-bar-mini]');
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   function isMini() { return !!card?.classList.contains('mini'); }
-  /** Minimises / restores the card (`on`), or with `settle` springs it back to its current state after a drag. Only its
-   *  width moves, its right edge staying put: nothing slides sideways, so nothing pokes past the screen's edge (on a
+  /** Minimises / restores the card (`on`). Only its width moves, its right edge staying put: nothing slides sideways, so nothing pokes past the screen's edge (on a
    *  phone that widened the page, the browser zoomed out to fit it, and the bottom-pinned player dropped; user
    *  2026-11-21), and the blurred cover behind (sized to the card) stays under it. */
-  function setMini(on: boolean, settle = false) {
-    if (!card || (on === isMini() && !settle)) return;
-    const toggling = on !== isMini();
+  function setMini(on: boolean) {
+    if (!card || on === isMini()) return;
     if (on) openQueue(false);
     const from = card.offsetWidth; // mid-spring or mid-drag too: the spring starts where the card is now
     // A toggle still springing: stop it, or its ending would un-anchor the card in the middle of this one.
     card.getAnimations().forEach((a) => a.cancel());
-    card.style.left = card.style.width = ''; // a drag's stretch
     card.classList.add('anchor-right');
     card.classList.toggle('mini', on);
     miniBtn?.setAttribute('aria-expanded', String(!on));
@@ -217,7 +216,7 @@ const side = `w-9 h-9 sm:w-10 sm:h-10 ${base} bg-[var(--well)] hover:bg-[var(--w
     if (still() || from === to) { card.classList.remove('anchor-right'); card.style.overflow = ''; return; }
     card.style.overflow = 'hidden';
     const a = card.animate([{ width: `${from}px` }, { width: `${to}px` }], { duration: DURATION, easing: spring });
-    if (!on && toggling) card.querySelectorAll<HTMLElement>('.mini-hide').forEach((el) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: 60, easing: 'ease-out', fill: 'backwards' }));
+    if (!on) card.querySelectorAll<HTMLElement>('.mini-hide').forEach((el) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: 60, easing: 'ease-out', fill: 'backwards' }));
     a.finished.then(() => { card.style.overflow = ''; card.classList.remove('anchor-right'); }, () => {});
   }
   // The cover: its click is its own (the row would also act on it).
@@ -225,51 +224,110 @@ const side = `w-9 h-9 sm:w-10 sm:h-10 ${base} bg-[var(--well)] hover:bg-[var(--w
   // Music started from the page (the record, a track in the tracklist): the full player comes back (RecordHero).
   document.addEventListener('player:show', () => setMini(false));
 
-  // Swipe (touch) or drag (mouse) sideways, horizontally only: the full card's left edge follows the finger to the right
-  // (it narrows toward where it minimises), the minimised one stretches out to the left; the right edge never moves and
-  // the other way does nothing. Let go past a quarter of its width (or 60 px) and it minimises / comes back, otherwise
-  // it springs back. Sliders, the queue's list and vertical scrolling (touch-action: pan-y) are left alone; a drag
-  // doesn't count as a click.
-  let drag: { x: number; y: number; id: number; dx: number; w: number; active: boolean } | null = null;
+  // Swipe (touch) or drag (mouse) sideways (user 2026-12-10, like a music app's): left = the next track, right = the one
+  // before, on the full and the minimised player. The track's title (minimised: the cover's picture) follows the finger
+  // inside its own box; let go past min(60 px, a quarter of the card) or with a quick flick and the track changes, the
+  // new one sliding in from the other side; otherwise it springs back, and with no track that way it only gives a third.
+  // Swipe down (user 2026-12-10), one step a swipe: the open queue closes, the closed player minimises; the player
+  // follows at half the finger's pace, past 60 px or a flick it acts, otherwise it springs back. In the queue's list only
+  // from its top (else the list scrolls), and never sideways there. Sliders and the page's scrolling (touch-action,
+  // below) are left alone; a swipe isn't also a click. Reduced motion: nothing follows or slides, it just acts.
+  const nextBtn = document.querySelector<HTMLButtonElement>('[data-bar-next]');
+  const prevBtn = document.querySelector<HTMLButtonElement>('[data-bar-prev]');
+  const moving = () => (isMini() ? miniBtn?.querySelector('img') : expandBtn?.firstElementChild) as HTMLElement | null | undefined;
+  // A way is open when its button isn't greyed out (album-player: no playable track that way).
+  const canGo = (dx: number) => !(dx < 0 ? nextBtn : prevBtn)?.disabled;
+  const swipe = (dx: number) => document.dispatchEvent(new CustomEvent('player:swipe', { detail: dx < 0 ? 1 : -1 }));
+  type Drag = { x: number; y: number; id: number; dx: number; dy: number; axis: 'x' | 'y' | null; inQueue: boolean; inList: boolean; trail: [number, number, number][] };
+  let drag: Drag | null = null;
   let dragged = false;
   card?.addEventListener('pointerdown', (e) => {
+    if (!e.isPrimary) return; // a second finger leaves the first one's swipe alone (review 2026-12-10)
     dragged = false;
-    if (e.button !== 0 || (e.target as Element).closest('input, #player-queue')) return;
-    drag = { x: e.clientX, y: e.clientY, id: e.pointerId, dx: 0, w: card.offsetWidth, active: false };
+    drag = null;
+    const at = e.target as Element;
+    if (e.button !== 0 || card.hasAttribute('data-swiping') || at.closest('input')) return;
+    // trail: [time, dx, dy] of the last 100 ms, from the touch-down (a flick can be a single move event).
+    drag = { x: e.clientX, y: e.clientY, id: e.pointerId, dx: 0, dy: 0, axis: null, inQueue: !!at.closest('#player-queue'), inList: !!at.closest('[data-bar-list]'), trail: [[e.timeStamp, 0, 0]] };
   });
   card?.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
+    // Let go outside the card (a mouse that left it before the drag took hold): over it again, the drag is over.
+    if (!(e.buttons & 1)) { drag = null; return; }
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (!drag.active) {
-      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
-      if (Math.abs(dx) < 10) return;
-      drag.active = true;
+    if (!drag.axis) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 10) return;
+      const down = dy > Math.abs(dx) && !isMini() && !(drag.inList && list && list.scrollTop > 0);
+      const side = Math.abs(dx) >= Math.abs(dy) && !drag.inQueue;
+      if (!down && !side) { drag = null; return; }
+      drag.axis = down ? 'y' : 'x';
       card.setPointerCapture(e.pointerId);
-      card.getAnimations().forEach((a) => a.cancel());
-      card.style.overflow = 'hidden';
     }
     drag.dx = dx;
-    if (isMini()) card.style.width = `${Math.min(card.parentElement!.clientWidth, drag.w + Math.max(0, -dx))}px`;
-    else card.style.left = `${Math.min(Math.max(0, dx), drag.w - 60)}px`;
+    drag.dy = dy;
+    drag.trail = [...drag.trail.filter(([t]) => e.timeStamp - t <= 100), [e.timeStamp, dx, dy]];
+    if (still()) return;
+    if (drag.axis === 'y') { if (wrap) wrap.style.transform = `translateY(${Math.max(0, dy) / 2}px)`; return; }
+    const part = moving();
+    if (part) part.style.transform = `translateX(${canGo(dx) ? dx : dx / 3}px)`;
   });
-  const endDrag = (e: PointerEvent) => {
+  const endDrag = async (e: PointerEvent) => {
     if (!drag || e.pointerId !== drag.id) return;
-    const { active, dx, w } = drag;
+    const { axis, dx, dy, trail } = drag;
     drag = null;
-    if (!active || !card) return;
+    if (!axis || !card) return;
     dragged = true;
-    const far = Math.max(60, w * (isMini() ? 0.3 : 0.25));
-    setMini(isMini() ? !(dx < -far) : dx > far, true);
+    // The flick: px per ms over the last 100 ms, the same way as the swipe.
+    const [t0, x0, y0] = trail.find(([t]) => e.timeStamp - t <= 100) ?? [e.timeStamp, dx, dy];
+    const ms = Math.max(1, e.timeStamp - t0);
+    const up = e.type === 'pointerup';
+    if (axis === 'y') {
+      const shown = still() ? 0 : Math.max(0, dy) / 2;
+      if (wrap) wrap.style.transform = '';
+      if (up && (dy >= 60 || (dy - y0) / ms >= 0.5)) isOpen() ? openQueue(false) : setMini(true);
+      if (shown && wrap) wrap.animate([{ transform: `translateY(${shown}px)` }, { transform: 'none' }], { duration: DURATION, easing: spring });
+      return;
+    }
+    const speed = (dx - x0) / ms;
+    const change = up && canGo(dx)
+      && (Math.abs(dx) >= Math.min(60, card.offsetWidth / 4) || (Math.abs(speed) >= 0.5 && Math.sign(speed) === Math.sign(dx)));
+    const part = moving();
+    if (!part || still()) { if (part) part.style.transform = ''; if (change) swipe(dx); return; }
+    const shown = canGo(dx) ? dx : dx / 3;
+    if (!change) {
+      part.style.transform = '';
+      part.animate([{ transform: `translateX(${shown}px)` }, { transform: 'none' }], { duration: DURATION, easing: spring });
+      return;
+    }
+    // Out of its box, the track changes (album-player skips its own slide-up while data-swiping), the new one comes in.
+    card.dataset.swiping = '';
+    const out = Math.sign(dx) * (part.parentElement?.offsetWidth ?? 200);
+    part.style.transform = `translateX(${out}px)`;
+    await part.animate([{ transform: `translateX(${shown}px)` }, { transform: `translateX(${out}px)` }], { duration: 150, easing: 'cubic-bezier(0.4, 0, 1, 1)' }).finished.catch(() => {});
+    swipe(dx);
+    part.style.transform = '';
+    await part.animate([{ transform: `translateX(${-out}px)` }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }).finished.catch(() => {});
+    delete card.dataset.swiping;
   };
+  // The list at its top: a downward pull is the card's (closing the queue), not the list's overscroll, so the browser
+  // mustn't take it (it would cancel the pointer).
+  let touchY = 0;
+  list?.addEventListener('touchstart', (e) => { touchY = e.touches[0].clientY; }, { passive: true });
+  list?.addEventListener('touchmove', (e) => { if (e.cancelable && list.scrollTop <= 0 && e.touches[0].clientY > touchY) e.preventDefault(); }, { passive: false });
   card?.addEventListener('pointerup', endDrag);
   card?.addEventListener('pointercancel', endDrag);
   card?.addEventListener('click', (e) => { if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; } }, true);
 </script>
 
 <style is:global>
+  /* Touches (the swipes, see the script): the closed full card leaves the browser only a push up, scrolling the page down
+     (pan-down; browsers without one-way panning, Safari and Firefox, get none: nothing scrolls from it); open, every
+     touch is the card's (its list still scrolls itself); minimised, vertical scrolling is the page's. */
+  .player-card { touch-action: none; touch-action: pan-down; }
+  .player-card.mini { touch-action: pan-y; }
+  .player-card:has(.player-queue.open) { touch-action: none; }
   /* Minimised: the card shrinks to its content at the right; the track, volume and queue step out; the cover turns
-     round (it brings the full player back). pan-y: horizontal drags are the card's, vertical scrolling the page's. */
-  .player-card { touch-action: pan-y; }
+     round (it brings the full player back). */
   .player-card.mini, .player-card.anchor-right { left: auto; }
   .player-card.mini .mini-hide { display: none; }
   [data-bar-mini] { transition-property: transform, border-radius; transition-duration: 0.15s, 0.25s; }
@@ -308,6 +366,8 @@ const side = `w-9 h-9 sm:w-10 sm:h-10 ${base} bg-[var(--well)] hover:bg-[var(--w
 
   /* The progress along the card's bottom: line and knob only while hovered / dragged / focused. */
   .player-progress { position: absolute; left: 1rem; right: 1rem; bottom: 0; --line: 2px; }
+  /* The queue open: 12 px under the track row (10 px padding + the 44 px row), centred on where the divider was. */
+  .player-card:has(.player-queue.open) .player-progress { bottom: auto; top: calc(0.625rem + 2.75rem + 0.75rem - 7px); }
   .player-progress:is(:hover, :active, :focus-visible):not(:disabled) { --line: 4px; }
   .player-progress::-webkit-slider-thumb { opacity: 0; transform: scale(0.5); }
   .player-progress::-moz-range-thumb { opacity: 0; transform: scale(0.5); }
