@@ -847,3 +847,38 @@ test('toolbarOpacity: full until the toolbar lets go, then gone over 24 px', () 
   assert.equal(toolbarOpacity(24), 0);
   assert.equal(toolbarOpacity(40), 0);
 });
+
+test('isoLength: YouTube API lengths as the tracklist writes them', async () => {
+  const { isoLength } = await import('../lib/lib.ts');
+  assert.equal(isoLength('PT3M41S'), '3:41');
+  assert.equal(isoLength('PT45S'), '0:45');
+  assert.equal(isoLength('PT4M'), '4:00');
+  assert.equal(isoLength('PT1H2M3S'), '1:02:03');
+  assert.equal(isoLength('P0D'), ''); // live or unknown
+  assert.equal(isoLength(''), '');
+});
+
+test('withMatchLinks: a track without a Discogs length takes YouTube’s; Discogs’ stays; none stays empty', async () => {
+  const { withMatchLinks } = await import('../lib/lib.ts');
+  const t = (title, duration) => ({ position: '', title, duration, heading: false });
+  const y = (title, duration) => ({ title, url: `https://music.youtube.com/watch?v=${title.length}`, views: 1, ...(duration !== undefined && { duration }) });
+  const out = withMatchLinks([t('So What', ''), t('Freddie Freeloader', '9:46'), t('Blue In Green', '')],
+    { youtube: { url: null, tracks: [y('So What', '9:22'), y('Freddie Freeloader', '9:49'), y('Blue In Green')] } });
+  assert.deepEqual(out.map((x) => x.duration), ['9:22', '9:46', '']);
+});
+
+test('YOUTUBE_BACKFILL_SQL: matches without YouTube, without its album page, or without lengths', async () => {
+  const { YOUTUBE_BACKFILL_SQL } = await import('../lib/lib.ts');
+  const db = new DatabaseSync(':memory:');
+  db.exec(`CREATE TABLE records (user_id INTEGER, instance_id INTEGER, data TEXT);
+    CREATE TABLE matches (release_id INTEGER PRIMARY KEY, data TEXT NOT NULL, matched_at INTEGER NOT NULL);`);
+  const yt = { 1: null, 2: { tracks: [] }, 3: { url: 'u', tracks: [{ title: 'a', url: 'x', views: 1 }] },
+    4: { url: 'u', tracks: [{ title: 'a', url: 'x', views: 1, duration: '' }] }, 5: { url: null, tracks: [] }, 6: 'null' };
+  for (const [id, y] of Object.entries(yt)) {
+    db.prepare('INSERT INTO records VALUES (1, ?, ?)').run(Number(id), JSON.stringify({ releaseId: Number(id), artist: 'A', title: `T${id}`, added: `2026-0${id}-01` }));
+    db.prepare('INSERT INTO matches VALUES (?, ?, 0)').run(Number(id), y === null ? '{}' : y === 'null' ? '{"youtube":null}' : JSON.stringify({ youtube: y }));
+  }
+  const rows = db.prepare(YOUTUBE_BACKFILL_SQL).all(1, 10);
+  assert.deepEqual(rows.map((r) => r.releaseId).sort(), [1, 2, 3]);
+  assert.equal(rows.find((r) => r.releaseId === 3).had, 1);
+});

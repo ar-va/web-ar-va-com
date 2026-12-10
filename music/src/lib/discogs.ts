@@ -2,7 +2,7 @@
 // per-address limit (measured 2026-10-27: 71 of 25 used before our first request). Instead it signs requests that
 // the collector's browser sends (src/music/sync.ts) and stores what the browser brings back.
 import { env } from 'cloudflare:workers';
-import { isReservedAddress, MATCH_KEPT_SQL, oauthHeader, rowChanges, safeCoverUrl, safeStreamingUrl, seal, signablePath, toReleaseDetail, toShelfRecord, unseal, type CollectionField, type Match } from '@shared/lib/lib';
+import { isReservedAddress, MATCH_KEPT_SQL, oauthHeader, rowChanges, safeCoverUrl, safeStreamingUrl, seal, signablePath, toReleaseDetail, toShelfRecord, unseal, YOUTUBE_BACKFILL_SQL, type CollectionField, type Match } from '@shared/lib/lib';
 import { spotifyMatch } from './spotify';
 import { youtubeMatch } from './youtube';
 import { db, shelfChanged, type User } from '@shared/lib/store';
@@ -192,21 +192,23 @@ export async function unmatchedReleases(user: User) {
 
 /**
  * Records matched before YouTube (or before YouTube Music's album pages were used, 2026-10-30: no `url` key) get their
- * YouTube tracks and album page here, newest records first (the ones on top of the shelf), a few per call: run in the
- * background when the owner's shelf asks for missing details. An album that fails is retried on a later visit.
+ * YouTube tracks and album page here, and those matched before lengths were kept (2026-12-10) their lengths, newest
+ * records first (the ones on top of the shelf), a few per call: run in the background when the owner's shelf asks for
+ * missing details. An album that fails is retried on a later visit.
  */
 export async function backfillYoutube(user: User, limit = 10) {
   const d = await db();
-  const { results } = await d.prepare(
-    `SELECT DISTINCT m.release_id AS releaseId, json_extract(r.data, '$.artist') AS artist, json_extract(r.data, '$.title') AS title
-     FROM matches m JOIN records r ON json_extract(r.data, '$.releaseId') = m.release_id AND r.user_id = ?
-     WHERE json_type(m.data, '$.youtube') IS NULL OR (json_type(m.data, '$.youtube') = 'object' AND json_type(m.data, '$.youtube.url') IS NULL)
-     ORDER BY json_extract(r.data, '$.added') DESC LIMIT ?`,
-  ).bind(user.id, limit).all<{ releaseId: number; artist: string; title: string }>();
+  const { results } = await d.prepare(YOUTUBE_BACKFILL_SQL).bind(user.id, limit).all<{ releaseId: number; artist: string; title: string; had: number | null }>();
   for (const r of results) {
     const youtube = await youtubeMatch(r.artist, r.title);
     // Failed (YouTube Music blocked and the API out of quota): try that one again on a later visit, go on with the rest.
     if (youtube === undefined) continue;
+    // Asked again only for lengths and found no tracks this time: keep the links it has, and mark it asked (an empty
+    // length on its first track), so it isn't asked again on every visit.
+    if (!youtube?.tracks.length && r.had) {
+      await d.prepare(`UPDATE matches SET data = json_set(data, '$.youtube.tracks[0].duration', '') WHERE release_id = ?`).bind(r.releaseId).run();
+      continue;
+    }
     await d.prepare(`UPDATE matches SET data = json_set(data, '$.youtube', json(?)) WHERE release_id = ?`).bind(JSON.stringify(youtube), r.releaseId).run();
   }
 }

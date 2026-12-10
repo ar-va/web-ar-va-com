@@ -936,8 +936,28 @@ export interface Match {
   /** Tracks from the artist's YouTube "Topic" channel with their plays, and the album's page from YouTube Music's own
    *  search (url; null = not found there, missing = not looked yet).
    *  null = looked, nothing found; missing = not looked yet (filled in later, see backfillYoutube). */
-  youtube?: { url?: string | null; tracks: { title: string; url: string; views: number }[] } | null;
+  youtube?: { url?: string | null; tracks: { title: string; url: string; views: number; duration?: string }[] } | null;
 }
+
+/** An ISO 8601 length from YouTube's API ("PT3M41S") as tracklists write it ("3:41", "1:02:03"); "" without a time. */
+export function isoLength(iso: string) {
+  const m = iso.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
+  if (!m || !(m[1] || m[2] || m[3])) return '';
+  const [h, min, sec] = [m[1], m[2], m[3]].map((x) => Number(x ?? 0));
+  const ss = String(sec).padStart(2, '0');
+  return h ? `${h}:${String(min).padStart(2, '0')}:${ss}` : `${min}:${ss}`;
+}
+
+/**
+ * Releases on user ?1's shelf (newest first, at most ?2) whose match has no YouTube yet, no album page there yet, or
+ * tracks saved before their lengths were kept (2026-12-10); `had` = how many YouTube tracks it has now.
+ */
+export const YOUTUBE_BACKFILL_SQL = `SELECT DISTINCT m.release_id AS releaseId, json_extract(r.data, '$.artist') AS artist, json_extract(r.data, '$.title') AS title,
+    json_array_length(m.data, '$.youtube.tracks') AS had
+  FROM matches m JOIN records r ON json_extract(r.data, '$.releaseId') = m.release_id AND r.user_id = ?1
+  WHERE json_type(m.data, '$.youtube') IS NULL OR (json_type(m.data, '$.youtube') = 'object' AND json_type(m.data, '$.youtube.url') IS NULL)
+    OR (json_type(m.data, '$.youtube.tracks[0]') = 'object' AND json_type(m.data, '$.youtube.tracks[0].duration') IS NULL)
+  ORDER BY json_extract(r.data, '$.added') DESC LIMIT ?2`;
 
 /**
  * A release's match (?1) is shared by every collector who has or wants it: `kept` is 1 when it stays, because it's
@@ -1001,9 +1021,12 @@ export function withMatchLinks(tracks: Track[], m: Match | null): Track[] {
   if (!m) return tracks;
   return tracks.map((t) => {
     if (t.heading) return t;
-    const found = { apple: byTitle(m.apple?.tracks, t.title)?.url, spotify: byTitle(m.spotify?.tracks, t.title)?.url, youtube: byTitle(m.youtube?.tracks, t.title)?.url };
+    const yt = byTitle(m.youtube?.tracks, t.title);
+    const found = { apple: byTitle(m.apple?.tracks, t.title)?.url, spotify: byTitle(m.spotify?.tracks, t.title)?.url, youtube: yt?.url };
     const links = { ...Object.fromEntries(Object.entries(found).filter(([, v]) => v)), ...t.links };
-    return Object.keys(links).length ? { ...t, links } : t;
+    // Discogs' length first, else the YouTube track's (the one the player plays).
+    const duration = t.duration || yt?.duration || '';
+    return Object.keys(links).length ? { ...t, links, duration } : { ...t, duration };
   });
 }
 
