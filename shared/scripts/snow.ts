@@ -4,7 +4,7 @@
 // the page colour) and lag the scroll; three in front pass it. Those behind settle on the footer's top line into a
 // drift (a canvas). Each flake is drawn once (lib/snow.ts `crystal`); a frame loop moves it (lib/snow.ts `step`), at
 // most 60 times a second. The slider (Off to Full) shows the first flakes of each layer for its amount.
-import { crystal, DRIFT, frameDue, frontCount, levelCookie, newDrift, resample, settle, SNOW_LEVELS, snowLevel, step, swayX, type Flake } from '../lib/snow';
+import { crystal, DRIFT, frontCount, paced, levelCookie, newDrift, resample, settle, SNOW_LEVELS, snowLevel, step, swayX, type Flake } from '../lib/snow';
 import { setSiteCookie } from './cookie';
 
 const html = document.documentElement;
@@ -74,12 +74,14 @@ function draw() {
 // One loop at most, only while snow is on and motion is allowed: switched off, or reduced motion turned on with the
 // page open (CSS hides the snow then), the frames stop.
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-let running = false, last = 0, lastScroll = 0;
+let running = false, last = 0, next = 0, lastScroll = 0;
 function frame(t: number) {
   if (html.dataset.snow !== 'on' || still.matches) { running = false; return; }
   requestAnimationFrame(frame);
-  // A 120 Hz screen moves the snow every other frame.
-  if (!frameDue(t - last)) return;
+  // About 60 moves a second: every other frame at 120 Hz, four in five at 75 Hz.
+  const due = paced(t, next);
+  if (due === null) return;
+  next = due;
   const dt = Math.min(0.05, (t - last) / 1000), dy = scrollY - lastScroll;
   last = t;
   lastScroll = scrollY;
@@ -98,7 +100,7 @@ function run() {
   if (running) return;
   running = true;
   lastScroll = scrollY;
-  requestAnimationFrame((t) => { last = t; frame(t); });
+  requestAnimationFrame((t) => { last = next = t; frame(t); });
 }
 
 let built = false;

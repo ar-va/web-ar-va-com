@@ -117,5 +117,8 @@ export const levelCookie = (level: number) => (level === 0 ? 'off' : level >= 4 
 /** How many of `n` flakes fall in front of the page: about one in ten. */
 export const frontCount = (n: number) => Math.round(n / 10);
 
-/** At most 60 moves a second: a frame moves the snow only if a 60 Hz frame's time (less 2 ms of jitter) has passed. */
-export const frameDue = (elapsed: number) => elapsed >= 1000 / 60 - 2;
+/** About 60 moves a second on any screen. `next` is when the next move is due; a frame at `t` within 2 ms of it (or
+ *  later) moves the snow and gets the deadline after it, else null. Each deadline follows the last one, not the frame,
+ *  so a 75 or 144 Hz screen still makes about 60 (a reset to `t` gave 75 Hz 38). After a pause it starts from `t`,
+ *  without catching up. The time a move covers (`dt`) is measured separately, from the last move. */
+export const paced = (t: number, next: number): number | null => (t < next - 2 ? null : Math.max(next + 1000 / 60, t));
