@@ -6,8 +6,8 @@ const here = new URL('https://music.ar-va.com/arabor/999');
 
 test('ownWay: the visitor’s shelf, the settings to connect it, or where to ask for one', () => {
   assert.deepEqual(ownWay('Ar bor'), { title: 'Your shelf', href: '/Ar%20bor' });
-  assert.deepEqual(ownWay(''), { title: 'Your shelf', href: '/settings/shelf' });
-  assert.deepEqual(ownWay(null), { title: 'Ask for a shelf of your own', href: '/settings/shelf' });
+  assert.deepEqual(ownWay(''), { title: 'Your shelf', href: '/settings#shelf' });
+  assert.deepEqual(ownWay(null), { title: 'Ask for a shelf of your own', href: '/settings#shelf' });
 });
 
 test('backWay: only another page of this site', () => {
@@ -16,12 +16,14 @@ test('backWay: only another page of this site', () => {
   assert.equal(backWay('https://music.ar-va.com/arabor/999', here), null);
   assert.equal(backWay(null, here), null);
   assert.equal(backWay('not a url', here), null);
+  // a path starting with // would be read as another site's address
+  assert.equal(backWay('https://music.ar-va.com//evil.example/x', here), null);
 });
 
 test('notFoundTracks: the page’s ways, All shelves, back on side A; the visitor’s own on side B', () => {
   const t = notFoundTracks([{ title: 'Artur’s shelf', href: '/arabor' }], { title: 'Back to the last page', href: '/maya' }, ownWay(null));
   assert.deepEqual(t.a.map((x) => [x.position, x.title, x.href]), [['A1', 'Artur’s shelf', '/arabor'], ['A2', 'All shelves', '/'], ['A3', 'Back to the last page', '/maya']]);
-  assert.deepEqual(t.b.map((x) => [x.position, x.title, x.href]), [['B1', 'Ask for a shelf of your own', '/settings/shelf']]);
+  assert.deepEqual(t.b.map((x) => [x.position, x.title, x.href]), [['B1', 'Ask for a shelf of your own', '/settings#shelf']]);
 });
 
 test('notFoundTracks: no address twice', () => {

@@ -3,17 +3,19 @@
 export interface Way { title: string; href: string }
 export interface Track extends Way { position: string }
 
-/** Side B. `shelf`: the visitor's shelf address; '' for a collector who hasn't connected Discogs yet; null for anyone else. */
+/** Side B. `shelf`: the visitor's shelf address; '' for a collector who hasn't connected Discogs yet; null for anyone else.
+ *  Settings' shelf part is where the footer's "Ask for a shelf" goes. */
 export const ownWay = (shelf: string | null): Way =>
   shelf ? { title: 'Your shelf', href: `/${encodeURIComponent(shelf)}` }
-  : { title: shelf === '' ? 'Your shelf' : 'Ask for a shelf of your own', href: '/settings/shelf' };
+  : { title: shelf === '' ? 'Your shelf' : 'Ask for a shelf of your own', href: '/settings#shelf' };
 
 /** "Back to the last page": only when the visitor came from another page of this site (a link, not history.back(), so it
  *  works without script and never leaves the site). */
 export function backWay(referer: string | null, here: URL): Way | null {
   try {
     const from = new URL(referer ?? '');
-    if (from.origin !== here.origin || from.pathname + from.search === here.pathname + here.search) return null;
+    // a path starting with // would be read as another site's address (https://music.ar-va.com//evil.example)
+    if (from.origin !== here.origin || from.pathname.startsWith('//') || from.pathname + from.search === here.pathname + here.search) return null;
     return { title: 'Back to the last page', href: from.pathname + from.search + from.hash };
   } catch {
     return null;
