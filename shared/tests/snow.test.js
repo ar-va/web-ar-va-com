@@ -90,3 +90,16 @@ test('a resized drift keeps its shape at the new width', () => {
   assert.equal(r[0], d[0]);
   assert.equal(r[200], d[100]);
 });
+
+test('a flake that crosses the drift line during a scroll starts again at the top without settling', () => {
+  // y 494 → 494 + 5 − 0.5 × 0.5: it crosses the line at 499 this frame, but the page scrolled.
+  const f = flake({ y: 494 });
+  assert.equal(step(f, 0.1, 0.5, { left: 0, top: 500, drift: flat() }, view, seeded(1)), null);
+  assert.ok(f.y < 0);
+});
+
+test('a flake already below the drift line never settles (the footer moved up over it)', () => {
+  const f = flake({ y: 520 });
+  assert.equal(step(f, 0.1, 0, { left: 0, top: 500, drift: flat() }, view, seeded(1)), null);
+  assert.ok(f.y < 0);
+});

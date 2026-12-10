@@ -69,10 +69,12 @@ function draw() {
   dirty = false;
 }
 
-// One loop at most, only while snow is on: switched off, the frames stop.
+// One loop at most, only while snow is on and motion is allowed: switched off, or reduced motion turned on with the
+// page open (CSS hides the snow then), the frames stop.
+const still = matchMedia('(prefers-reduced-motion: reduce)');
 let running = false, last = 0, lastScroll = 0;
 function frame(t: number) {
-  if (html.dataset.snow !== 'on') { running = false; return; }
+  if (html.dataset.snow !== 'on' || still.matches) { running = false; return; }
   const dt = Math.min(0.05, (t - last) / 1000), dy = scrollY - lastScroll;
   last = t;
   lastScroll = scrollY;
@@ -112,7 +114,7 @@ function show() {
       document.addEventListener('themechange', () => { dirty = true; draw(); });
     }
   }
-  if (on) run();
+  if (on && !still.matches) run();
   for (const s of document.querySelectorAll('[data-snow-switch]')) s.setAttribute('aria-checked', String(on));
 }
 
@@ -125,6 +127,7 @@ if (html.dataset.snow) {
       show();
     });
   }
+  still.addEventListener('change', show);
   // A page kept by the back-forward cache comes back as it was left: switched since (on another page), it follows.
   addEventListener('pageshow', (e) => {
     if (!e.persisted) return;
