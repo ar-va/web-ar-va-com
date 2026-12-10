@@ -1,5 +1,7 @@
 // Music notes that float out of a sleeve's opening (shelf hover, album roll-out and spin). Each note is a small
 // span inside the sleeve, animated once and removed. Nothing happens for people who prefer reduced motion.
+// A hero can name its own (data-notes, a JSON list of words): a not-found page's record sends out "404" and "not found"
+// in mixed sizes (user 2026-12-10).
 
 const GLYPHS = ['♪', '♫', '♩', '♬'];
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
@@ -10,16 +12,24 @@ export function emitNote(sleeve: HTMLElement, from: 'top' | 'right') {
   if (reduced()) return;
   const note = document.createElement('span');
   note.className = 'flying-note';
-  note.textContent = GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+  const words = sleeve.closest<HTMLElement>('[data-notes]')?.dataset.notes;
+  const glyphs: string[] = words ? JSON.parse(words) : GLYPHS;
+  note.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
   note.setAttribute('aria-hidden', 'true');
   const w = sleeve.offsetWidth;
-  const x = from === 'top' ? rand(0.25, 0.75) * w : rand(1.15, 1.38) * w;
+  // Words are wider than a note: from the right they start nearer the record and lean left, away from the title.
+  const x = from === 'top' ? rand(0.25, 0.75) * w : words ? rand(0.95, 1.25) * w : rand(1.15, 1.38) * w;
   const y = from === 'top' ? rand(-0.05, 0.05) * w : rand(0.25, 0.7) * w;
-  note.style.cssText = `left:${x}px;top:${y}px;font-size:${rand(13, 23)}px`;
+  note.style.cssText = `left:${x}px;top:${y}px;font-size:${words ? rand(11, 30) : rand(13, 23)}px;white-space:nowrap`;
   sleeve.append(note);
   // Shelf notes fade out before the top of their shelf unit (5rem above the sleeve); hero notes rise past the
   // record's edge rather than drifting right into the title.
-  const dx = from === 'top' ? rand(-0.22, 0.22) * w : rand(-0.05, 0.18) * w;
+  const dx = from === 'top' ? rand(-0.22, 0.22) * w : words ? rand(-0.15, 0.05) * w : rand(-0.05, 0.18) * w;
+  // ...and stay inside the hero's clipped edge (on a phone, the screen's), whole.
+  if (words) {
+    const edge = (sleeve.closest('[data-hero]')?.getBoundingClientRect().right ?? innerWidth) + 20 - sleeve.getBoundingClientRect().left;
+    note.style.left = `${Math.min(x, edge - Math.max(0, dx) - note.offsetWidth / 2)}px`;
+  }
   const dy = from === 'top' ? -rand(0.22, 0.34) * w : -rand(0.3, 0.6) * w;
   const turn = rand(-30, 30);
   const peak = rand(0.35, 0.9);
