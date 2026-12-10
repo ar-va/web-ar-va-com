@@ -1,11 +1,7 @@
-// Snow (2026-12-09, user: faint, unique flakes for the mood, by season, switchable off). The season, the switch-off
-// cookie, and the crystal drawing; shared/scripts/snow.ts makes the layers. Spec: claude-notes/specs/2026-12-09-snow-design.md.
-
-/** December to the end of February, by the visitor's own date. The Layout's pre-paint script repeats this test. */
-export const inSeason = (d: Date) => [11, 0, 1].includes(d.getMonth());
-
-/** On unless switched off: a `snow=off` cookie, shared by the ar-va.com sites like `theme`. */
-export const snowOn = (cookie: string) => !/(?:^|; )snow=off/.test(cookie);
+// Snow (2026-12-09, user: faint, unique flakes for the mood, by season, switchable off). The crystal drawing, the fall,
+// the drift and the amounts; shared/scripts/snow.ts makes the layers. Spec: claude-notes/specs/2026-12-09-snow-design.md.
+// The season (December to February, by the visitor's date) and the off switch (a `snow=off` cookie) are decided only
+// by the Layout's pre-paint script, before anything here loads.
 
 /** A six-sided crystal, never the same twice: one arm (a stem, 1–3 pairs of branches, sometimes a tip) turned six
  *  times, sometimes a hexagon in the middle. `rnd` is Math.random, or a seeded one in tests. */

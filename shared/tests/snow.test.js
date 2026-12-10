@@ -1,21 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { crystal, DRIFT, frontCount, paced, inSeason, levelCookie, newDrift, resample, settle, SNOW_DEFAULT, SNOW_LEVELS, levelFill, snowLevel, snowOn, step } from '../lib/snow.ts';
-
-test('snow falls from December 1 to the end of February, by the local date', () => {
-  assert.equal(inSeason(new Date(2026, 10, 30)), false);
-  assert.equal(inSeason(new Date(2026, 11, 1)), true);
-  assert.equal(inSeason(new Date(2027, 0, 15)), true);
-  assert.equal(inSeason(new Date(2028, 1, 29)), true);
-  assert.equal(inSeason(new Date(2027, 2, 1)), false);
-});
-
-test('snow is on unless the snow cookie says off', () => {
-  assert.equal(snowOn(''), true);
-  assert.equal(snowOn('theme=dark'), true);
-  assert.equal(snowOn('a=1; snow=off'), false);
-  assert.equal(snowOn('nosnow=off'), true);
-});
+import { crystal, DRIFT, frontCount, paced, levelCookie, newDrift, resample, settle, SNOW_DEFAULT, SNOW_LEVELS, levelFill, snowLevel, step } from '../lib/snow.ts';
 
 // A small seeded generator, so the same seed draws the same flake.
 const seeded = (s) => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
