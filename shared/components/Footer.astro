@@ -15,7 +15,7 @@ export interface Props {
 const { about, link } = Astro.props;
 const icon = 'grid w-7 h-7 place-items-center rounded-full hover:bg-(--well) hover:text-zinc-900 dark:hover:text-white focus-visible:outline-2 focus-visible:outline-kikyo-500 transition-colors';
 ---
-<footer class="w-full border-t border-zinc-200 dark:border-zinc-800 mt-auto">
+<footer class="relative w-full border-t border-zinc-200 dark:border-zinc-800 mt-auto">
   <div class="max-w-5xl mx-auto px-6 w-full py-5 flex flex-col gap-3 text-sm text-zinc-600 dark:text-zinc-400">
     {about && (
       <p class="flex items-start gap-2.5 min-w-0">

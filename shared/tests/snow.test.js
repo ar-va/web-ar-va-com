@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { crystal, inSeason, snowOn } from '../lib/snow.ts';
+import { crystal, DRIFT, inSeason, newDrift, resample, settle, snowOn, step } from '../lib/snow.ts';
 
 test('snow falls from December 1 to the end of February, by the local date', () => {
   assert.equal(inSeason(new Date(2026, 10, 30)), false);
@@ -26,4 +26,80 @@ test('each crystal is a six-armed SVG, the same for the same seed and different 
   assert.equal(a.match(/transform="rotate\(/g).length, 6);
   assert.equal(crystal(seeded(7)), a);
   assert.notEqual(crystal(seeded(8)), a);
+});
+
+// A flake that doesn't sway or spin, so its x is its column (3 px each).
+const flake = (o = {}) => ({ x: 150, y: 100, size: 10, depth: 0.5, vy: 50, sway: 0, swayT: 4, phase: 0, spin: 0, rot: 0, lands: true, ...o });
+const view = { w: 400, h: 800 };
+const flat = () => newDrift(300, seeded(1)).fill(3);
+
+test('a flake falls by its speed, and scrolling moves it up by the scroll times its depth', () => {
+  const f = flake();
+  assert.equal(step(f, 0.1, 0, null, view, seeded(1)), null);
+  assert.equal(f.y, 105);
+  const g = flake();
+  step(g, 0.1, 40, null, view, seeded(1));
+  assert.equal(g.y, 85);
+});
+
+test('a flake behind the page that falls onto the drift settles there and starts again at the top', () => {
+  const f = flake({ y: 494 });
+  assert.equal(step(f, 0.1, 0, { left: 0, top: 500, drift: flat() }, view, seeded(1)), 50);
+  assert.ok(f.y < 0);
+});
+
+test('nothing settles while scrolling: a flake the footer passes over starts again at the top', () => {
+  const f = flake({ y: 494 });
+  assert.equal(step(f, 0.1, 10, { left: 0, top: 490, drift: flat() }, view, seeded(1)), null);
+  assert.ok(f.y < 0);
+});
+
+test('a flake in front never settles', () => {
+  const f = flake({ y: 494, lands: false });
+  assert.equal(step(f, 0.1, 0, { left: 0, top: 500, drift: flat() }, view, seeded(1)), null);
+  assert.equal(f.y, 499);
+});
+
+test('flakes leaving the window come back: past the bottom at the top, above the top at the bottom', () => {
+  const f = flake({ y: view.h + 41, vy: 0 });
+  step(f, 0.1, 0, null, view, seeded(1));
+  assert.ok(f.y < 0);
+  const g = flake({ y: -100, vy: 0 });
+  step(g, 0.1, 0, null, view, seeded(1));
+  assert.equal(g.y, -100 + view.h + 120);
+});
+
+test('the drift starts as an uneven line of 2 to 3.5 px, a height per 3 px', () => {
+  const d = newDrift(300, seeded(3));
+  assert.equal(d.length, 101);
+  assert.ok(d.every((v) => v >= 2 && v <= 3.5));
+});
+
+test('flakes heap up into a mound that stops at 20 px', () => {
+  const d = flat();
+  for (let i = 0; i < 100; i++) settle(d, 50, 10);
+  assert.equal(Math.max(...d), DRIFT.MAX);
+  assert.equal(d[50], 20);
+  assert.ok(d[56] < 20);
+});
+
+test('a resized drift keeps its shape at the new width', () => {
+  const d = newDrift(300, seeded(4));
+  const r = resample(d, 600);
+  assert.equal(r.length, 201);
+  assert.equal(r[0], d[0]);
+  assert.equal(r[200], d[100]);
+});
+
+test('a flake that crosses the drift line during a scroll starts again at the top without settling', () => {
+  // y 494 → 494 + 5 − 0.5 × 0.5: it crosses the line at 499 this frame, but the page scrolled.
+  const f = flake({ y: 494 });
+  assert.equal(step(f, 0.1, 0.5, { left: 0, top: 500, drift: flat() }, view, seeded(1)), null);
+  assert.ok(f.y < 0);
+});
+
+test('a flake already below the drift line never settles (the footer moved up over it)', () => {
+  const f = flake({ y: 520 });
+  assert.equal(step(f, 0.1, 0, { left: 0, top: 500, drift: flat() }, view, seeded(1)), null);
+  assert.ok(f.y < 0);
 });

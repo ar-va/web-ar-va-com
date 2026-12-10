@@ -31,3 +31,65 @@ export function crystal(rnd: () => number): string {
   }
   return `<svg viewBox="-11 -11 22 22" fill="none" stroke="currentColor" stroke-width="${between(0.7, 1.25).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round">${g}</svg>`;
 }
+
+// Motion and the drift (spec, "Change 2": nine in ten behind the page, depth on scroll, a drift on the footer).
+
+/** The drift on the footer's top line: a height per `COL` px, at most `MAX` px, on a canvas `H` px tall. */
+export const DRIFT = { COL: 3, MAX: 20, H: 26 } as const;
+
+/** A falling flake. `depth` < 1 is behind the page (lags the scroll), > 1 in front; `lands`: it can settle on the drift. */
+export interface Flake { x: number; y: number; size: number; depth: number; vy: number; sway: number; swayT: number; phase: number; spin: number; rot: number; lands: boolean }
+/** The footer's top line in the window (`top`, `left`) and the drift's heights on it. */
+export interface Ground { left: number; top: number; drift: Float32Array }
+
+/** Where the flake is across, swaying either side of its `x`. */
+export const swayX = (f: Flake) => f.x + Math.sin((f.phase * 2 * Math.PI) / f.swayT) * f.sway;
+
+const restart = (f: Flake, w: number, rnd: () => number) => { f.y = -60 + rnd() * 40; f.x = rnd() * w; };
+
+/** Moves a flake on by `dt` seconds and `dy` px of scroll (the page moved up `dy`, the flake `dy × depth`). Returns the
+ *  drift column it settled on, else null. Only on a frame without scroll: the footer sweeping over a flake as the page
+ *  scrolls doesn't heap snow, the flake starts again at the top. */
+export function step(f: Flake, dt: number, dy: number, ground: Ground | null, view: { w: number; h: number }, rnd: () => number): number | null {
+  const before = f.y + f.size * 0.35;
+  f.y += f.vy * dt - dy * f.depth;
+  f.phase += dt;
+  f.rot += f.spin * dt;
+  if (f.lands && ground) {
+    const col = Math.round((swayX(f) - ground.left) / DRIFT.COL);
+    if (col >= 0 && col < ground.drift.length) {
+      const line = ground.top - ground.drift[col] + 2;
+      if (f.y + f.size * 0.35 >= line) {
+        const settled = dy === 0 && before < line ? col : null;
+        restart(f, view.w, rnd);
+        return settled;
+      }
+    }
+  }
+  if (f.y > view.h + 40) restart(f, view.w, rnd);
+  else if (f.y < -80) { f.y += view.h + 120; f.x = rnd() * view.w; }
+  return null;
+}
+
+/** A fresh drift for a footer `width` px wide: an uneven line 2–3.5 px high. */
+export function newDrift(width: number, rnd: () => number): Float32Array {
+  const d = new Float32Array(Math.ceil(width / DRIFT.COL) + 1), a = rnd() * 100, b = rnd() * 100;
+  for (let i = 0; i < d.length; i++) d[i] = 2.75 + 0.6 * Math.sin(i * 0.11 + a) * Math.sin(i * 0.037 + b) + (rnd() - 0.5) * 0.3;
+  return d;
+}
+
+/** A flake of `size` px settles at `col`: a soft mound half its size high, about its width across, never above MAX. */
+export function settle(drift: Float32Array, col: number, size: number) {
+  const w = Math.max(2, Math.round(size / DRIFT.COL)), high = size * 0.5;
+  for (let k = -2 * w; k <= 2 * w; k++) {
+    const i = col + k;
+    if (i >= 0 && i < drift.length) drift[i] = Math.min(DRIFT.MAX, drift[i] + high * Math.exp(-(k * k) / (w * w)));
+  }
+}
+
+/** The same drift for a footer now `width` px wide. */
+export function resample(drift: Float32Array, width: number): Float32Array {
+  const n = Math.ceil(width / DRIFT.COL) + 1, out = new Float32Array(n);
+  for (let i = 0; i < n; i++) out[i] = drift[Math.round((i * (drift.length - 1)) / Math.max(1, n - 1))];
+  return out;
+}
