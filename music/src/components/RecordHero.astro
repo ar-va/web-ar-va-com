@@ -31,8 +31,10 @@ interface Props {
   listen?: boolean;
   /** A sentence in place of the "Added" line (a not-found page says why it's empty). */
   line?: string;
+  /** Words that fly out of the sleeve in place of music notes (a not-found page: "404", "not found"; scripts/notes.ts). */
+  notes?: string[];
 }
-const { record, artist, title, released, genres, trackCount, links, href, runtime, askAdded, play, addedPrefix = 'Added to the shelf', listen = true, line } = Astro.props;
+const { record, artist, title, released, genres, trackCount, links, href, runtime, askAdded, play, addedPrefix = 'Added to the shelf', listen = true, line, notes } = Astro.props;
 // Discogs' added date is in the collector's local time: show that day, not the UTC one.
 const day = record.added.slice(0, 10);
 const added = day ? `${addedPrefix} ${formatReleased(day)}` : 'Added date unknown';
@@ -63,7 +65,7 @@ const copy = 'cursor-copy text-left [text-transform:inherit] rounded-sm hover:op
 <!-- Desktop: the text starts 44 px below the cover's top (where centring put the usual text), not centred, so extra lines
      under it (the album page's photos) grow it downward and the title sits at the same height on both heroes. -->
 <div data-hero class="flex flex-col sm:flex-row sm:items-start gap-8 sm:gap-36 overflow-x-clip [overflow-clip-margin:1.5rem]">
-  <div data-turntable data-play={play?.length ? JSON.stringify(play) : undefined} class="relative shrink-0 self-start sm:self-auto">
+  <div data-turntable data-play={play?.length ? JSON.stringify(play) : undefined} data-notes={notes?.length ? JSON.stringify(notes) : undefined} class="relative shrink-0 self-start sm:self-auto">
     <!-- Shelf: the cover links too (for mouse and touch; keyboards and screen readers use the title's link). -->
     {href ? (
       <a href={href} tabindex="-1" aria-hidden="true" class="block"><Cover record={record} eager class="sleeve-open w-[min(15rem,62vw)] sm:w-60" /></a>
