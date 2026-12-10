@@ -784,18 +784,6 @@ html.theme-vt *, html.theme-vt *::before, html.theme-vt *::after { transition: n
   overflow: hidden; text-overflow: ellipsis; color: rgb(31 35 53 / 0.42); }
 .dark .crate-name { color: rgb(255 255 255 / 0.2); }
 
-/* Not found (SkippingRecord.astro): a record that skips. Every 2.4 s the needle jolts and the record jumps back a
-   groove, and the heading stutters once. None with reduced motion. */
-.skip-record .glare { opacity: 1; }
-@media (prefers-reduced-motion: no-preference) {
-  .skip-record .disc { animation: skip-spin 2.4s linear infinite; }
-  .skip-arm { animation: skip-arm 2.4s ease-out infinite; }
-  .skip-text { animation: skip-text 0.5s steps(1) 0.9s 1; }
-}
-@keyframes skip-spin { 0% { rotate: 0deg; } 68% { rotate: 245deg; } 70% { rotate: 228deg; } 100% { rotate: 360deg; } }
-@keyframes skip-arm { 0%, 67% { rotate: 0deg; } 69% { rotate: -5deg; } 73% { rotate: 1.5deg; } 78%, 100% { rotate: 0deg; } }
-@keyframes skip-text { 0% { translate: 0 -3px; } 20% { translate: 2px 1px; } 40% { translate: -1px -2px; } 60% { translate: 0 0; } }
-
 /* A one-line box that opens into a form (anon's writing box, the wishlist's "add an album"; moved here 2026-11-25): a
    calm pill that lights its edge in the accent while in use; the rest of the form (`.open-only`) shows while anything in
    it has focus (the form takes focus on clicks inside it: tabindex=-1), once the box holds text, or with `.open` (set by

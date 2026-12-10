@@ -13,7 +13,7 @@ import CommentThread from '@shared/components/CommentThread.astro';
 import Listen from '../../components/Listen.astro';
 import { youtubeId, addedNeedsDate, cleanNote, safeDay, displayDate, formatReleased, gallery, loginHref, popularTracks, recordDefaults, shortCount, recordValues, shelfView, textToTracklist, titleKey, withSideHeadings } from '@shared/lib/lib';
 import { canDeleteComment, commentForm, currentUser, recordData, sameDayCount, saveOverrides, shelfSlug } from '@shared/lib/store';
-import SkippingRecord from '../../components/SkippingRecord.astro';
+import NotFound from '../../components/NotFound.astro';
 
 const instanceId = Number(Astro.params.record);
 const [user, { owner, record, overrides, detail, match, comments, shelfSize }] = await Promise.all([
@@ -112,7 +112,7 @@ const link = 'text-kikyo-600 dark:text-kikyo-400 underline decoration-kikyo-500/
   {!record || !owner ? (
     <div class="max-w-5xl mx-auto px-6 w-full flex-grow pt-12 pb-24 *:max-w-3xl">
       <Breadcrumbs class="mb-8" items={[{ label: 'Shelves', href: '/' }, ...(owner ? [{ label: owner.name, href: shelfPath }] : []), { label: 'Not found' }]} />
-      <SkippingRecord heading="Record not found">This record isn’t on the shelf (any more). <a href={shelfPath} class={link}>Back to the shelf</a></SkippingRecord>
+      <NotFound title="Record Not Found" line="This record isn’t on the shelf any more." ways={owner ? [{ title: `${ownerFirst}’s shelf`, href: shelfPath }] : []} user={user} />
     </div>
   ) : (
     <article class="max-w-5xl mx-auto px-6 w-full flex-grow pt-12 pb-24 *:max-w-3xl">

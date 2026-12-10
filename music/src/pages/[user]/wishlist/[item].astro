@@ -10,7 +10,7 @@ import ReserveBox from '../../../components/ReserveBox.astro';
 import Disclosure from '@shared/components/Disclosure.astro';
 import Toast from '@shared/components/Toast.astro';
 import Listen from '../../../components/Listen.astro';
-import SkippingRecord from '../../../components/SkippingRecord.astro';
+import NotFound from '../../../components/NotFound.astro';
 import StarIcon from '../../../components/StarIcon.astro';
 import WishIcon from '../../../components/WishIcon.astro';
 import { loginHref, runtime, withSideHeadings } from '@shared/lib/lib';
@@ -136,7 +136,7 @@ const nomsgByEmail = Astro.url.searchParams.has('nomsg') && user ? !(await chann
         <a href={list} class="mt-12 inline-block text-sm font-medium text-kikyo-600 dark:text-kikyo-400 hover:underline underline-offset-4">All of {first}’s wishlist</a>
       </>
     ) : (
-      <SkippingRecord heading="Not on the wishlist">This record isn’t on the wishlist any more. <a href={list} class="text-kikyo-600 dark:text-kikyo-400 underline underline-offset-4">See the wishlist</a></SkippingRecord>
+      <NotFound title="Not on the Wishlist" line="This record isn’t on the wishlist any more." ways={owner ? [{ title: `${first}’s wishlist`, href: list }] : []} user={user} />
     )}
   </article>
 </Layout>

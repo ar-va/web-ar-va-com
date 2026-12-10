@@ -1,0 +1,47 @@
+---
+// "Not found", the same on every music page that can miss (user 2026-12-09, in place of the skipping record): the album
+// page for a record by "404" that was never pressed, titled after what's missing, and a tracklist whose tracks are the
+// ways out: side A from where you are (lib/not-found.ts), side B your own shelf.
+import Disclosure from '@shared/components/Disclosure.astro';
+import RecordHero from './RecordHero.astro';
+import { canCollect, shelfSlug, type User } from '@shared/lib/store';
+import { backWay, notFoundTracks, ownWay, type Way } from '../lib/not-found';
+
+interface Props {
+  /** The record's title: what's missing ("Page Not Found", "Record Not Found"). */
+  title: string;
+  /** In place of the "Added" line: why there's nothing here. */
+  line: string;
+  /** The page's own ways out, before All shelves ("Artur’s shelf"). */
+  ways?: Way[];
+  user: User | null;
+}
+const { title, line, ways = [], user } = Astro.props;
+const own = ownWay(canCollect(user) ? (user!.discogs_username ? shelfSlug(user!) : '') : null);
+const { a, b } = notFoundTracks(ways, backWay(Astro.request.headers.get('referer'), Astro.url), own);
+const sides = [['Side A', a], ['Side B', b]] as const;
+---
+<header class="mb-12 !max-w-none">
+  <RecordHero record={{ instanceId: 0, cover: null, vinyl: null, artist: '404', title, added: '' }} artist="404" title={title}
+    released="Never pressed" genres={[]} trackCount={a.length + b.length} links={{}} listen={false} line={line} />
+</header>
+<div class="max-w-3xl">
+  <Disclosure id="tracklist" title="Tracklist" heading open>
+    <ol class="mt-4 -mx-3">
+      {sides.filter(([, tracks]) => tracks.length).map(([side, tracks]) => (
+        <>
+          <li class="px-3 pt-6 pb-2 first:pt-1 text-sm font-semibold text-zinc-900 dark:text-white">{side}</li>
+          {tracks.map((t) => (
+            <li>
+              <a href={t.href} class="track-row group flex items-center gap-4 px-3 py-2.5 rounded-xl hover:bg-zinc-100 dark:hover:bg-white/[0.04] focus-visible:outline-2 focus-visible:outline-kikyo-500 transition-colors">
+                <span class="w-7 shrink-0 font-mono text-sm text-zinc-500 tabular-nums">{t.position}</span>
+                <span class="flex-grow min-w-0 text-zinc-800 dark:text-zinc-200">{t.title}</span>
+                <svg class="w-4 h-4 shrink-0 text-zinc-400 group-hover:text-kikyo-600 dark:group-hover:text-kikyo-400 transition-colors" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              </a>
+            </li>
+          ))}
+        </>
+      ))}
+    </ol>
+  </Disclosure>
+</div>

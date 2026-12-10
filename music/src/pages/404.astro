@@ -3,12 +3,14 @@
 export const prerender = false;
 import Layout from '../layouts/Layout.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
-import SkippingRecord from '../components/SkippingRecord.astro';
+import NotFound from '../components/NotFound.astro';
+import { currentUser } from '@shared/lib/store';
 Astro.response.status = 404;
+const user = await currentUser(Astro.cookies);
 ---
 <Layout title="Not found - ARVA">
   <div class="max-w-5xl mx-auto px-6 w-full flex-grow pt-12 pb-24">
     <Breadcrumbs class="mb-8" items={[{ label: 'Shelves', href: '/' }, { label: 'Not found' }]} />
-    <SkippingRecord>The needle jumped past this one: there’s nothing at this address. <a href="/" class="text-kikyo-600 dark:text-kikyo-400 underline underline-offset-4">See all shelves</a></SkippingRecord>
+    <NotFound title="Page Not Found" line="Not on any shelf: there’s nothing at this address." user={user} />
   </div>
 </Layout>
