@@ -93,3 +93,29 @@ export function resample(drift: Float32Array, width: number): Float32Array {
   for (let i = 0; i < n; i++) out[i] = drift[Math.round((i * (drift.length - 1)) / Math.max(1, n - 1))];
   return out;
 }
+
+// How much snow (spec, "Change 3": a slider from Off to Full; today's amount is the most).
+
+/** The slider's five stops: their names and how many flakes fall. */
+export const SNOW_LEVELS = [
+  { name: 'Off', count: 0 },
+  { name: 'A few', count: 7 },
+  { name: 'Light', count: 13 },
+  { name: 'More', count: 20 },
+  { name: 'Full', count: 26 },
+] as const;
+
+/** The amount saved in the `snow` cookie: `off` is 0, `1`–`3` those stops, anything else (or none) Full. */
+export function snowLevel(cookie: string): number {
+  const v = cookie.match(/(?:^|; )snow=([^;]*)/)?.[1];
+  return v === 'off' ? 0 : v === '1' || v === '2' || v === '3' ? Number(v) : 4;
+}
+
+/** The cookie value for an amount; Full is no cookie at all. */
+export const levelCookie = (level: number) => (level === 0 ? 'off' : level >= 4 ? null : String(level));
+
+/** How many of `n` flakes fall in front of the page: about one in ten. */
+export const frontCount = (n: number) => Math.round(n / 10);
+
+/** At most 60 moves a second: a frame moves the snow only if a 60 Hz frame's time (less 2 ms of jitter) has passed. */
+export const frameDue = (elapsed: number) => elapsed >= 1000 / 60 - 2;

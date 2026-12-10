@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { crystal, DRIFT, inSeason, newDrift, resample, settle, snowOn, step } from '../lib/snow.ts';
+import { crystal, DRIFT, frameDue, frontCount, inSeason, levelCookie, newDrift, resample, settle, SNOW_LEVELS, snowLevel, snowOn, step } from '../lib/snow.ts';
 
 test('snow falls from December 1 to the end of February, by the local date', () => {
   assert.equal(inSeason(new Date(2026, 10, 30)), false);
@@ -102,4 +102,32 @@ test('a flake already below the drift line never settles (the footer moved up ov
   const f = flake({ y: 520 });
   assert.equal(step(f, 0.1, 0, { left: 0, top: 500, drift: flat() }, view, seeded(1)), null);
   assert.ok(f.y < 0);
+});
+
+test('the amount of snow is read from the cookie: off, 1 to 3, else Full', () => {
+  assert.equal(snowLevel(''), 4);
+  assert.equal(snowLevel('snow=off'), 0);
+  assert.equal(snowLevel('a=1; snow=2'), 2);
+  assert.equal(snowLevel('snow=9'), 4);
+  assert.equal(snowLevel('snow=x'), 4);
+  assert.equal(snowLevel('nosnow=1'), 4);
+});
+
+test('each amount is saved so that reading it back gives the same amount', () => {
+  assert.deepEqual([0, 1, 2, 3, 4].map(levelCookie), ['off', '1', '2', '3', null]);
+  for (const l of [0, 1, 2, 3]) assert.equal(snowLevel('snow=' + levelCookie(l)), l);
+  assert.equal(snowLevel(''), 4);
+});
+
+test('five amounts from Off to Full, about one flake in ten in front', () => {
+  assert.deepEqual(SNOW_LEVELS.map((l) => l.count), [0, 7, 13, 20, 26]);
+  assert.deepEqual(SNOW_LEVELS.map((l) => l.name), ['Off', 'A few', 'Light', 'More', 'Full']);
+  assert.deepEqual([0, 7, 13, 20, 26].map(frontCount), [0, 1, 1, 2, 3]);
+});
+
+test('the snow moves at most 60 times a second: every other frame at 120 Hz, every frame at 60 Hz', () => {
+  assert.equal(frameDue(8.3), false);
+  assert.equal(frameDue(14.7), true);
+  assert.equal(frameDue(15.9), true);
+  assert.equal(frameDue(16.7), true);
 });
