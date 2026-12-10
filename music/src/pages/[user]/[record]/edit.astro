@@ -348,14 +348,17 @@ const dated = new Set(['released', 'vinylRelease', 'added']);
       status.textContent = link() ? 'Reading the album from the Apple Music link…' : 'Searching Apple Music…';
       try {
         const found = await rematch(Number(box.dataset.release), field('artist') || box.dataset.artist!, field('title') || box.dataset.title!, link());
-        if (found) {
+        if (found === 'shared') {
+          status.textContent = 'Another collector has this record too, so its match stays as it is for both of you. Links you put in the fields below still apply to your page.';
+        } else if (found) {
           status.textContent = 'Found it. Reloading…';
           location.reload();
           return;
+        } else {
+          status.textContent = link()
+            ? 'That link didn’t lead to an album. Copy the link from the album page on Apple Music (Share → Copy Link).'
+            : 'Still no match. Paste the album’s Apple Music link below, save, and it will be used.';
         }
-        status.textContent = link()
-          ? 'That link didn’t lead to an album. Copy the link from the album page on Apple Music (Share → Copy Link).'
-          : 'Still no match. Paste the album’s Apple Music link below, save, and it will be used.';
       } catch (e) {
         status.textContent = `Apple Music didn’t answer (${e instanceof Error ? e.message : e}). Try again in a minute.`;
       }

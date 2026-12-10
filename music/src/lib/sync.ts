@@ -174,12 +174,13 @@ async function appleMatch(artist: string, title: string) {
 /**
  * One album again, from its edit page: the Apple Music album the owner linked (any country's store) or, without a
  * link, a search by the artist and title as edited. The site keeps it and adds Spotify by the same artist and title.
+ * 'shared': another collector has or wants the release and its match is fresh, so the site kept that one.
  */
 export async function rematch(releaseId: number, artist: string, title: string, appleLink?: string | null) {
   const link = appleLink?.match(/music\.apple\.com\/(\w\w)\/album\/(?:[^/?#]+\/)?(\d+)/);
   const apple = link ? await appleAlbum(link[2], link[1]) : await appleMatch(artist, title);
-  await site({ action: 'match', releaseId, apple, artist, title });
-  return apple;
+  const { shared } = await site({ action: 'match', releaseId, apple, artist, title });
+  return shared ? 'shared' : apple;
 }
 
 type Unmatched = { releaseId: number; artist: string; title: string };

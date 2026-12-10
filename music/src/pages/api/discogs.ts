@@ -35,8 +35,11 @@ export const POST: APIRoute = async ({ request, cookies, url, locals }) => {
         // Meanwhile, quietly give a few already matched records their YouTube tracks.
         if (user.discogs_username) locals.cfContext.waitUntil(backfillYoutube(user));
         return json({ missing: user.discogs_username ? await missingReleases(user) : [], unmatched: user.discogs_username ? await unmatchedReleases(user) : [] });
-      case 'match':
-        return (await saveMatch(user, Number(body.releaseId), body.apple, body.artist, body.title)) ? json({ ok: true }) : json({ error: 'Not on your shelf.' }, 400);
+      case 'match': {
+        // 'shared' isn't an error: the automatic sync goes on, "Match again" says why nothing changed.
+        const saved = await saveMatch(user, Number(body.releaseId), body.apple, body.artist, body.title);
+        return saved ? json({ ok: true, shared: saved === 'shared' }) : json({ error: 'Not on your shelf.' }, 400);
+      }
       case 'request_token':
         return json(await requestTokenRequest(`${url.origin}/auth/discogs`));
       case 'pending':
