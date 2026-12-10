@@ -4,7 +4,7 @@
 import { env } from 'cloudflare:workers';
 import { isReservedAddress, MATCH_KEPT_SQL, oauthHeader, rowChanges, safeCoverUrl, safeStreamingUrl, seal, signablePath, toReleaseDetail, toShelfRecord, unseal, YOUTUBE_BACKFILL_SQL, type CollectionField, type Match } from '@shared/lib/lib';
 import { spotifyMatch } from './spotify';
-import { youtubeMatch } from './youtube';
+import { youtubeLengths, youtubeMatch } from './youtube';
 import { db, shelfChanged, type User } from '@shared/lib/store';
 import { closeOwnedReservations, closeReservations } from './wishes';
 
@@ -198,17 +198,19 @@ export async function unmatchedReleases(user: User) {
  */
 export async function backfillYoutube(user: User, limit = 10) {
   const d = await db();
-  const { results } = await d.prepare(YOUTUBE_BACKFILL_SQL).bind(user.id, limit).all<{ releaseId: number; artist: string; title: string; had: number | null }>();
+  const { results } = await d.prepare(YOUTUBE_BACKFILL_SQL).bind(user.id, limit).all<{ releaseId: number; artist: string; title: string; youtube: string | null }>();
   for (const r of results) {
+    const old: Match['youtube'] = r.youtube ? JSON.parse(r.youtube) : null;
+    // Matched with its album page looked up (url set, or null: not there) before lengths were kept: only the lengths are
+    // added, its links stay (review 2026-12-10: matching again could swap a good album page for other uploads).
+    if (old?.tracks?.length && old.url !== undefined) {
+      const tracks = await youtubeLengths(old);
+      if (tracks) await d.prepare(`UPDATE matches SET data = json_set(data, '$.youtube.tracks', json(?)) WHERE release_id = ?`).bind(JSON.stringify(tracks), r.releaseId).run();
+      continue;
+    }
     const youtube = await youtubeMatch(r.artist, r.title);
     // Failed (YouTube Music blocked and the API out of quota): try that one again on a later visit, go on with the rest.
     if (youtube === undefined) continue;
-    // Asked again only for lengths and found no tracks this time: keep the links it has, and mark it asked (an empty
-    // length on its first track), so it isn't asked again on every visit.
-    if (!youtube?.tracks.length && r.had) {
-      await d.prepare(`UPDATE matches SET data = json_set(data, '$.youtube.tracks[0].duration', '') WHERE release_id = ?`).bind(r.releaseId).run();
-      continue;
-    }
     await d.prepare(`UPDATE matches SET data = json_set(data, '$.youtube', json(?)) WHERE release_id = ?`).bind(JSON.stringify(youtube), r.releaseId).run();
   }
 }

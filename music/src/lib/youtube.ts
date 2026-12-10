@@ -5,7 +5,7 @@
 // title's most played video. That costs 201 of the 10,000 daily quota units per album; a failed call leaves the album
 // for a later try.
 import { env } from 'cloudflare:workers';
-import { artistKey, firstArtist, isoLength, normalizeName, pickAlbum, playCount, type Match } from '@shared/lib/lib';
+import { artistKey, firstArtist, isoLength, normalizeName, pickAlbum, playCount, trackLength, youtubeId, type Match } from '@shared/lib/lib';
 import type { AlbumLookup } from '@shared/lib/wishlist';
 
 const key = () => (env as Record<string, string | undefined>).YOUTUBE_API_KEY;
@@ -79,7 +79,29 @@ async function findAlbum(artist: string, title: string) {
 async function albumTracks(browseId: string) {
   return rows(await music('browse', { browseId }))
     .filter((r) => r.videoId && r.cols[0])
-    .map((r) => ({ title: r.cols[0], url: `https://music.youtube.com/watch?v=${r.videoId}`, views: playCount(r.cols.find((c) => /plays?\b/i.test(c)) ?? ''), duration: r.fixed[0] ?? '' }));
+    .map((r) => ({ title: r.cols[0], url: `https://music.youtube.com/watch?v=${r.videoId}`, views: playCount(r.cols.find((c) => /plays?\b/i.test(c)) ?? ''), duration: trackLength(r.fixed[0]) }));
+}
+
+/**
+ * Lengths for a match saved before they were kept (2026-12-10), its links unchanged: from its album page when it has
+ * one (no quota), the rest from the official API (1 unit). Tracks not found get "" (asked); undefined = failed, try
+ * again later.
+ */
+export async function youtubeLengths(youtube: NonNullable<Match['youtube']>) {
+  const lengths = new Map<string, string>();
+  try {
+    const album = youtube.url?.match(/\/browse\/(MPREb_[\w-]+)/)?.[1];
+    if (album) for (const t of await albumTracks(album)) lengths.set(t.url, t.duration);
+    const rest = youtube.tracks.filter((t) => !lengths.get(t.url)).map((t) => youtubeId(t.url)).filter(Boolean).slice(0, 50);
+    if (rest.length && key()) {
+      const { items = [] } = await api(`videos?part=contentDetails&id=${rest.join(',')}`);
+      for (const v of items) lengths.set(`https://music.youtube.com/watch?v=${v.id}`, isoLength(v.contentDetails?.duration ?? ''));
+    }
+  } catch (e) {
+    console.log(`youtube lengths failed for ${youtube.url}: ${e instanceof Error ? e.message : e}`);
+    return undefined;
+  }
+  return youtube.tracks.map((t) => ({ ...t, duration: lengths.get(t.url) ?? '' }));
 }
 
 /** Albums for words typed in the wishlist's box: YouTube Music's own "Albums" search, best first. */
@@ -123,7 +145,7 @@ export async function youtubeAlbum(id: string): Promise<AlbumLookup | null> {
     // The thumbnail is served at any size by its name.
     cover: typeof thumbs.at(-1)?.url === 'string' ? thumbs.at(-1).url.replace(/=w\d+-h\d+/, '=w600-h600') : null,
     link: `https://music.youtube.com/browse/${browseId}`,
-    tracks: rows(data).filter((r) => r.videoId && r.cols[0]).map((r) => ({ title: r.cols[0], duration: r.fixed[0] ?? '', url: `https://music.youtube.com/watch?v=${r.videoId}` })),
+    tracks: rows(data).filter((r) => r.videoId && r.cols[0]).map((r) => ({ title: r.cols[0], duration: trackLength(r.fixed[0]), url: `https://music.youtube.com/watch?v=${r.videoId}` })),
   };
 }
 

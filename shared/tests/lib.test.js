@@ -880,5 +880,18 @@ test('YOUTUBE_BACKFILL_SQL: matches without YouTube, without its album page, or 
   }
   const rows = db.prepare(YOUTUBE_BACKFILL_SQL).all(1, 10);
   assert.deepEqual(rows.map((r) => r.releaseId).sort(), [1, 2, 3]);
-  assert.equal(rows.find((r) => r.releaseId === 3).had, 1);
+  // The stored YouTube part comes along, so a match picked only for lengths keeps its links (review 2026-12-10).
+  assert.equal(JSON.parse(rows.find((r) => r.releaseId === 3).youtube).url, 'u');
+  assert.equal(rows.find((r) => r.releaseId === 1).youtube, null);
+});
+
+test('trackLength: only a time ("m:ss", "h:mm:ss") is kept from YouTube Music’s length column', async () => {
+  const { trackLength } = await import('../lib/lib.ts');
+  assert.equal(trackLength('3:41'), '3:41');
+  assert.equal(trackLength('11:33'), '11:33');
+  assert.equal(trackLength('1:02:03'), '1:02:03');
+  assert.equal(trackLength('E'), '');
+  assert.equal(trackLength('3.41'), '');
+  assert.equal(trackLength(''), '');
+  assert.equal(trackLength(undefined), '');
 });

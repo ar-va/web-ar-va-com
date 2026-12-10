@@ -948,12 +948,15 @@ export function isoLength(iso: string) {
   return h ? `${h}:${String(min).padStart(2, '0')}:${ss}` : `${min}:${ss}`;
 }
 
+/** A length as tracklists write it ("3:41", "1:02:03"), or "" for anything else (YouTube Music's column is unofficial). */
+export const trackLength = (s: string | undefined) => (s && /^\d{1,2}(:\d{2}){1,2}$/.test(s) ? s : '');
+
 /**
  * Releases on user ?1's shelf (newest first, at most ?2) whose match has no YouTube yet, no album page there yet, or
- * tracks saved before their lengths were kept (2026-12-10); `had` = how many YouTube tracks it has now.
+ * tracks saved before their lengths were kept (2026-12-10); `youtube` = what the match has now (JSON, or null).
  */
 export const YOUTUBE_BACKFILL_SQL = `SELECT DISTINCT m.release_id AS releaseId, json_extract(r.data, '$.artist') AS artist, json_extract(r.data, '$.title') AS title,
-    json_array_length(m.data, '$.youtube.tracks') AS had
+    json_extract(m.data, '$.youtube') AS youtube
   FROM matches m JOIN records r ON json_extract(r.data, '$.releaseId') = m.release_id AND r.user_id = ?1
   WHERE json_type(m.data, '$.youtube') IS NULL OR (json_type(m.data, '$.youtube') = 'object' AND json_type(m.data, '$.youtube.url') IS NULL)
     OR (json_type(m.data, '$.youtube.tracks[0]') = 'object' AND json_type(m.data, '$.youtube.tracks[0].duration') IS NULL)

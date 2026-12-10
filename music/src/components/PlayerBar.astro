@@ -242,7 +242,9 @@ const side = `w-9 h-9 sm:w-10 sm:h-10 ${base} bg-[var(--well)] hover:bg-[var(--w
   let drag: Drag | null = null;
   let dragged = false;
   card?.addEventListener('pointerdown', (e) => {
+    if (!e.isPrimary) return; // a second finger leaves the first one's swipe alone (review 2026-12-10)
     dragged = false;
+    drag = null;
     const at = e.target as Element;
     if (e.button !== 0 || card.hasAttribute('data-swiping') || at.closest('input')) return;
     // trail: [time, dx, dy] of the last 100 ms, from the touch-down (a flick can be a single move event).
@@ -250,6 +252,8 @@ const side = `w-9 h-9 sm:w-10 sm:h-10 ${base} bg-[var(--well)] hover:bg-[var(--w
   });
   card?.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
+    // Let go outside the card (a mouse that left it before the drag took hold): over it again, the drag is over.
+    if (!(e.buttons & 1)) { drag = null; return; }
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (!drag.axis) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 10) return;
