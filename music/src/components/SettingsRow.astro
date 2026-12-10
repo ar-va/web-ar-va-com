@@ -19,7 +19,7 @@ const acts = !!(href || submit);
     )}
     <span class="min-w-0 grow flex flex-col">
       <span class:list={['font-medium', danger ? 'text-red-600 dark:text-red-400' : 'text-zinc-900 dark:text-white']}>{title}</span>
-      {value && <span class="text-sm text-zinc-500 truncate">{value}</span>}
+      {value && <span data-row-value class="text-sm text-zinc-500 truncate">{value}</span>}
     </span>
     {Astro.slots.has('end') ? <slot name="end" /> : href && (
       <svg class="w-4 h-4 shrink-0 text-zinc-400 dark:text-zinc-500" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m9 5.5 6.5 6.5L9 18.5" /></svg>

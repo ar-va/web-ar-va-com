@@ -1,0 +1,6 @@
+---
+// How much snow, Off to Full (spec: claude-notes/specs/2026-12-09-snow-design.md, "Change 3"): in the account menu and
+// in settings, both kept in step by shared/scripts/snow.ts, which the Layout loads and which sets the value, the fill
+// (`--p`) and the stop's name for screen readers. Its row carries `data-snow-row`, hidden out of season.
+---
+<input type="range" min="0" max="4" step="1" value="4" aria-label="Snow" data-snow-level class="snow-range" />
