@@ -94,24 +94,25 @@ export function resample(drift: Float32Array, width: number): Float32Array {
   return out;
 }
 
-// How much snow (spec, "Change 3" and "Change 5"): a slider from no snow to the most there has been.
+// How much snow (spec, "Change 3" and "Change 5"): a slider from no snow to more.
 
 /** The slider's stops, their names and how many flakes fall: no snow, a little in the middle, more (user 2026-12-10:
- *  "I want that position to be the middle of the line: no snow, a little, more"; it had five stops that day). */
+ *  "I want that position to be the middle of the line: no snow, a little, more"; it had five stops that day. More was
+ *  26, the most there had been, then 13: "I think more snow should be 13"). */
 export const SNOW_LEVELS = [
   { name: 'Off', count: 0 },
   { name: 'A little', count: 7 },
-  { name: 'More', count: 26 },
+  { name: 'More', count: 13 },
 ] as const;
 
 /** The standard amount, with nothing saved: a little, the middle stop. */
 export const SNOW_DEFAULT = 1;
 
 /** The amount saved in the `snow` cookie: `off`, `more`, else (or none) the standard. The five-stop slider saved `1`–`4`:
- *  `3` and `4` (20 and 26 flakes) are nearest more, the rest a little. */
+ *  `2`, `3` and `4` (13, 20 and 26 flakes) are nearest more, `1` (7) is a little. */
 export function snowLevel(cookie: string): number {
   const v = cookie.match(/(?:^|; )snow=([^;]*)/)?.[1];
-  return v === 'off' ? 0 : v === 'more' || v === '3' || v === '4' ? 2 : SNOW_DEFAULT;
+  return v === 'off' ? 0 : v === 'more' || v === '2' || v === '3' || v === '4' ? 2 : SNOW_DEFAULT;
 }
 
 /** The cookie value for an amount; the standard is no cookie at all. */

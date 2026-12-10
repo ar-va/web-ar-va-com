@@ -1,7 +1,7 @@
 // Snow's flakes, drift and amount sliders (spec: claude-notes/specs/2026-12-09-snow-design.md). Loaded on every page by the
 // Layout; it does nothing unless the Layout's pre-paint script set `data-snow` on <html> (a site that has snow, in
 // season, with motion allowed). Nine flakes in ten fall behind the page (z-index −1: under sleeves, cards, buttons, over
-// the page colour) and lag the scroll; three in front pass it. Those behind settle on the footer's top line into a
+// the page colour) and lag the scroll; the rest in front pass it. Those behind settle on the footer's top line into a
 // drift (a canvas). Each flake is drawn once (lib/snow.ts `crystal`); a frame loop moves it (lib/snow.ts `step`), at
 // most 60 times a second. The slider (Off, A little, More) shows the first flakes of each layer for its amount.
 import { crystal, DRIFT, frontCount, paced, levelCookie, levelFill, newDrift, resample, settle, SNOW_LEVELS, snowLevel, step, swayX, type Flake } from '../lib/snow';
