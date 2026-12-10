@@ -1,11 +1,11 @@
 ---
-// How much snow, Off to Full (spec: claude-notes/specs/2026-12-09-snow-design.md, "Change 3"): in the account menu and
+// How much snow, Off, A little, More (spec: claude-notes/specs/2026-12-09-snow-design.md, "Change 3" and "Change 5"): in the account menu and
 // in settings, both kept in step by shared/scripts/snow.ts, which the Layout loads. Drawn at the saved amount (the
 // `snow` cookie) so it doesn't jump when the script starts; a page built ahead (ar-va.com's) has no cookie: the standard, and
 // the script corrects it. Its row carries `data-snow-row`, hidden out of season.
-import { SNOW_DEFAULT, SNOW_LEVELS, snowLevel } from '../lib/snow';
+import { levelFill, SNOW_DEFAULT, SNOW_LEVELS, snowLevel } from '../lib/snow';
 
 const level = Astro.isPrerendered ? SNOW_DEFAULT : snowLevel(`snow=${Astro.cookies.get('snow')?.value ?? ''}`);
 ---
-<input type="range" min="0" max="4" step="1" value={level} aria-label="Snow" aria-valuetext={SNOW_LEVELS[level].name}
-  data-snow-level class="snow-range" style={`--p: ${level * 25}%`} />
+<input type="range" min="0" max={SNOW_LEVELS.length - 1} step="1" value={level} aria-label="Snow"
+  aria-valuetext={SNOW_LEVELS[level].name} data-snow-level class="snow-range" style={`--p: ${levelFill(level)}%`} />

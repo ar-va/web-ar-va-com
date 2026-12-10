@@ -94,29 +94,31 @@ export function resample(drift: Float32Array, width: number): Float32Array {
   return out;
 }
 
-// How much snow (spec, "Change 3": a slider from Off to Full; today's amount is the most).
+// How much snow (spec, "Change 3" and "Change 5"): a slider from no snow to the most there has been.
 
-/** The slider's five stops: their names and how many flakes fall. */
+/** The slider's stops, their names and how many flakes fall: no snow, a little in the middle, more (user 2026-12-10:
+ *  "I want that position to be the middle of the line: no snow, a little, more"; it had five stops that day). */
 export const SNOW_LEVELS = [
   { name: 'Off', count: 0 },
-  { name: 'A few', count: 7 },
-  { name: 'Light', count: 13 },
-  { name: 'More', count: 20 },
-  { name: 'Full', count: 26 },
+  { name: 'A little', count: 7 },
+  { name: 'More', count: 26 },
 ] as const;
 
-/** The standard amount, with nothing saved: A few (user 2026-12-10, from their phone: "I want this amount to be the
- *  standard"). */
+/** The standard amount, with nothing saved: a little, the middle stop. */
 export const SNOW_DEFAULT = 1;
 
-/** The amount saved in the `snow` cookie: `off` is 0, `1`–`4` those stops, anything else (or none) the standard. */
+/** The amount saved in the `snow` cookie: `off`, `more`, else (or none) the standard. The five-stop slider saved `1`–`4`:
+ *  `3` and `4` (20 and 26 flakes) are nearest more, the rest a little. */
 export function snowLevel(cookie: string): number {
   const v = cookie.match(/(?:^|; )snow=([^;]*)/)?.[1];
-  return v === 'off' ? 0 : v === '1' || v === '2' || v === '3' || v === '4' ? Number(v) : SNOW_DEFAULT;
+  return v === 'off' ? 0 : v === 'more' || v === '3' || v === '4' ? 2 : SNOW_DEFAULT;
 }
 
 /** The cookie value for an amount; the standard is no cookie at all. */
-export const levelCookie = (level: number) => (level === 0 ? 'off' : level === SNOW_DEFAULT ? null : String(level));
+export const levelCookie = (level: number) => (level === 0 ? 'off' : level === SNOW_DEFAULT ? null : 'more');
+
+/** How far along the slider's line an amount is, in percent (its filled part). */
+export const levelFill = (level: number) => (level * 100) / (SNOW_LEVELS.length - 1);
 
 /** How many of `n` flakes fall in front of the page: about one in ten. */
 export const frontCount = (n: number) => Math.round(n / 10);

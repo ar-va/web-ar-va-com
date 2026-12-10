@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { crystal, DRIFT, frontCount, paced, inSeason, levelCookie, newDrift, resample, settle, SNOW_DEFAULT, SNOW_LEVELS, snowLevel, snowOn, step } from '../lib/snow.ts';
+import { crystal, DRIFT, frontCount, paced, inSeason, levelCookie, newDrift, resample, settle, SNOW_DEFAULT, SNOW_LEVELS, levelFill, snowLevel, snowOn, step } from '../lib/snow.ts';
 
 test('snow falls from December 1 to the end of February, by the local date', () => {
   assert.equal(inSeason(new Date(2026, 10, 30)), false);
@@ -104,28 +104,27 @@ test('a flake already below the drift line never settles (the footer moved up ov
   assert.ok(f.y < 0);
 });
 
-test('the amount of snow is read from the cookie: off, 1 to 4, else A few (user 2026-12-10: the standard)', () => {
+test('three amounts: no snow, a little (the standard, in the middle), more (user 2026-12-10)', () => {
+  assert.deepEqual(SNOW_LEVELS.map((l) => l.name), ['Off', 'A little', 'More']);
+  assert.deepEqual(SNOW_LEVELS.map((l) => l.count), [0, 7, 26]);
   assert.equal(SNOW_DEFAULT, 1);
+  assert.deepEqual([0, 7, 26].map(frontCount), [0, 1, 3]);
+  assert.deepEqual([0, 1, 2].map(levelFill), [0, 50, 100]);
+});
+
+test('the amount is read from the cookie; the five-stop values go to the nearest amount', () => {
   assert.equal(snowLevel(''), 1);
   assert.equal(snowLevel('snow=off'), 0);
-  assert.equal(snowLevel('a=1; snow=2'), 2);
-  assert.equal(snowLevel('snow=4'), 4);
-  assert.equal(snowLevel('snow=1'), 1);
-  assert.equal(snowLevel('snow=9'), 1);
+  assert.equal(snowLevel('a=1; snow=more'), 2);
+  // Saved by the five-stop slider: 1 A few (7) and 2 Light (13) are nearest a little, 3 More (20) and 4 Full (26) more.
+  assert.deepEqual(['1', '2', '3', '4'].map((v) => snowLevel('snow=' + v)), [1, 1, 2, 2]);
   assert.equal(snowLevel('snow=x'), 1);
-  assert.equal(snowLevel('nosnow=4'), 1);
+  assert.equal(snowLevel('nosnow=more'), 1);
 });
 
 test('each amount is saved so that reading it back gives the same amount; the standard is saved as nothing', () => {
-  assert.deepEqual([0, 1, 2, 3, 4].map(levelCookie), ['off', null, '2', '3', '4']);
-  for (const l of [0, 2, 3, 4]) assert.equal(snowLevel('snow=' + levelCookie(l)), l);
-  assert.equal(snowLevel(''), 1);
-});
-
-test('five amounts from Off to Full, about one flake in ten in front', () => {
-  assert.deepEqual(SNOW_LEVELS.map((l) => l.count), [0, 7, 13, 20, 26]);
-  assert.deepEqual(SNOW_LEVELS.map((l) => l.name), ['Off', 'A few', 'Light', 'More', 'Full']);
-  assert.deepEqual([0, 7, 13, 20, 26].map(frontCount), [0, 1, 1, 2, 3]);
+  assert.deepEqual([0, 1, 2].map(levelCookie), ['off', null, 'more']);
+  for (const l of [0, 2]) assert.equal(snowLevel('snow=' + levelCookie(l)), l);
 });
 
 // One second of frames at `hz`, with ±0.8 ms of jitter: how many of them move the snow.
