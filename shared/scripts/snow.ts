@@ -2,7 +2,7 @@
 // it does nothing unless the Layout's pre-paint script set `data-snow` on <html> (a site that has snow, in season, with
 // motion allowed). Far flakes fall behind the page (z-index −1: under sleeves, cards, buttons, over the page colour),
 // near and soft ones in front. Each flake is drawn once (lib/snow.ts); CSS moves it (global.css, `.snow`).
-import { crystal } from '../lib/snow';
+import { crystal, snowOn } from '../lib/snow';
 import { setSiteCookie } from './cookie';
 
 const html = document.documentElement;
@@ -45,5 +45,11 @@ if (html.dataset.snow) {
       show();
     });
   }
+  // A page kept by the back-forward cache comes back as it was left: switched since (on another page), it follows.
+  addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    html.dataset.snow = snowOn(document.cookie) ? 'on' : 'off';
+    show();
+  });
   show();
 }
