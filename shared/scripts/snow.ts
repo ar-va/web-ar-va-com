@@ -3,8 +3,8 @@
 // season, with motion allowed). Nine flakes in ten fall behind the page (z-index −1: under sleeves, cards, buttons, over
 // the page colour) and lag the scroll; three in front pass it. Those behind settle on the footer's top line into a
 // drift (a canvas). Each flake is drawn once (lib/snow.ts `crystal`); a frame loop moves it (lib/snow.ts `step`), at
-// most 60 times a second. The slider (Off to Full) shows the first flakes of each layer for its amount.
-import { crystal, DRIFT, frontCount, paced, levelCookie, newDrift, resample, settle, SNOW_LEVELS, snowLevel, step, swayX, type Flake } from '../lib/snow';
+// most 60 times a second. The slider (Off, A little, More) shows the first flakes of each layer for its amount.
+import { crystal, DRIFT, frontCount, paced, levelCookie, levelFill, newDrift, resample, settle, SNOW_LEVELS, snowLevel, step, swayX, type Flake } from '../lib/snow';
 import { setSiteCookie } from './cookie';
 
 const html = document.documentElement;
@@ -138,7 +138,7 @@ function apply() {
   for (const s of document.querySelectorAll<HTMLInputElement>('[data-snow-level]')) {
     s.value = String(level);
     s.setAttribute('aria-valuetext', name);
-    s.style.setProperty('--p', `${level * 25}%`);
+    s.style.setProperty('--p', `${levelFill(level)}%`);
   }
   for (const v of document.querySelectorAll('[data-snow-row] [data-row-value]')) v.textContent = name;
 }
