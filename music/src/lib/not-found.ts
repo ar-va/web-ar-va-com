@@ -7,7 +7,7 @@ export interface Track extends Way { position: string }
  *  Settings' shelf part is where the footer's "Ask for a shelf" goes. */
 export const ownWay = (shelf: string | null): Way =>
   shelf ? { title: 'Your shelf', href: `/${encodeURIComponent(shelf)}` }
-  : { title: shelf === '' ? 'Your shelf' : 'Ask for a shelf of your own', href: '/settings#shelf' };
+  : { title: shelf === '' ? 'Your shelf' : 'Ask for a shelf of your own', href: '/settings/shelf' };
 
 /** "Back to the last page": only when the visitor came from another page of this site (a link, not history.back(), so it
  *  works without script and never leaves the site). */
