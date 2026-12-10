@@ -21,7 +21,8 @@ if (bar) {
   const short = () => root.toggleAttribute('data-short', root.scrollHeight - innerHeight < 72);
   const update = () => { atTop(); fade(); short(); };
   update();
-  addEventListener('scroll', update, { passive: true });
+  // Scrolling doesn't change the page's height, so it doesn't ask for it (audit 2026-12-10).
+  addEventListener('scroll', () => { atTop(); fade(); }, { passive: true });
   // The page or the window changing size (rotating, a filter, more records) moves things without a scroll.
   addEventListener('resize', update);
   new ResizeObserver(update).observe(document.body);

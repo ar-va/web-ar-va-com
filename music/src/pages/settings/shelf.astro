@@ -42,7 +42,9 @@ const askForShelf = async () => {
   return result;
 };
 const asked = (result: 'sent' | 'asked') => `/settings/shelf?${result === 'sent' ? 'requested' : 'asked'}`;
-if (Astro.url.searchParams.has('request') && Astro.request.method === 'GET') {
+// Only on the way back from the login (a page of this site sent them): a link from another site sends nothing (audit
+// 2026-12-10); there the button below asks.
+if (Astro.url.searchParams.has('request') && Astro.request.method === 'GET' && Astro.request.headers.get('sec-fetch-site') !== 'cross-site') {
   const result = await askForShelf();
   if (result !== 'collector') return Astro.redirect(asked(result));
 }
