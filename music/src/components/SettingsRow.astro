@@ -4,12 +4,12 @@
 // avatar), `end` the chevron (the theme switch). `submit`: the row is a form's button (Log out).
 import { ICONS, type IconName } from '../lib/icons';
 
-interface Props { href?: string; title: string; value?: string | null; icon?: IconName; danger?: boolean; submit?: { name: string; value: string } }
-const { href, title, value, icon, danger = false, submit } = Astro.props;
+interface Props { href?: string; title: string; value?: string | null; icon?: IconName; danger?: boolean; submit?: { name: string; value: string }; [attr: `data-${string}`]: unknown }
+const { href, title, value, icon, danger = false, submit, ...rest } = Astro.props;
 const Tag = href ? 'a' : submit ? 'button' : 'div';
 const acts = !!(href || submit);
 ---
-<li>
+<li {...rest}>
   {submit && <form method="post" id={`row-${submit.value}`}><input type="hidden" name={submit.name} value={submit.value} /></form>}
   <Tag href={href} form={submit ? `row-${submit.value}` : undefined}
     class:list={['w-full flex items-center gap-3 min-h-14 px-4 sm:px-5 py-2.5 text-left', acts && 'hover:bg-(--well) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-kikyo-500 transition-colors cursor-pointer']}>

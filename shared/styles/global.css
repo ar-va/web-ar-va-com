@@ -804,3 +804,21 @@ html.theme-vt *, html.theme-vt *::before, html.theme-vt *::after { transition: n
 @supports not selector(:has(*)) { .compose-form .open-only { display: block; } }
 @media (prefers-reduced-motion: reduce) { .compose-form .open-only { animation: none; } }
 @keyframes arrive { from { opacity: 0; transform: translateY(10px); } }
+
+/* Snow, December to February (spec: claude-notes/specs/2026-12-09-snow-design.md; scripts/snow.ts makes the flakes).
+   The back layer sits under the page (z-index −1: hidden by sleeves, cards and buttons, over the page colour, which is
+   the body's, painted on the canvas), the front one over it. Never in the way of a click. */
+.snow { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.snow.back { z-index: -1; }
+.snow.front { z-index: 40; }
+html[data-snow="off"] .snow { display: none; }
+html:not([data-snow]) [data-snow-row] { display: none; }
+.flake { position: absolute; top: -40px; color: var(--color-zinc-400); animation: snow-fall var(--fall) linear var(--delay) infinite; }
+.dark .flake { color: #fff; }
+.flake > span { display: block; width: 100%; height: 100%; animation: snow-sway var(--sway-t) ease-in-out var(--delay) infinite alternate; }
+.flake svg { display: block; width: 100%; height: 100%; animation: snow-spin var(--fall) linear var(--delay) infinite; }
+.flake.soft svg { filter: blur(1.5px); }
+@keyframes snow-fall { to { transform: translateY(calc(100vh + 80px)); } }
+@keyframes snow-sway { from { transform: translateX(calc(var(--sway) * -1)); } to { transform: translateX(var(--sway)); } }
+@keyframes snow-spin { to { rotate: var(--spin); } }
+@media (prefers-reduced-motion: reduce) { .snow { display: none; } }

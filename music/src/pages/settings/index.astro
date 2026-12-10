@@ -9,6 +9,7 @@ import SettingsList from '../../components/SettingsList.astro';
 import SettingsRow from '../../components/SettingsRow.astro';
 import Avatar from '@shared/components/Avatar.astro';
 import ThemePicker from '@shared/components/ThemePicker.astro';
+import SnowSwitch from '@shared/components/SnowSwitch.astro';
 import { loginHref } from '@shared/lib/lib';
 import { canCollect, endSession, isAdmin, listInvites, shelfSlug } from '@shared/lib/store';
 import { myReservations } from '../../lib/wishes';
@@ -53,6 +54,7 @@ const shelfValue = !collector ? (requested ? 'Requested: your invite link is on 
       <SettingsRow href="/settings/notifications" icon="bell" title="Notifications" value={notifySummary(topics.map((t) => channels(t.key)))} />
       <SettingsRow href="/settings/account" icon="key" title="Log-in and privacy" value={loginSummary(!!inbox, !!telegram)} />
       <SettingsRow icon="theme" title="Theme"><ThemePicker slot="end" /></SettingsRow>
+      <SettingsRow icon="snow" title="Snow" data-snow-row><SnowSwitch slot="end" /></SettingsRow>
     </SettingsList>
 
     <SettingsList>

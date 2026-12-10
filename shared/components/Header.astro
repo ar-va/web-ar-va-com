@@ -1,14 +1,16 @@
 ---
 import ThemePicker from './ThemePicker.astro';
+import SnowSwitch from './SnowSwitch.astro';
 import { HOME_PUBLIC, MAIN_SITE_PUBLIC } from '../site';
 import { avatarSrc, PHOTO_RULE } from '../lib/lib';
 
 // `label` names the site next to the logo ("anon"), `home` is where the logo leads; `minimal` drops the menu and the
 // account link (anon.ar-va.com: nobody logs in there, and a visitor's own name on an anonymous site would feel like
 // being identified). The `actions` slot goes at the end of the row (anon's Inbox link for the admin). The theme switch is
-// in the account menu and the footer (user 2026-12-04: out of the header bar).
-export interface Props { label?: string; home?: string; minimal?: boolean }
-const { label, home: homeHref, minimal = false } = Astro.props;
+// in the account menu and the footer (user 2026-12-04: out of the header bar). `snow`: the site has snow, so the menu
+// has its switch (shown only in season: global.css, `data-snow-row`).
+export interface Props { label?: string; home?: string; minimal?: boolean; snow?: boolean }
+const { label, home: homeHref, minimal = false, snow = false } = Astro.props;
 // The four leaf avatars and the photo rule, for the script below (it runs before paint, so it can't import lib's
 // avatarSrc): the same picture as on every other page, the leaf picked by the account id in the `who` cookie.
 const leaves = [0, 1, 2, 3].map((i) => avatarSrc(null, i));
@@ -113,6 +115,13 @@ const menu = MAIN_SITE_PUBLIC && !minimal;
         <span class="mr-auto">Theme</span>
         <ThemePicker />
       </div>
+      {snow && (
+        <div data-snow-row class="flex items-center gap-2.5 min-h-9 pl-2.5 pr-1 py-1 text-zinc-700 dark:text-zinc-200">
+          <svg class="w-[18px] h-[18px] shrink-0 text-zinc-400 dark:text-zinc-500" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M4.21 7.5l15.58 9M4.21 16.5l15.58-9M9.8 3.4 12 5.4l2.2-2M18.35 5.79l-.63 2.91 2.83.91M20.55 14.39l-2.83.91.63 2.91M14.2 20.6 12 18.6l-2.2 2M5.65 18.21l.63-2.91-2.83-.91M3.45 9.61l2.83-.91-.63-2.91" /></svg>
+          <span class="mr-auto">Snow</span>
+          <SnowSwitch />
+        </div>
+      )}
       <form data-menu="logout" hidden method="post" action="/settings">
         <hr class="my-1.5 mx-2.5 border-zinc-200/70 dark:border-zinc-700/60" />
         <input type="hidden" name="action" value="logout" />
