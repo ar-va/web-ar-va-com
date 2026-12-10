@@ -75,6 +75,9 @@ const { title, description, noindex = false, image, header = {}, footer = {}, sn
         if (!choice) try { const old = localStorage.getItem('theme'); if (old === 'dark' || old === 'light') choice = old; } catch {}
         document.documentElement.dataset.themeChoice = choice ?? 'system';
         document.documentElement.classList.toggle('dark', choice ? choice === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
+        // At the top the phone header is the open bar, not the pill (global.css): known before paint, so it never jumps
+        // (shared/scripts/header.ts keeps it up to date while scrolling).
+        document.documentElement.toggleAttribute('data-page-top', scrollY < 1);
       })();
     </script>
     {snow && <script is:inline>

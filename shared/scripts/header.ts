@@ -13,7 +13,7 @@ if (bar) {
   const toolbars = document.querySelectorAll<HTMLElement>('.stick-under-header');
   const fade = () => toolbars.forEach((el) => {
     const opacity = toolbarOpacity(parseFloat(getComputedStyle(el).top) - el.getBoundingClientRect().top);
-    el.style.opacity = opacity === 1 ? '' : String(opacity);
+    if (opacity === 1) el.style.removeProperty('--fade'); else el.style.setProperty('--fade', String(opacity));
     el.style.pointerEvents = opacity === 0 ? 'none' : '';
   });
   const update = () => { atTop(); fade(); };

@@ -523,6 +523,9 @@ html { scroll-padding-top: calc(var(--header-h, 0px) + 1.5rem); }
 .dark [data-site-header]::before { --header-tint: rgb(21 22 28 / 0.8); }
 html[data-page-top] [data-site-header]::before { visibility: hidden; } /* header.ts: no frost at the very top */
 .stick-under-header { position: sticky; top: calc(var(--header-h, 0px) + 0.75rem); }
+/* Where the list ends the toolbar fades out (header.ts sets --fade). The fade goes on its parts, not on the wrapper:
+   opacity below 1 on an ancestor cuts the glass's blur off from the page behind (it becomes the backdrop root). */
+.stick-under-header > :not(.list-toolbar), .stick-under-header .list-toolbar::before, .stick-under-header .list-toolbar > * { opacity: var(--fade, 1); }
 
 /* Phones (user 2026-12-10, "B2"): once you scroll, the header is one pill of the toolbar's glass (#site-header::before
    joins the .glass rules above; without `content` it isn't drawn on wider screens). Its edge reaches 12 px outside the
