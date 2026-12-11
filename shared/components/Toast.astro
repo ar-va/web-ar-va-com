@@ -122,21 +122,30 @@ const { persist = false, class: className = '', template } = Astro.props;
   if (state.size && location.search) history.replaceState(history.state, '', location.pathname + location.hash);
 
   // A toast kept in a <template>, shown by a click on what names it. A status region that was already in the page reads
-  // it out (one added already filled often isn't). From a key it appears without sliding in.
+  // it out (one added already filled often isn't). From a key it appears without sliding in. It takes its place in the
+  // stack at once (not sliding there over the one below), and the page moves up just enough that it doesn't cover
+  // what was tapped, whose neighbours are the next action (the record page's "Reserve to give it").
   const live = Object.assign(document.createElement('div'), { className: 'sr-only' });
   live.setAttribute('role', 'status');
   document.body.append(live);
   document.addEventListener('click', (e) => {
-    const id = (e.target as Element).closest?.('[data-toast-open]')?.getAttribute('data-toast-open');
+    const opener = (e.target as Element).closest?.('[data-toast-open]');
+    const id = opener?.getAttribute('data-toast-open');
     const tpl = id && document.getElementById(id);
-    if (!(tpl instanceof HTMLTemplateElement) || [...state.keys()].some((t) => t.dataset.from === id)) return;
+    if (!opener || !(tpl instanceof HTMLTemplateElement) || [...state.keys()].some((t) => t.dataset.from === id)) return;
     const t = tpl.content.firstElementChild!.cloneNode(true) as HTMLElement;
     t.dataset.from = id;
     t.removeAttribute('role');
     if (e.detail === 0) t.style.animation = 'none';
     document.body.append(t);
     setup(t);
+    t.style.transition = 'none';
     layout();
+    void t.offsetHeight;
+    if (!still()) t.style.transition = moving;
+    const top = innerHeight - parseFloat(t.style.bottom) - t.offsetHeight - state.get(t)!.lift;
+    const over = opener.getBoundingClientRect().bottom + STACKED - top;
+    if (over > 0) scrollBy({ top: over, behavior: still() || e.detail === 0 ? 'instant' : 'smooth' });
     live.textContent = '';
     setTimeout(() => { live.textContent = t.querySelector('span')!.textContent!.trim(); }, 100);
   });
