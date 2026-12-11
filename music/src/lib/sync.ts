@@ -221,16 +221,17 @@ async function syncBoth(missing: Missing[], unmatched: Unmatched[], progress: (m
 const search = (params: Record<string, string>) => `/database/search?${new URLSearchParams({ type: 'release', format: 'Vinyl', per_page: '10', ...params })}`;
 
 /**
- * What the collector typed or scanned, looked up on Discogs: a barcode → its vinyl pressings; words → albums (masters,
- * then releases that have none, each with its one pressing), and with a digit in them the pressings with that catalogue
- * number too.
+ * What the collector typed or scanned, looked up on Discogs: a barcode → its vinyl pressings; words → albums (those of
+ * the vinyl pressings found, then the album results; a release with no album comes with its one pressing), and with a
+ * digit in them the pressings with that catalogue number too.
  */
 export async function discogsSearch(text: string): Promise<{ albums: (AlbumRow & { pressing?: Pressing })[]; pressings: Pressing[] }> {
   const code = barcodeOf(text);
   if (code) return { albums: [], pressings: ((await discogsGet(search({ barcode: code }))).results ?? []).map(toPressing) };
   const [masters, releases, catno] = await Promise.all([
     discogsGet(search({ q: text, type: 'master' })),
-    discogsGet(search({ q: text })),
+    // 50: a popular album's many pressings would otherwise fill the page and hide the other albums.
+    discogsGet(search({ q: text, per_page: '50' })),
     /\d/.test(text) ? discogsGet(search({ catno: text })) : null,
   ]);
   const raw: any[] = releases.results ?? [];

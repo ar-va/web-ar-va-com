@@ -78,7 +78,7 @@ test('barcodeOf: 8 to 14 digits once spaces and dashes go, else null', () => {
   for (const bad of ['CL 1355', '1234567', '123456789012345', 'kind of blue', '']) assert.equal(barcodeOf(bad), null, bad);
 });
 
-test('albumRows: masters first, then releases without a master, each once, at most max', () => {
+test('albumRows: each album once (the album result\'s details), a release without a master as itself, at most max', () => {
   const rows = albumRows(
     [{ id: 5460, title: 'Miles Davis - Kind Of Blue', year: '1959', thumb: 'https://i.discogs.com/a.jpg' }, { id: 5460, title: 'Miles Davis - Kind Of Blue' }],
     [{ id: 1, master_id: 5460, title: 'x - y' }, { id: 2, master_id: 0, title: 'Nirvana (2) - B - Side', thumb: 'https://st.discogs.com/spacer.gif' }],
@@ -89,6 +89,22 @@ test('albumRows: masters first, then releases without a master, each once, at mo
   ]);
   assert.equal(albumRows(Array.from({ length: 12 }, (_, i) => ({ id: i + 1, title: `A - ${i}` })), [], 10).length, 10);
   assert.deepEqual(albumRows(undefined, null), []);
+});
+
+// User 2026-12-10: "Travis Scott" listed only other artists, "Astroworld" nothing. Discogs' album search with
+// format=Vinyl leaves out albums whose main release isn't vinyl, and their vinyl pressings were dropped for having an album.
+test('albumRows: vinyl pressings bring in their album, in the order Discogs found them, before the other albums', () => {
+  const pressings = [
+    { id: 11, master_id: 900, title: 'Travis Scott - Astroworld', year: '2023', thumb: 'https://i.discogs.com/a.jpg' },
+    { id: 12, master_id: 900, title: 'Travis Scott - Astroworld', year: '2018' },
+    { id: 13, master_id: 901, title: 'Travis Scott - Rodeo', year: '2015', thumb: 'https://i.discogs.com/r.jpg' },
+  ];
+  assert.deepEqual(albumRows([], pressings), [
+    { kind: 'master', id: 900, title: 'Astroworld', artist: 'Travis Scott', year: '2018', thumb: 'https://i.discogs.com/a.jpg' },
+    { kind: 'master', id: 901, title: 'Rodeo', artist: 'Travis Scott', year: '2015', thumb: 'https://i.discogs.com/r.jpg' },
+  ]);
+  const rows = albumRows([{ id: 100, title: 'Randy Travis - Always & Forever', year: '1987' }, { id: 901, title: 'Travis Scott - Rodeo', year: '2015' }], pressings);
+  assert.deepEqual(rows.map((r) => r.id), [900, 901, 100]);
 });
 
 test('toPressing: a version or a search result → one line of year, country, label, catalogue number', () => {

@@ -147,10 +147,17 @@ const discogsImage = (url: unknown) => typeof url === 'string' && url.startsWith
 
 export interface AlbumRow { kind: 'master' | 'release'; id: number; title: string; artist: string; year: string; thumb: string | null }
 
-/** Discogs search results as albums: masters in Discogs' order, then releases that have no master, each once. */
+/**
+ * Discogs search results as albums, each once, at most `max`: the vinyl pressings found, in Discogs' order, each as its
+ * album (master) or, with none, as itself; then the album results not listed yet. Discogs' album search with
+ * format=Vinyl leaves out albums whose main release isn't vinyl (user 2026-12-10: "Travis Scott" listed only other
+ * artists, "Astroworld" nothing), so the pressings lead. An album found through its pressings takes the album result's
+ * details when there is one, else the pressings': the earliest year among them and the first cover.
+ */
 export function albumRows(masters: any[] | null | undefined, releases: any[] | null | undefined, max = 10): AlbumRow[] {
   const seen = new Set<string>();
   const rows: AlbumRow[] = [];
+  const yearOf = (y: unknown) => (/^\d{4}$/.test(String(y ?? '')) ? String(y) : '');
   const add = (kind: AlbumRow['kind'], r: any) => {
     if (!Number.isInteger(r?.id) || seen.has(kind + r.id) || rows.length >= max) return;
     seen.add(kind + r.id);
@@ -158,11 +165,23 @@ export function albumRows(masters: any[] | null | undefined, releases: any[] | n
     const cut = full.indexOf(' - ');
     rows.push({
       kind, id: r.id, title: cut < 0 ? full : full.slice(cut + 3), artist: cut < 0 ? '' : cleanName(full.slice(0, cut)),
-      year: /^\d{4}$/.test(String(r.year ?? '')) ? String(r.year) : '', thumb: discogsImage(r.thumb),
+      year: yearOf(r.year), thumb: discogsImage(r.thumb),
     });
   };
+  const albums = new Map<number, any>();
+  for (const m of masters ?? []) if (!albums.has(m?.id)) albums.set(m?.id, m);
+  const year = new Map<number, string>(), thumb = new Map<number, string>();
+  for (const r of releases ?? []) {
+    if (!r?.master_id) continue;
+    const y = yearOf(r.year), had = year.get(r.master_id);
+    if (y && (!had || y < had)) year.set(r.master_id, y);
+    if (!thumb.has(r.master_id) && discogsImage(r.thumb)) thumb.set(r.master_id, r.thumb);
+  }
+  for (const r of releases ?? []) {
+    if (!r?.master_id) add('release', r);
+    else add('master', albums.get(r.master_id) ?? { ...r, id: r.master_id, year: year.get(r.master_id), thumb: thumb.get(r.master_id) });
+  }
   for (const m of masters ?? []) add('master', m);
-  for (const r of releases ?? []) if (!r?.master_id) add('release', r);
   return rows;
 }
 
