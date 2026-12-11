@@ -65,7 +65,7 @@ const nomsgByEmail = Astro.url.searchParams.has('nomsg') && user ? !(await chann
                 <form method="post" action={list}>
                   <input type="hidden" name="action" value="star" /><input type="hidden" name="item" value={item.key} />
                   <input type="hidden" name="on" value={item.top ? '0' : '1'} /><input type="hidden" name="back" value={path} />
-                  <button class="ctl" aria-pressed={String(item.top)}><StarIcon />{item.top ? 'Most wanted' : 'Mark as most wanted'}</button>
+                  <button class="ctl" aria-pressed={String(item.top)}><StarIcon outline={!item.top} />Most wanted</button>
                 </form>
                 {item.key.startsWith('d:') && (
                   <form method="post" action={list}>

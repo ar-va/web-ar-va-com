@@ -163,7 +163,7 @@ const viewBtn = 'relative z-10 h-6 w-6 inline-flex items-center justify-center r
                   <button aria-pressed={String(!!r.top)} aria-label={`Most wanted: ${r.record.title}`} title={r.top ? 'Most wanted: click to unstar' : 'Mark as most wanted'}
                     class="group/star glass glass-dark grid w-7 h-7 place-items-center rounded-full text-white/85 shadow-sm cursor-pointer opacity-0 group-hover/slot:opacity-100 focus-visible:opacity-100 aria-pressed:opacity-100 [@media(hover:none)]:opacity-100 focus-visible:outline-2 focus-visible:outline-kikyo-500 transition-opacity">
                     <StarIcon class="w-4 h-4 hidden group-aria-pressed/star:block text-bengara-light" />
-                    <svg class="w-4 h-4 group-aria-pressed/star:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" /></svg>
+                    <StarIcon outline class="w-4 h-4 group-aria-pressed/star:hidden" />
                   </button>
                 </form>
               )}
