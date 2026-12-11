@@ -5,7 +5,7 @@
 // A visitor's pause is remembered too, so the next album stays quiet until they press play.
 // The player bar (components/PlayerBar.astro, 2026-11-21) shows the track, its progress (drag to seek) and the queue.
 // shortcut: the player is hidden, against YouTube's API terms (owner's choice, 2026-11-20); if YouTube blocks it, the
-// record simply plays without sound.
+// record comes to rest and the bar says so.
 import { dropNeedle, liftNeedle, surfaceVolume } from './needle';
 
 const TARGET = 50; // percent: the volume until the visitor picks one with the bar's slider
@@ -191,8 +191,8 @@ export function albumPlayer(tracks: Track[], halt: () => void, began: () => void
           }
           if (e.data === ENDED && playing() >= tracks.length - 1) end();
         },
-        // A track YouTube won't play here: skip it (the last one ends the album); none playable: the record carries on
-        // without sound. The refused track: its place in the playlist, as the video can be missing or still the one
+        // A track YouTube won't play here: skip it (the last one ends the album); none playable: the record comes to rest
+        // (2026-12-11: it kept turning in silence). The refused track: its place in the playlist, as the video can be missing or still the one
         // before (seen 2026-12-05).
         onError: () => {
           const at = player.getPlaylistIndex();
@@ -207,10 +207,9 @@ export function albumPlayer(tracks: Track[], halt: () => void, began: () => void
           }
           canStep();
           const last = i >= tracks.length - 1;
-          if (refused.size >= tracks.length) say('YouTube won’t play this album here');
-          else if (tracks[i]) say(`“${tracks[i].title}” won’t play here${last ? '' : ', skipping'}`);
-          if (refused.size >= tracks.length) { wanted = false; tab(false); liftNeedle(0, true); }
-          else if (last) { skipped = 0; end(); }
+          if (refused.size >= tracks.length) return giveUp('YouTube won’t play this album here');
+          if (tracks[i]) say(`“${tracks[i].title}” won’t play here${last ? '' : ', skipping'}`);
+          if (last) { skipped = 0; end(); }
           else { show(step(i, 1)); player.nextVideo(); }
         },
       },
@@ -287,7 +286,8 @@ export function albumPlayer(tracks: Track[], halt: () => void, began: () => void
       const asked = performance.now();
       const check = () => {
         const s = player.getPlayerState();
-        if (!wanted || s === PLAYING) return;
+        // A press meanwhile (waiting cleared) is the listener's own start: it's no longer this autoplay's to give up.
+        if (!wanted || !waiting || s === PLAYING) return;
         if ((s === BUFFERING || skipped) && performance.now() - asked < 12000) return void setTimeout(check, 1000); // still skipping refused tracks: wait too
         giveUp('Press play to hear the album');
       };

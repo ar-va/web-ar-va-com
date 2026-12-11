@@ -232,6 +232,7 @@ const faq = [
       const left = max - box.value.trim().length;
       count.textContent = left >= 0 ? `${left} left` : `${-left} over`;
       count.classList.toggle('!text-error', left < 0);
+      count.classList.toggle('dark:!text-error-light', left < 0);
     };
     box.addEventListener('input', show);
     show();

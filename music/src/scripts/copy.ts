@@ -12,12 +12,13 @@ document.addEventListener('click', async (e) => {
   if (!el) return;
   const page = el.dataset.copy === 'page';
   const text = page ? location.origin + location.pathname : el.dataset.copyText ?? el.textContent!.trim();
-  try { await navigator.clipboard.writeText(text); } catch { if (page) window.prompt('Copy this link:', text); return; }
+  // Measured first (and in the capture phase): a menu item closes its menu on this same click.
   const box = el.getBoundingClientRect();
+  try { await navigator.clipboard.writeText(text); } catch { if (page) window.prompt('Copy this link:', text); return; }
   tip.textContent = page ? 'Link copied' : 'Copied';
   tip.style.left = `${box.left + box.width / 2}px`;
   tip.style.top = `${box.top - 6}px`;
   tip.classList.replace('opacity-0', 'opacity-100');
   clearTimeout(hide);
   hide = window.setTimeout(() => tip.classList.replace('opacity-100', 'opacity-0'), 1200);
-});
+}, true);

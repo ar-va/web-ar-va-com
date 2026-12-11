@@ -110,7 +110,9 @@ const icon = size === 'md' ? 'w-5 h-5' : 'w-4 h-4';
   document.querySelectorAll<HTMLElement>('[data-listen-menu]').forEach((button) => {
     const pop = document.getElementById(button.dataset.listenMenu!)!;
     button.addEventListener('click', (e) => { e.stopPropagation(); if (current?.pop === pop) close(); else open(pop, button); });
-    pop.querySelectorAll('a, [data-copy], [data-comment-on]').forEach((item) => item.addEventListener('click', () => close()));
+    pop.querySelectorAll('a, [data-comment-on]').forEach((item) => item.addEventListener('click', () => close()));
+    // Copying stays here: focus goes back to the button, not to the page (a key or reduced motion hides the menu at once).
+    pop.querySelectorAll('[data-copy]').forEach((item) => item.addEventListener('click', () => close(true)));
     pop.querySelector('[data-listen-close]')?.addEventListener('click', () => close(true));
   });
   document.addEventListener('click', (e) => { if (current && !current.pop.contains(e.target as Node)) close(); });
