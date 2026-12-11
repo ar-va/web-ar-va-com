@@ -248,6 +248,7 @@ Round-ended pills for everything you operate, generously rounded cards around th
 Quiet and certain: one solid Kikyō pill per view, everything else a grey control.
 - **Primary** (`.btn-primary`): Kikyō fill, white words (Night words on the dark theme's lighter Kikyō), 600 weight at 0.875rem, 2.5rem tall; `.btn-sm` is 2rem, used inside a form next to a Cancel control. Hover deepens the fill; press scales it to 0.97; focus shows a 2 px Kikyō 500 outline with a 2 px offset; disabled drops to half opacity, and a sending form swaps the label ("Saving…").
 - **Control** (`.ctl`): Graphite words at 500 weight on the Well, 2rem tall (2.5rem in phone toolbars). Hover darkens the well; pressed or open (`aria-pressed`, `aria-expanded`) switches to Kikyō Tint with dark Kikyō words; disabled turns grey with a not-allowed cursor. Edit carries a pencil and Remove an ×, the same drawing everywhere.
+- **Tap area:** on touch screens every pill you press (control, primary button, clickable chip) catches taps in at least 44 × 44 px, through an invisible area centred on it; with a mouse, the visible pill is the target.
 
 ### Chips
 Short labels as pills, 1.5rem tall by default.
@@ -279,6 +280,7 @@ A square cover with cardboard grain and the room's light from the top right, sta
 - **Do** use the frosted glass only for parts that float over the page: header, toolbar, menus, player, toasts.
 - **Do** put hand-written hover styles inside `@media (hover: hover) and (pointer: fine)`, and turn every animation off with reduced motion.
 - **Do** check both themes; text on a Kikyō fill uses white in light and Night (#15161c) in dark.
+- **Do** give anything pressable a tap area of at least 44 × 44 px on touch screens; pills get it from `shared/styles/global.css`.
 
 ### Don't:
 - **Don't** put Kashiwa or Bengara on buttons, links or errors, or set two of the three named colours side by side as equal choices.

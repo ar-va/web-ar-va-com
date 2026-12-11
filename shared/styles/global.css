@@ -659,6 +659,15 @@ html[data-page-top] [data-site-header]::before { visibility: hidden; } /* header
     border-radius: 9999px; font-size: 0.875rem; font-weight: 500;
   }
 }
+/* Touch screens (user 2026-12-10, brand rules: tap area at least 44 × 44 px): every pill you press catches taps in an
+   invisible area at least 44 px each way, centred on it, while it still looks 32 px tall. position: relative sits in the
+   components layer, so a pill's own `absolute` utility still wins. Not with a mouse: hover would start beside the pill. */
+@layer components { @media (pointer: coarse) { :is(.ctl, .btn-primary, .chip):is(button, a, label) { position: relative; } } }
+@media (pointer: coarse) {
+  :is(.ctl, .btn-primary, .chip):is(button, a, label)::after {
+    content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%;
+  }
+}
 /* A pill showing only its icon: the icon's room on both sides, so it's a circle (a count beside it makes it a pill
    again). After the edge rules, which it has to beat. */
 :is(.ctl, .btn-primary, .chip).pill-icon { padding-inline: calc((var(--h) - var(--icon)) / 2 - var(--bw)); justify-content: center; }
