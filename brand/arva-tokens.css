@@ -1,4 +1,4 @@
-/* ARVA design tokens v5 (2026-11-20: the three colours named Kikyō, Kashiwa, Bengara; deeper, Bengara added, titles 600; fonts 2026-11-20: Brygada 1918 + IBM Plex Sans; 2026-10-29: Tokyo Night–based dark, near-white paper light, Moss leaf-green secondary) — light + dark.
+/* ARVA design tokens v6 (2026-12-10: pill buttons and chips, a 1024 px frame, --well for controls; 2026-11-20: the three colours named Kikyō, Kashiwa, Bengara; deeper, Bengara added, titles 600; fonts 2026-11-20: Brygada 1918 + IBM Plex Sans; 2026-10-29: Tokyo Night–based dark, near-white paper light, Moss leaf-green secondary) — light + dark.
    Fonts: <link href="https://fonts.googleapis.com/css2?family=Brygada+1918:wght@400..700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet"> */
 
 :root,
@@ -20,6 +20,8 @@
   --success: #2F7D3A;
   --warning: #8A5D10;
   --error: #C0394B;
+  --well: rgb(31 35 53 / 0.06);       /* the faint grey every control sits in */
+  --well-hover: rgb(31 35 53 / 0.1);
 }
 
 [data-theme="dark"] {
@@ -40,6 +42,8 @@
   --success: #9ECE6A;
   --warning: #E0AF68;
   --error: #F7768E;
+  --well: rgb(255 255 255 / 0.08);
+  --well-hover: rgb(255 255 255 / 0.13);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -49,6 +53,7 @@
     --text: #C6CBE4; --text-2: #9CA3C4;
     --kikyo: #979CF7; --kikyo-hover: #B7BDFF; --on-kikyo: #15161C; --kikyo-tint: #3F3F75;
     --kashiwa: #5FCF8F; --bengara: #E57F57; --bengara-tint: #4A2B22; --success: #9ECE6A; --warning: #E0AF68; --error: #F7768E;
+    --well: rgb(255 255 255 / 0.08); --well-hover: rgb(255 255 255 / 0.13);
   }
 }
 
@@ -61,8 +66,8 @@
   --space-5: 24px; --space-6: 32px; --space-7: 48px; --space-8: 64px;
   --space-9: 96px; --space-10: 128px;
 
-  --radius-sm: 6px; --radius: 8px; --radius-lg: 12px;
-  --content-max: 1200px;
+  --radius-sm: 6px; --radius: 8px; --radius-lg: 12px; --radius-card: 24px; --radius-pill: 9999px;
+  --content-max: 1024px;
   --measure: 68ch;
   --ease: cubic-bezier(.2, .7, .2, 1);
 }
@@ -88,13 +93,15 @@ a:hover { color: var(--text); }
 :focus-visible { outline: 2px solid var(--kikyo); outline-offset: 2px; }
 ::selection { background: var(--kikyo-tint); color: var(--text); }
 
-.btn { display: inline-flex; align-items: center; gap: 8px; padding: 14px 22px; border-radius: var(--radius); font: 600 16px/1 var(--font-body); text-decoration: none; border: 1.5px solid transparent; transition: background .18s var(--ease), color .18s var(--ease); cursor: pointer; }
+/* Buttons are pills (2026-12-10): 40 px tall, words 1.5rem from the round ends. */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 24px; border-radius: var(--radius-pill); font: 600 14px/1.25 var(--font-body); text-decoration: none; border: 1.5px solid transparent; transition: background .18s var(--ease), color .18s var(--ease); cursor: pointer; }
 .btn-primary { background: var(--kikyo); color: var(--on-kikyo); }
 .btn-primary:hover { background: var(--kikyo-hover); color: var(--on-kikyo); }
-.btn-secondary { background: transparent; color: var(--text); border-color: var(--text); }
-.btn-secondary:hover { background: var(--text); color: var(--bg); }
+/* Every other button is a control: a 32 px pill in a faint grey well. */
+.btn-secondary { height: 32px; padding: 0 18px; font-weight: 500; background: var(--well); color: var(--text); }
+.btn-secondary:hover { background: var(--well-hover); }
 
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: var(--space-5); }
-.input { background: var(--surface); color: var(--text); border: 1.5px solid var(--line); border-radius: var(--radius); padding: 12px 14px; font: 400 16px/1.2 var(--font-body); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-5); }
+.input { background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; font: 400 16px/1.2 var(--font-body); }
 .input:focus { outline: none; border-color: var(--kikyo); }
-.tag { display: inline-block; background: var(--kikyo-tint); color: var(--text); font: 500 12px/1 var(--font-mono); letter-spacing: .04em; padding: 6px 9px; border-radius: var(--radius-sm); }
+.tag { display: inline-flex; align-items: center; height: 24px; padding: 0 13px; background: var(--kikyo-tint); color: var(--text); font: 500 14px/1 var(--font-body); border-radius: var(--radius-pill); }

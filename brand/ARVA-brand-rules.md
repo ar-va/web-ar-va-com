@@ -137,7 +137,7 @@ Other colour rules:
 - **No gradients**, except for the subtle overlays on photos described in section 7.
 - Pure black (#000) is never used. In the light theme, white is reserved for `--surface` and `--on-kikyo`; the page itself is Paper (#FDFDFB).
 - Use `--sunken` (Mist) to alternate full-width sections in the light theme.
-- Shadows: avoid them. Separate surfaces with `--line` borders. If a floating element (menu, modal) truly needs one, use `0 8px 24px rgb(0 0 0 / .12)` in light and `0 8px 24px rgb(0 0 0 / .4)` in dark.
+- Shadows: avoid them on anything that sits in the page; separate surfaces with `--line` borders. Parts that float over the page (the header once you scroll, sticky toolbars, menus, the music player, toasts) are frosted glass: the page colour at 85% inside a nearly clear 1px rim, `backdrop-filter: blur(18px) saturate(2.8)`, and a soft layered shadow (`.glass` in `shared/styles/global.css`). Over photos and covers the glass is the dark kind.
 - In code the Tailwind scales are `kikyo-50`…`kikyo-950` (600 light, 400 dark), `kashiwa` / `kashiwa-light`, `bengara` / `bengara-light` / `bengara-tint` / `bengara-tint-dark` (`shared/styles/global.css`).
 
 ### Theme switching
@@ -154,9 +154,10 @@ Other colour rules:
 | H1 | Brygada 1918 | 600 | 56 / 1.05 (40 on mobile) | letter-spacing −0.01em |
 | H2 | Brygada 1918 | 600 | 36 / 1.15 (28 on mobile) | |
 | H3 | Brygada 1918 | 600 | 24 / 1.25 | |
-| Body | IBM Plex Sans | 400 | 18 / 1.6 | Medium (500) for emphasis, never bold body text |
-| Small / meta | IBM Plex Sans | 400 | 15 / 1.5 | colour `--text-2` |
-| Button | IBM Plex Sans | 600 | 16 / 1 | |
+| Body, long reading (articles, blog posts) | IBM Plex Sans | 400 | 18 / 1.6 | Medium (500) for emphasis, never bold body text |
+| Interface text (notes, comments, descriptions in apps) | IBM Plex Sans | 400 | 16 / 1.5 | |
+| Small / meta | IBM Plex Sans | 400 | 14 / 1.4 (12 for the smallest print) | colour `--text-2` |
+| Button, control, chip | IBM Plex Sans | 600 primary, 500 others | 14 / 1.25 | |
 | Label (artist, site name, status) | IBM Plex Sans | 500 | 14–18, sentence case | |
 | Code, specs, numbers in tables | IBM Plex Mono | 400 | 14–15 | |
 | Japanese text | IBM Plex Sans JP | same as IBM Plex Sans | | |
@@ -195,20 +196,21 @@ On the site, Brygada is applied to `h1`–`h4` in the CSS base layer, so an elem
 ## 5. Layout and spacing
 
 - Spacing scale (px): 4, 8, 12, 16, 24, 32, 48, 64, 96, 128. Use only these values.
-- Content max width is 1200 px, with side padding of 32 px on desktop and 20 px on mobile.
+- Content max width is 1024 px, with 24 px side padding at every width. Every page, the header and the footer use this one frame, so pages never change width as you move between them. Reading pages keep their text to 48rem (768 px) inside it; lists and grids use the whole frame.
 - Section vertical padding is 96–128 px on desktop and 64 px on mobile.
 - Lean toward generous whitespace. One idea per section.
 - Use CSS grid and flex with `gap`; avoid margin-based spacing between siblings.
-- Radius: 6 px for tags, 8 px for buttons and inputs, 12 px for cards and images. No pill buttons, no fully rounded cards.
-- Borders are 1px `--line`. Inputs use a 1.5px border.
+- Radius: fully round ends (pills) for buttons, controls, chips, search fields and toasts; 24 px for cards, dialogs and the music player; 16 px for menus and popovers; 12 px for list rows; 8 px for inputs in forms (12 px in settings); 6 px for small cover thumbnails. Large album covers keep square corners, like a real sleeve.
+- A pill is sized only through its height, the room its words need and its icon size (`--h`, `--pad`, `--icon` in `shared/styles/global.css`), so words and icons sit the same distance from the round end on every pill.
+- Borders are 1px `--line`, inputs included.
 
 ---
 
 ## 6. Components
 
 **Buttons**
-- Primary: `--kikyo` fill, `--on-kikyo` label, 14 × 22 px padding, 8 px radius. Hover: `--kikyo-hover`. Use one primary button per view.
-- Secondary: transparent, 1.5px `--text` border, `--text` label. Hover: inverts to a `--text` fill with a `--bg` label.
+- Primary: `--kikyo` fill, `--on-kikyo` label, a pill 40 px tall (32 px inside a form, next to a Cancel control). Hover: `--kikyo-hover`. Pressed, it scales to 0.97. Use one primary button per view.
+- Control (every other button, toolbar button and toggle): a pill 32 px tall (40 px in phone toolbars) in a faint grey well (`--well`), `--text` label at 500. Hover darkens the well. Pressed or open (a toggle that's on, an open menu, a picked filter): `--kikyo-tint` fill with Kikyō text (`kikyo-700`, or `kikyo-200` in the dark theme). An Edit button has a pencil icon and a Remove button an ×, the same drawing everywhere.
 - Text link button: `--kikyo` text, no trailing arrow (arrows only where they mean a direction: ← back, ↓ further down the page, Older →).
 - No icon-only buttons without an `aria-label`. Minimum hit area 44 × 44 px.
 
@@ -216,13 +218,13 @@ On the site, Brygada is applied to `h1`–`h4` in the CSS base layer, so an elem
 
 **Focus:** a 2px `--kikyo` outline with a 2px offset, on every interactive element. Never remove it.
 
-**Inputs:** `--surface` fill, 1.5px `--line` border, 8 px radius. Focus turns the border to `--kikyo`; an invalid field gets an `--error` border with a message underneath in `--error` at 14 px.
+**Inputs:** `--surface` fill, 1px `--line` border, 8 px radius (12 px in settings). A search field in a toolbar is a grey-well pill with the magnifier at its round end. Focus turns the border to `--kikyo`; an invalid field gets an `--error` border with a message underneath in `--error` at 14 px.
 
-**Cards:** `--surface` fill, 1px `--line` border, 12 px radius, 24 px padding, no shadow. Hover (only if the card is clickable) changes the border to `--text-2`.
+**Cards:** `--surface` fill, 1px `--line` border, 24 px radius, 20–28 px padding, no shadow. Hover (only if the card is clickable) changes the border to a light Kikyō (`kikyo-300`).
 
-**Tags / badges:** `--kikyo-tint` fill, `--text` label, 12 px IBM Plex Sans 500, sentence case.
+**Chips (tags, badges):** pills 24 px tall, 14 px IBM Plex Sans 500, sentence case. A Bengara chip ("Latest") is `--bengara` text on `--bengara-tint`. A chip that explains something opens a toast when tapped.
 
-**Header:** logo on the left, nav links and one primary button on the right, plus the theme toggle. 72 px tall with a 1px `--line` bottom border, on `--bg`. Sticky is allowed; no blur effects.
+**Header:** logo on the left, nav links in the middle, the account and theme on the right. It stays at the top while you scroll, with no line under it: clear at the very top of the page, frosted glass once you scroll. On phones it becomes one glass pill once you scroll.
 
 **Footer:** on `--surface` (light) or `--bg` (dark), separated by a `--line` top border, with the washi or ink horizontal logo as appropriate. Links in `--text-2`, hovering to `--text`.
 
@@ -253,7 +255,7 @@ On the site, Brygada is applied to `h1`–`h4` in the CSS base layer, so an elem
 - The logo redrawn, in a circle, in Kikyō, or recoloured outside a palette change.
 - Kashiwa on interactive elements.
 - White text on the dark-theme Kikyō.
-- Glassmorphism, heavy shadows, pill buttons, cards with a coloured left border.
+- Glass on anything that sits in the page (only floating parts are frosted), heavy shadows, cards with a coloured left border.
 - Emoji, exclamation marks, or hype words in copy.
 - Filler content, invented statistics, or fake testimonials. Leave a clearly marked placeholder instead.
 
@@ -264,7 +266,7 @@ On the site, Brygada is applied to `h1`–`h4` in the CSS base layer, so an elem
 1. Every colour comes from a token, and both themes have been checked.
 2. Logo files are swapped correctly for the theme.
 3. There is one primary button per view, Kikyō covers about 8% of the screen or less, and Bengara appears at most once as a label.
-4. Body text is 18 px IBM Plex Sans, and headings are Brygada 1918 600.
+4. Long reading text is 18 px IBM Plex Sans, interface text 14–16 px, and headings are Brygada 1918 600.
 5. Every interactive element has a visible focus state and a hit area of at least 44 px.
 6. Text contrast is at least 4.5:1, which the tokens guarantee if used as specified.
 
@@ -272,6 +274,7 @@ On the site, Brygada is applied to `h1`–`h4` in the CSS base layer, so an elem
 
 ## Changelog
 
+- **2026-12-10 (rules follow the sites):** sections 3–6, 9 and 10 now describe the sites as built, after the owner's choices since 2026-10-28: pill buttons, controls and chips (was 8 px corners, "no pill buttons"); frosted glass on parts that float over the page (was "no glassmorphism", "no blur"); one 1024 px frame with 24 px padding (was 1200 px); 18 px for long reading and 14–16 px for interface text (was 18 px body everywhere); a header with no line that frosts on scroll (was 72 px with a bottom border); 24 px card corners and 1px input borders. `arva-tokens.css` follows.
 - **2026-11-26 (avatars):** 12 of the 18 avatars removed (`ink`, `kashiwa`, `kikyo`, `kikyo-light` grounds): Kikyō and
   Kashiwa as large grounds broke their one-job rules (and turned the leaf white), and the Ink ground paired light-theme
   Ink with the dark-theme mint and a paper-white name no logo uses. Paper and night stay, matching the two-tone logo
