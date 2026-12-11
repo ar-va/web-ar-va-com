@@ -9,7 +9,8 @@
 // one line is 46 px tall; its room is the close X's, (46 − 16) / 2, so both ends look the same); the close button is concentric with the other end. Swipe it down or sideways, or flick it, to dismiss it; its timer waits while
 // it's hovered, focused or the tab is hidden. Several on one page stack upwards.
 // `template`: not shown with the page but kept in a <template> of that id, and shown when something with
-// data-toast-open="<id>" is clicked (the wishlist's chips, user 2026-12-10); once at a time.
+// data-toast-open="<id>" is clicked (the wishlist's chips, user 2026-12-10), or by a script:
+// `el.dispatchEvent(new CustomEvent('toast:open', { bubbles: true, detail: '<id>' }))` (the album page's hearts); once at a time.
 interface Props { persist?: boolean; class?: string; template?: string }
 const { persist = false, class: className = '', template } = Astro.props;
 ---
@@ -128,15 +129,13 @@ const { persist = false, class: className = '', template } = Astro.props;
   const live = Object.assign(document.createElement('div'), { className: 'sr-only' });
   live.setAttribute('role', 'status');
   document.body.append(live);
-  document.addEventListener('click', (e) => {
-    const opener = (e.target as Element).closest?.('[data-toast-open]');
-    const id = opener?.getAttribute('data-toast-open');
-    const tpl = id && document.getElementById(id);
-    if (!opener || !(tpl instanceof HTMLTemplateElement) || [...state.keys()].some((t) => t.dataset.from === id)) return;
+  const open = (opener: Element, id: string, fromKey: boolean) => {
+    const tpl = document.getElementById(id);
+    if (!(tpl instanceof HTMLTemplateElement) || [...state.keys()].some((t) => t.dataset.from === id)) return;
     const t = tpl.content.firstElementChild!.cloneNode(true) as HTMLElement;
     t.dataset.from = id;
     t.removeAttribute('role');
-    if (e.detail === 0) t.style.animation = 'none';
+    if (fromKey) t.style.animation = 'none';
     document.body.append(t);
     setup(t);
     t.style.transition = 'none';
@@ -145,8 +144,13 @@ const { persist = false, class: className = '', template } = Astro.props;
     if (!still()) t.style.transition = moving;
     const top = innerHeight - parseFloat(t.style.bottom) - t.offsetHeight - state.get(t)!.lift;
     const over = opener.getBoundingClientRect().bottom + STACKED - top;
-    if (over > 0) scrollBy({ top: over, behavior: still() || e.detail === 0 ? 'instant' : 'smooth' });
+    if (over > 0) scrollBy({ top: over, behavior: still() || fromKey ? 'instant' : 'smooth' });
     live.textContent = '';
     setTimeout(() => { live.textContent = t.querySelector('span')!.textContent!.trim(); }, 100);
+  };
+  document.addEventListener('click', (e) => {
+    const opener = (e.target as Element).closest?.('[data-toast-open]');
+    if (opener) open(opener, opener.getAttribute('data-toast-open')!, e.detail === 0);
   });
+  document.addEventListener('toast:open', (e) => open(e.target as Element, (e as CustomEvent<string>).detail, false));
 </script>

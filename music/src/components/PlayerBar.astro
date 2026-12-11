@@ -10,8 +10,10 @@ interface Props {
   tracks: { id: string; title: string; duration: string }[]; artist: string; cover: string | null;
   /** Apple Music's artwork of this album, when it was found there: the colours are read from it (see the script). */
   artwork?: string | null;
+  /** How many tracks the album has: the queue says "2 of 5" when only some are on YouTube Music. */
+  total?: number;
 }
-const { tracks, artist, cover, artwork } = Astro.props;
+const { tracks, total = tracks.length, artist, cover, artwork } = Astro.props;
 // Where the colours come from: Apple's artwork (its server lets a page read the pixels; 100 px is plenty), else the
 // cover through this site (/api/cover: Discogs' images can't be read by a page).
 const palette = artwork ? artwork.replace(/\d+x\d+bb/, '100x100bb') : cover && `/api/cover?u=${encodeURIComponent(cover)}`;
@@ -58,7 +60,7 @@ const side = `w-9 h-9 sm:w-10 sm:h-10 ${base} bg-[var(--well)] hover:bg-[var(--w
         class="mini-hide min-w-0 flex-1 overflow-hidden text-left rounded-lg cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kikyo-500">
         <span class="block" aria-live="polite">
           <span data-bar-title class="block truncate text-[0.9375rem] font-semibold leading-5 text-zinc-900 dark:text-white">{tracks[0].title}</span>
-          <span data-bar-note data-artist={artist} class="block truncate text-sm leading-5 text-zinc-500">{artist}</span>
+          <span data-bar-note data-artist={artist} class="block truncate data-[msg]:line-clamp-2 data-[msg]:whitespace-normal text-sm leading-5 text-zinc-500">{artist}</span>
         </span>
       </button>
       <!-- Everything after the track: its clicks stay its own (the row would open the queue). -->
@@ -104,7 +106,8 @@ const side = `w-9 h-9 sm:w-10 sm:h-10 ${base} bg-[var(--well)] hover:bg-[var(--w
         <div class="mt-3 mb-1 pt-2">
           <p class="pb-1.5 flex items-baseline justify-between gap-3 text-xs text-zinc-500">
             <span class="font-medium text-zinc-700 dark:text-zinc-300">Queue</span>
-            <span>{tracks.length} track{tracks.length === 1 ? '' : 's'} from YouTube Music</span>
+            <!-- "2 of 5": the album's other tracks aren't on YouTube Music (2026-12-10: the tracklist didn't say why some don't play). -->
+            <span>{tracks.length < total ? `${tracks.length} of ${total}` : tracks.length} track{total === 1 ? '' : 's'} from YouTube Music</span>
           </p>
           <ol data-bar-list class="relative max-h-[min(45vh,24rem)] overflow-y-auto overscroll-contain">
             {tracks.map((t, i) => (
@@ -117,6 +120,11 @@ const side = `w-9 h-9 sm:w-10 sm:h-10 ${base} bg-[var(--well)] hover:bg-[var(--w
               </li>
             ))}
           </ol>
+          <!-- The keys, once, where a desktop listener looks for them (2026-12-11 critique: only in hover titles). Not on
+               touch screens, which have no keyboard to press them on. -->
+          <p data-keys class="hidden [@media(hover:hover)_and_(pointer:fine)]:block mt-2 px-2 text-xs text-zinc-500 text-pretty">
+            Space play · ← → 5 s · Shift ← → track · ↑ ↓ volume · Q queue · M mute
+          </p>
         </div>
       </div>
     </div>
@@ -343,7 +351,7 @@ const side = `w-9 h-9 sm:w-10 sm:h-10 ${base} bg-[var(--well)] hover:bg-[var(--w
   .player-queue.open { grid-template-rows: 1fr; opacity: 1; }
   /* Play / pause: the icon that appears pops in. */
   @keyframes player-pop { from { transform: scale(0.9); opacity: 0.4; } }
-  @media (prefers-reduced-motion: no-preference) { .player-pop { animation: player-pop 0.18s cubic-bezier(0.3, 1.4, 0.5, 1); } }
+  @media (prefers-reduced-motion: no-preference) { .player-pop { animation: player-pop 0.18s cubic-bezier(0.23, 1, 0.32, 1); } }
 
   /* Registered, so the line's thickness can animate. */
   @property --line { syntax: '<length>'; inherits: true; initial-value: 3px; }
@@ -385,21 +393,23 @@ const side = `w-9 h-9 sm:w-10 sm:h-10 ${base} bg-[var(--well)] hover:bg-[var(--w
   }
   .dark .player-volume::before { background: linear-gradient(var(--well-hover), var(--well-hover)), rgb(30 32 41 / 0.9); }
   /* opening: the menus' spring (shared/scripts/grow.ts sets --spring; without it, a plain ease-out) */
-  .player-volume:is(:hover, :has(:focus-visible))::before {
+  .player-volume:is(:hover, :has(:focus-visible), [data-show])::before {
     opacity: 1; height: calc(100% + 7rem); box-shadow: 0 10px 20px -12px rgb(0 0 0 / 0.4);
     transition: height var(--spring-time, 0.24s) var(--spring, cubic-bezier(0.2, 0.9, 0.25, 1)), opacity 0.08s, box-shadow 0.3s;
   }
   .player-volume > button { position: relative; z-index: 1; }
-  .player-volume:is(:hover, :has(:focus-visible)) > button[aria-pressed="false"] { background: transparent; }
+  .player-volume:is(:hover, :has(:focus-visible), [data-show]) > button[aria-pressed="false"] { background: transparent; }
   .player-volume-pop {
     position: absolute; left: 0; right: 0; bottom: 100%; height: 7rem; z-index: 1;
     opacity: 0; visibility: hidden; translate: 0 0.5rem; transition: opacity 0.1s, translate 0.12s cubic-bezier(0.23, 1, 0.32, 1), visibility 0.1s;
   }
   /* the slider follows the capsule a beat later, like a menu's items */
-  .player-volume:is(:hover, :has(:focus-visible)) .player-volume-pop {
+  .player-volume:is(:hover, :has(:focus-visible), [data-show]) .player-volume-pop {
     opacity: 1; visibility: visible; translate: 0 0;
     transition: opacity 0.2s 0.05s, translate var(--spring-time, 0.24s) var(--spring, cubic-bezier(0.2, 0.9, 0.25, 1)) 0.03s, visibility 0s;
   }
+  /* ↑ / ↓ show it for a second (album-player.ts volumeBy): a key's result appears at once, not animated */
+  .player-volume[data-show], .player-volume[data-show]::before, .player-volume[data-show] .player-volume-pop { transition: none; }
   .player-volume-range { position: absolute; left: 50%; top: calc(50% + 0.25rem); width: 5.5rem; translate: -50% -50%; rotate: -90deg; --line: 4px; }
   @media (prefers-reduced-motion: reduce) { .player-queue, .player-volume-pop, .player-volume::before { transition: none; } }
 </style>

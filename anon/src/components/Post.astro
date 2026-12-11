@@ -85,7 +85,7 @@ const primary = 'btn-primary shrink-0';
           )}
           <form method="post" action="/admin">
             <input type="hidden" name="action" value="delete" /><input type="hidden" name="id" value={m.id} /><input type="hidden" name="back" value={back} />
-            <button class={`${act} hover:!text-red-600 dark:hover:!text-red-400`} data-confirm="Delete this message and its answers for good? The sender’s private link stops working.">Delete</button>
+            <button class={`${act} hover:!text-error dark:hover:!text-error-light`} data-confirm="Delete this message and its answers for good? The sender’s private link stops working.">Delete</button>
           </form>
         </>
       )}
@@ -129,7 +129,7 @@ const primary = 'btn-primary shrink-0';
                       <button type="button" class="inline-flex items-center gap-1 text-zinc-500 hover:text-zinc-900 dark:hover:text-white transition-colors" data-edit><PencilIcon class="w-3.5 h-3.5" />Edit</button>
                       <form method="post" action="/admin" class="inline-flex">
                         <input type="hidden" name="action" value="delete-reply" /><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
-                        <button class="text-zinc-500 hover:text-red-600 dark:hover:text-red-400 transition-colors" data-confirm="Delete this answer?">Delete</button>
+                        <button class="text-zinc-500 hover:text-error dark:hover:text-error-light transition-colors" data-confirm="Delete this answer?">Delete</button>
                       </form>
                     </div>
                   )}

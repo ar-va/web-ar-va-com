@@ -46,6 +46,24 @@ document.addEventListener('click', (e) => {
   if (target.closest('[data-cancel]')) close();
 });
 
+// "Write a comment" (beside a long thread's heading) and, on the album page, a track menu's "Comment on this track" go
+// to the comment form and focus it; the track's name starts the comment (2026-12-10). Logged out, the link just goes to
+// the login prompt.
+document.addEventListener('click', (e) => {
+  const write = (e.target as HTMLElement).closest<HTMLElement>('[data-write], [data-comment-on]');
+  const area = write && document.querySelector<HTMLTextAreaElement>('#comment-form textarea');
+  if (!write || !area) return;
+  e.preventDefault(); // the link's own jump would take the focus back off the field
+  const track = write.dataset.commentOn;
+  if (track) {
+    const quote = `“${track}”: `;
+    if (!area.value.includes(quote)) area.value = area.value.trim() ? `${area.value.trimEnd()}\n${quote}` : quote;
+  }
+  area.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches || e.detail === 0 ? 'instant' : 'smooth' });
+  area.focus({ preventScroll: true });
+  area.setSelectionRange(area.value.length, area.value.length);
+});
+
 document.addEventListener('input', (e) => {
   const panel = (e.target as HTMLElement).closest<HTMLFormElement>('[data-panel]');
   if (panel) update(panel);
@@ -64,7 +82,7 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('submit', (e) => {
   const button = (e.target as HTMLElement).querySelector<HTMLButtonElement>('[data-submit]');
   if (!button) return;
-  // No double posts: the page reloads with the result.
+  // No double posts: the page reloads with the result (the album page replaces its comments, music/src/scripts/swap.ts).
   button.disabled = true;
   button.textContent = button.dataset.submit!;
 });

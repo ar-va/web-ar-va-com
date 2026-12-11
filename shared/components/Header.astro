@@ -124,7 +124,7 @@ const menu = MAIN_SITE_PUBLIC && !minimal;
       <form data-menu="logout" hidden method="post" action="/settings">
         <hr class="my-1.5 mx-2.5 border-zinc-200/70 dark:border-zinc-700/60" />
         <input type="hidden" name="action" value="logout" />
-        <button class="w-full flex items-center gap-2.5 min-h-9 px-2.5 py-1.5 rounded-xl text-left text-red-600 dark:text-red-400 hover:bg-red-500/10 focus-visible:outline-2 focus-visible:outline-red-500 transition-colors">
+        <button class="w-full flex items-center gap-2.5 min-h-9 px-2.5 py-1.5 rounded-xl text-left text-error dark:text-error-light hover:bg-error/10 focus-visible:outline-2 focus-visible:outline-error transition-colors">
           <svg class="w-[18px] h-[18px] shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" /></svg>
           Log out
         </button>
@@ -166,7 +166,7 @@ const menu = MAIN_SITE_PUBLIC && !minimal;
       a.className = 'min-w-0 flex items-center gap-2 h-8 text-zinc-600 dark:text-zinc-300 hover:text-kikyo-500 dark:hover:text-kikyo-400 transition-colors';
       // Their photo, else the ARVA leaf: lib's avatarSrc, with its PHOTO_RULE passed in.
       const photo = typeof who.p === 'string' && new RegExp(photoRule).test(who.p) ? who.p : leaves[Math.abs(Number(who.i) || 0) % 4];
-      const pic = Object.assign(document.createElement('img'), { src: photo, alt: '', width: 24, height: 24, referrerPolicy: 'no-referrer', className: 'w-6 h-6 rounded-full object-cover' });
+      const pic = Object.assign(document.createElement('img'), { src: photo, alt: '', width: 24, height: 24, referrerPolicy: 'no-referrer', className: 'avatar w-6 h-6 rounded-full object-cover' });
       const name = Object.assign(document.createElement('span'), { textContent: who.n, className: 'compact' in a.dataset ? 'sr-only sm:not-sr-only' : 'truncate' });
       // A dot on the avatar while Discogs still needs connecting: the menu says what to do.
       const face = Object.assign(document.createElement('span'), { className: 'relative shrink-0' });

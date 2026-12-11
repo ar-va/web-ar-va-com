@@ -1,8 +1,9 @@
 ---
 // The big record block shared by the album page and the shelf's "Latest", identical on both (user, 2026-10-29): the sleeve with the vinyl rolled out to
 // the right, then artist, album with the streaming menu (headphones) at the end of its line, added / released / genre / tracks.
-// The record plays on its own after rolling out; a small play / pause button on the cover stops it. On the shelf the cover and
-// title link to the album; on the album page a click anywhere on the cover plays / pauses too.
+// The record spins on its own after rolling out; a small play / pause button on the cover stops it. On the shelf the cover and
+// title link to the album; on the album page a click anywhere on the cover plays / pauses too. On the album page the spin is
+// the album's sound: it turns only while that plays, and an album with nothing to play has no button (user 2026-12-10).
 import Cover from '@shared/components/Cover.astro';
 import Listen from './Listen.astro';
 import { displayDate, formatReleased, type ShelfRecord } from '@shared/lib/lib';
@@ -48,11 +49,15 @@ const facts = [
   runtime,
 ].filter(Boolean);
 const Heading = href ? 'h2' : 'h1';
+// The album page passes its playable tracks (maybe none); the shelf, a wishlist record and a not-found page don't: their
+// record spins for show. An album with none rests: no spin, no play button (it would say "playing" in silence).
+const sound = !!play?.length;
+const silent = play?.length === 0;
 // The row above the hero, only when something is in it: a slot filled inside a condition counts as filled even when the
 // condition is false (visitors on an album page got an empty 52 px gap).
 const above = Astro.slots.has('above') ? (await Astro.slots.render('above')).trim() : '';
-// Album page: artist and title copy themselves on click (src/scripts/copy.ts); on the shelf the title links instead.
-const copy = 'cursor-copy text-left [text-transform:inherit] rounded-sm hover:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kikyo-500 transition-opacity';
+// On the shelf the title links to the album. Elsewhere artist and title are plain text (the page's heading isn't a
+// button, 2026-12-10): the listen menu copies them.
 ---
 <!-- The rolled-out disc sticks out 38 % of the sleeve's width: the gap leaves it ~60 px clear of the text.
      Phones: the sleeve takes 62 % of the screen up to the desktop size (user 2026-11-21: it had room; was 12rem), so
@@ -70,24 +75,26 @@ const copy = 'cursor-copy text-left [text-transform:inherit] rounded-sm hover:op
     {href ? (
       <a href={href} tabindex="-1" aria-hidden="true" class="block"><Cover record={record} eager class="sleeve-open w-[min(15rem,62vw)] sm:w-60" /></a>
     ) : (
-      <div data-spin-cover class="motion-safe:cursor-pointer"><Cover record={record} eager class="sleeve-open w-[min(15rem,62vw)] sm:w-60" /></div>
+      <div data-spin-cover={silent ? undefined : ''} class={silent ? undefined : sound ? 'cursor-pointer' : 'motion-safe:cursor-pointer'}><Cover record={record} eager class="sleeve-open w-[min(15rem,62vw)] sm:w-60" /></div>
     )}
     <span class="sleeve-shine" aria-hidden="true"></span>
+    {!silent && (
     <button type="button" data-spin aria-pressed="false" aria-label="Play the record" title="Play the record"
-      class="tap glass glass-dark group absolute right-2 bottom-2 z-10 w-9 h-9 grid place-items-center rounded-full text-white cursor-pointer motion-reduce:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kikyo-500">
+      class:list={['tap glass glass-dark group absolute right-2 bottom-2 z-10 w-9 h-9 grid place-items-center rounded-full text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kikyo-500', !sound && 'motion-reduce:hidden']}>
       <svg class="w-4 h-4 group-aria-pressed:hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg>
       <svg class="w-4 h-4 group-aria-[pressed=false]:hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5.5" width="3.8" height="13" rx="1" /><rect x="13.7" y="5.5" width="3.8" height="13" rx="1" /></svg>
     </button>
+    )}
   </div>
   <div class="min-w-0 flex-1 sm:pt-11">
-    <p class="text-lg font-medium text-kashiwa dark:text-kashiwa-light mb-1">{href ? artist : <button type="button" data-copy title="Click to copy" class={copy}>{artist}</button>}</p>
+    <p class="text-lg font-medium text-kashiwa dark:text-kashiwa-light mb-1">{artist}</p>
     <!-- The title, and right after its first line the headphones: a menu of the streaming services (user 2026-11-21,
          instead of three buttons under the facts; at the frame's far edge they sat apart from everything else). -->
     <div class="flex items-start gap-4">
       <Heading class="min-w-0 text-3xl sm:text-5xl font-bold leading-[1.05] text-zinc-900 dark:text-white">
-        {href ? <a href={href} class="hover:text-kikyo-600 dark:hover:text-kikyo-400 transition-colors">{title}</a> : <button type="button" data-copy title="Click to copy" class={copy}>{title}</button>}
+        {href ? <a href={href} class="hover:text-kikyo-600 dark:hover:text-kikyo-400 transition-colors">{title}</a> : title}
       </Heading>
-      {listen && <span class="-mt-0.5 sm:mt-1"><Listen size="md" query={`${artist} ${title}`} label={`Listen to ${title}`} links={links} /></span>}
+      {listen && <span class="-mt-0.5 sm:mt-1"><Listen size="md" query={`${artist} ${title}`} label={`Listen to ${title}`} links={links} copy={href ? undefined : { text: `${artist} – ${title}`, label: 'Copy artist and title' }} /></span>}
     </div>
     {facts.length > 0 && <p class="mt-5 flex flex-wrap gap-y-1 text-zinc-700 dark:text-zinc-300">{facts.map((f) => <span class="fact">{f !== GENRES ? f : genres.length === 1 ? genres[0] : (
       <button type="button" data-genres aria-expanded="false" title="Show all genres"
@@ -147,15 +154,16 @@ const copy = 'cursor-copy text-left [text-transform:inherit] rounded-sm hover:op
 
   // The record plays like a turntable: once it has rolled out it spins up to 33⅓ rpm (a turn every 1.8 s) and keeps
   // going, a note drifting out now and then (only while the hero is on screen). Tapping play / pause (or, on the album page, the cover) stops the notes and
-  // slows it to a halt; tapping again starts it. Nothing moves with reduced motion.
+  // slows it to a halt; tapping again starts it. Nothing moves with reduced motion. On the album page the spin is the
+  // sound's: it starts by itself only for a returning listener, once the sound has started (album-player.ts).
   const REV_MS = 1800;
   document.querySelectorAll<HTMLElement>('[data-turntable]').forEach((turntable) => {
-    const button = turntable.querySelector<HTMLElement>('[data-spin]')!;
+    const button = turntable.querySelector<HTMLElement>('[data-spin]');
     const disc = turntable.querySelector<HTMLElement>('.disc');
     const sleeve = disc?.closest<HTMLElement>('.sleeve');
-    if (!disc || !sleeve) return;
+    if (!button || !disc || !sleeve) return; // no button: an album with nothing to play rests
     // Album page with tracks on YouTube Music: the record's sound follows the turntable.
-    const sound = turntable.dataset.play ? albumPlayer(JSON.parse(turntable.dataset.play), () => halt()) : null;
+    const sound = turntable.dataset.play ? albumPlayer(JSON.parse(turntable.dataset.play), () => halt(), () => { if (!playing) turn(true); }) : null;
     const barPlays = sound ? [...document.querySelectorAll<HTMLElement>('[data-bar-play]')] : []; // mini row + full card
     let spin: Animation | null = null;
     let ramp = 0;
@@ -211,13 +219,10 @@ const copy = 'cursor-copy text-left [text-transform:inherit] rounded-sm hover:op
         b.title = `${on ? 'Pause' : 'Play'} (Space)`;
       });
     };
-    // Reduced motion: the record stays still and nothing plays by itself; the player bar still plays the album.
-    const toggle = (byUser: boolean) => {
-      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (still && (!byUser || !sound)) return;
-      if (!playing) sound?.play(byUser); else sound?.stop(byUser);
-      if (still) return set(!playing);
-      if (!playing) {
+    // The record's look: spinning (playing) or coasting to rest. With reduced motion only the button and the bar change.
+    const turn = (on: boolean) => {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return set(on);
+      if (on) {
         set(true);
         if (!spin) {
           // The resting record sits rolled out 38 % and turned 300°; the spin carries on from there.
@@ -238,8 +243,14 @@ const copy = 'cursor-copy text-left [text-transform:inherit] rounded-sm hover:op
         if (spin) coast();
       }
     };
-    // The album ended or the browser refused sound: the record comes to rest without touching the sound.
-    function halt() { if (playing) { set(false); clearInterval(notes); if (spin) coast(); } }
+    // Reduced motion: the record stays still and nothing plays by itself; its button and the player bar still play the album.
+    const toggle = (byUser: boolean) => {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches && (!byUser || !sound)) return;
+      if (!playing) sound?.play(byUser); else sound?.stop(byUser);
+      turn(!playing);
+    };
+    // The album ended or no sound is coming: the record comes to rest without touching the sound.
+    function halt() { if (playing) turn(false); }
     // Music started from the page (this record, a tracklist row) brings a minimised player back (PlayerBar listens);
     // the player's own buttons don't.
     const showBar = () => { if (!playing) document.dispatchEvent(new Event('player:show')); };
@@ -253,8 +264,8 @@ const copy = 'cursor-copy text-left [text-transform:inherit] rounded-sm hover:op
       document.querySelectorAll('[data-bar-next]').forEach((b) => b.addEventListener('click', () => { start(); sound.next(); }));
       // The player's swipes (PlayerBar): 1 = next, −1 = the track before.
       document.addEventListener('player:swipe', (e) => { start(); (e as CustomEvent<number>).detail > 0 ? sound.next() : sound.back(); });
-      // A click anywhere else on a playable tracklist row does the same as its number (user 2026-11-21); the title
-      // (copies), the heart, the listen menu keep their own clicks.
+      // A click anywhere else on a playable tracklist row, its title too, does the same as its number (user 2026-11-21;
+      // the title copied until 2026-12-10, now the listen menu does); the heart and the listen menu keep their own clicks.
       document.querySelectorAll<HTMLElement>('.track-row').forEach((row) => {
         const play = row.querySelector<HTMLElement>('.track-play');
         if (play) row.addEventListener('click', (e) => { if (!(e.target as HTMLElement).closest('button, a, input, form, [popover]')) play.click(); });
@@ -286,10 +297,15 @@ const copy = 'cursor-copy text-left [text-transform:inherit] rounded-sm hover:op
         run();
       });
     }
-    // Start playing as the roll-out (CSS `roll-out`, 0.25 s delay + 1.6 s) settles.
+    // Start as the roll-out (CSS `roll-out`, 0.25 s delay + 1.6 s) settles. A record for show spins at once; an album asks
+    // for its sound (returning listeners only) and spins when it starts, so it never shows playing in silence.
     let started = false;
-    // An album whose sound stays off (paused on an earlier visit) rests too: spinning would say it's playing.
-    const autoplay = () => { if (!started && !playing && sound?.willAutoplay() !== false) { started = true; toggle(false); } };
+    const autoplay = () => {
+      if (started || playing || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      started = true;
+      if (!sound) toggle(false);
+      else if (sound.willAutoplay()) sound.play(false);
+    };
     disc.addEventListener('animationend', (e) => { if (e.animationName === 'roll-out') autoplay(); }, { once: true });
     setTimeout(autoplay, 2000);
   });

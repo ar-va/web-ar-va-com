@@ -4,6 +4,7 @@
 // a link icon after the trail that copies the page's address (on pages worth sharing: shelves, a shelf, an album).
 interface Props { items: { label: string; href?: string }[]; share?: boolean; class?: string }
 const { items, share = false, class: className = '' } = Astro.props;
+import CopyIcon from '@shared/components/CopyIcon.astro';
 ---
 <nav aria-label="Breadcrumb" class={`text-sm ${className}`}>
   <ol class="flex flex-wrap items-center gap-x-2 gap-y-1 text-zinc-500">
@@ -18,8 +19,8 @@ const { items, share = false, class: className = '' } = Astro.props;
     {share && (
       <li class="flex items-center">
         <button type="button" data-copy="page" title="Copy the link to this page" aria-label="Copy the link to this page"
-          class="tap w-7 h-7 -my-1 grid place-items-center rounded-full text-zinc-400 hover:text-kikyo-600 dark:hover:text-kikyo-400 hover:bg-(--well) focus-visible:outline-2 focus-visible:outline-kikyo-500 transition-colors">
-          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="8.5" width="12" height="12" rx="2" /><path d="M15.5 8.5V5.5a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3" /></svg>
+          class="tap w-7 h-7 -my-1 grid place-items-center rounded-full text-zinc-500 hover:text-kikyo-600 dark:hover:text-kikyo-400 hover:bg-(--well) focus-visible:outline-2 focus-visible:outline-kikyo-500 transition-colors">
+          <CopyIcon class="w-3.5 h-3.5" />
         </button>
       </li>
     )}

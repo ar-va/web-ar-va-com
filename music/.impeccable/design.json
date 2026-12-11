@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-11T02:57:12+00:00",
+  "generatedAt": "2026-12-11T05:12:24+00:00",
   "title": "Design System: music.ar-va.com",
   "extensions": {
     "colorMeta": {
@@ -304,6 +304,21 @@
           "#f1f2f6"
         ]
       },
+      "slate-quiet-night": {
+        "role": "neutral",
+        "displayName": "Slate Quiet (dark theme)",
+        "canonical": "oklch(72.1% 0.049 275.7)",
+        "tonalRamp": [
+          "#15161c",
+          "#1f2335",
+          "#333645",
+          "#414868",
+          "#565f89",
+          "#9ca3c4",
+          "#d8dbe6",
+          "#f1f2f6"
+        ]
+      },
       "graphite": {
         "role": "neutral",
         "displayName": "Graphite",
@@ -468,6 +483,36 @@
           "#eacca3",
           "#feebd3"
         ]
+      },
+      "error": {
+        "role": "status",
+        "displayName": "Error",
+        "canonical": "oklch(54.8% 0.171 17.4)",
+        "tonalRamp": [
+          "#1f0003",
+          "#4d0312",
+          "#7f1328",
+          "#b03042",
+          "#d65b66",
+          "#f6898f",
+          "#febebf",
+          "#ffe8e8"
+        ]
+      },
+      "error-night": {
+        "role": "status",
+        "displayName": "Error (dark theme)",
+        "canonical": "oklch(72.3% 0.159 10.3)",
+        "tonalRamp": [
+          "#1f0003",
+          "#4d0312",
+          "#7f1328",
+          "#b03042",
+          "#d65b66",
+          "#f6898f",
+          "#febebf",
+          "#ffe8e8"
+        ]
       }
     },
     "typographyMeta": {
@@ -486,6 +531,10 @@
       "body": {
         "displayName": "Body",
         "purpose": "Notes, comments, descriptions."
+      },
+      "compact": {
+        "displayName": "Compact",
+        "purpose": "The owner's note on a record and the player's track title."
       },
       "label": {
         "displayName": "Label",
@@ -525,6 +574,11 @@
         "name": "dragged-row",
         "value": "0 10px 24px -8px rgb(0 0 0 / 0.25)",
         "purpose": "A tracklist row being dragged on the edit page."
+      },
+      {
+        "name": "volume-capsule",
+        "value": "0 10px 20px -12px rgb(0 0 0 / 0.4)",
+        "purpose": "The player's volume capsule while it stands above the card."
       }
     ],
     "motion": [

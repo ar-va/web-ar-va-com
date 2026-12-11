@@ -2,12 +2,16 @@
 // The streaming services as one headphones button that opens a small menu of Spotify / Apple Music / YouTube Music (the
 // tracklist, user 2026-11-21: three icons on every row were its busiest part; the album hero too, at the end of the
 // title's line, instead of three buttons). Each is the owner's link or an automatic match when there is one, else a
-// search on that service (Spotify's narrowed to albums or tracks).
+// search on that service (Spotify's narrowed to albums or tracks). `copy`: a last item that copies the track's or the
+// album's name (user 2026-12-10: tapping a track's title copied it instead of playing it; copying moved here).
+// `comment`: on the album page, for someone who can comment, "Comment on this track" starts a comment naming the track
+// (shared/scripts/comments.ts).
 import { safeStreamingUrl, streamingSearch } from '@shared/lib/lib';
+import CopyIcon from '@shared/components/CopyIcon.astro';
 
 // size: 'sm' in the tracklist, 'md' beside the hero's title.
-interface Props { query: string; label: string; links?: { spotify?: string; apple?: string; youtube?: string }; size?: 'sm' | 'md'; kind?: 'album' | 'track' }
-const { query, label, links = {}, size = 'sm', kind = 'album' } = Astro.props;
+interface Props { query: string; label: string; links?: { spotify?: string; apple?: string; youtube?: string }; size?: 'sm' | 'md'; kind?: 'album' | 'track'; copy?: { text: string; label: string }; comment?: string }
+const { query, label, links = {}, size = 'sm', kind = 'album', copy, comment } = Astro.props;
 const menuId = `listen-${Math.random().toString(36).slice(2, 10)}`;
 const search = streamingSearch(query, kind);
 const services = [
@@ -19,7 +23,7 @@ const button = size === 'md' ? 'w-10 h-10 bg-[var(--well)]' : 'w-7 h-7';
 const icon = size === 'md' ? 'w-5 h-5' : 'w-4 h-4';
 ---
 <span class="inline-flex shrink-0">
-  <button type="button" data-listen-menu={menuId} aria-controls={menuId} aria-expanded="false" aria-label={`${label} on Spotify, Apple Music or YouTube Music`} title="Listen on…"
+  <button type="button" data-listen-menu={menuId} aria-controls={menuId} aria-expanded="false" aria-label={`${label} on Spotify, Apple Music or YouTube Music${copy ? ', or copy its name' : ''}`} title="Listen on…"
     class={`tap ${button} grid place-items-center rounded-full cursor-pointer text-kikyo-600 dark:text-kikyo-400 hover:bg-[var(--well-hover)] aria-expanded:bg-[var(--on-bg)] aria-expanded:text-[var(--on-text)] focus-visible:outline-2 focus-visible:outline-kikyo-500 motion-safe:active:scale-95 transition-[transform,background-color]`}>
     <svg class={icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3" /><rect x="3.5" y="14" width="4" height="6" rx="1.5" /><rect x="16.5" y="14" width="4" height="6" rx="1.5" /></svg>
   </button>
@@ -44,6 +48,19 @@ const icon = size === 'md' ? 'w-5 h-5' : 'w-4 h-4';
         {s.name}
       </a>
     ))}
+    {copy && <div class="mx-3 my-1 border-t border-zinc-200/70 dark:border-white/10" aria-hidden="true"></div>}
+    {copy && (
+      <button type="button" data-copy data-copy-text={copy.text}
+        class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-left text-zinc-800 dark:text-zinc-200 cursor-pointer hover:bg-[var(--well)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-kikyo-500 [&>svg]:text-kikyo-600 dark:[&>svg]:text-kikyo-400">
+        <CopyIcon />{copy.label}
+      </button>
+    )}
+    {comment && (
+      <button type="button" data-comment-on={comment}
+        class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-left text-zinc-800 dark:text-zinc-200 cursor-pointer hover:bg-[var(--well)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-kikyo-500 [&>svg]:text-kikyo-600 dark:[&>svg]:text-kikyo-400">
+        <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 18.5V6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8z" /></svg>Comment on this track
+      </button>
+    )}
   </div>
 </span>
 
@@ -93,7 +110,9 @@ const icon = size === 'md' ? 'w-5 h-5' : 'w-4 h-4';
   document.querySelectorAll<HTMLElement>('[data-listen-menu]').forEach((button) => {
     const pop = document.getElementById(button.dataset.listenMenu!)!;
     button.addEventListener('click', (e) => { e.stopPropagation(); if (current?.pop === pop) close(); else open(pop, button); });
-    pop.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => close()));
+    pop.querySelectorAll('a, [data-comment-on]').forEach((item) => item.addEventListener('click', () => close()));
+    // Copying stays here: focus goes back to the button, not to the page (a key or reduced motion hides the menu at once).
+    pop.querySelectorAll('[data-copy]').forEach((item) => item.addEventListener('click', () => close(true)));
     pop.querySelector('[data-listen-close]')?.addEventListener('click', () => close(true));
   });
   document.addEventListener('click', (e) => { if (current && !current.pop.contains(e.target as Node)) close(); });

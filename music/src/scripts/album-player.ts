@@ -1,10 +1,11 @@
 // The album page's sound (user, 2026-11-20): the album's YouTube Music tracks, played in order by a hidden YouTube
-// player that follows the turntable. It starts as the record spins up and fades in to half volume. Browsers may refuse
-// sound before the visitor has clicked anything: then the record stops and waits for its play button. A visitor's
-// pause is remembered (this browser only), so the next album stays quiet until they press play.
+// player that follows the turntable. It plays by itself only for a visitor who has pressed play before (this browser;
+// user 2026-12-10: a first visit waits for its play button), and the record starts spinning only once the sound does,
+// fading in to half volume. Browsers may still refuse it: then the record stays at rest and the bar says to press play.
+// A visitor's pause is remembered too, so the next album stays quiet until they press play.
 // The player bar (components/PlayerBar.astro, 2026-11-21) shows the track, its progress (drag to seek) and the queue.
 // shortcut: the player is hidden, against YouTube's API terms (owner's choice, 2026-11-20); if YouTube blocks it, the
-// record simply plays without sound.
+// record comes to rest and the bar says so.
 import { dropNeedle, liftNeedle, surfaceVolume } from './needle';
 
 const TARGET = 50; // percent: the volume until the visitor picks one with the bar's slider
@@ -36,11 +37,13 @@ const RECORD_ICON = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http:/
 const remembered = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
 const remember = (v: 'on' | 'off') => { try { localStorage.setItem(KEY, v); } catch {} };
 
-/** `halt` stops the turntable without asking for sound (blocked autoplay, end of the album). */
-export function albumPlayer(tracks: Track[], halt: () => void) {
+/** `halt` stops the turntable without asking for sound (end of the album, no sound coming); `began` starts it once an
+ *  autoplay's sound has actually started. */
+export function albumPlayer(tracks: Track[], halt: () => void, began: () => void) {
   let player: any = null;
   let ready: Promise<any> | null = null;
   let wanted = false;
+  let waiting = false; // an autoplay asked for sound and the record waits for it
   let fadeMs = 0; // > 0: fade in over this long once sound actually starts
   let fade = 0;
   // Tracks YouTube won't play on this page (its owner blocks other sites: error 150, e.g. a label's "Topic" tracks, user
@@ -53,7 +56,8 @@ export function albumPlayer(tracks: Track[], halt: () => void) {
   const nexts = [...document.querySelectorAll<HTMLButtonElement>('[data-bar-next]')]; // the mini row's and the full card's
   const prevBtn = $<HTMLButtonElement>('[data-bar-prev]');
   const items = [...document.querySelectorAll<HTMLElement>('[data-bar-go]')];
-  const say = (text: string) => { if (note) note.textContent = text || note.dataset.artist || ''; };
+  // A message wraps to a second line (PlayerBar: data-msg) rather than lose its end on a phone; the artist stays one line.
+  const say = (text: string) => { if (note) { note.textContent = text || note.dataset.artist || ''; note.toggleAttribute('data-msg', !!text); } };
   // The next track YouTube may play, going forward (1) or back (−1) from i.
   const step = (i: number, d: number) => { do i += d; while (refused.has(i)); return i; };
   let current = -1;
@@ -89,6 +93,7 @@ export function albumPlayer(tracks: Track[], halt: () => void) {
   const stored = Number((() => { try { return localStorage.getItem(VOLUME_KEY); } catch { return null; } })() ?? NaN);
   let level = Number.isFinite(stored) && stored >= 0 && stored <= 100 ? stored : TARGET;
   const volume = $<HTMLInputElement>('[data-bar-volume]');
+  let volumeShown = 0;
   // The record's own sounds (needle, surface crackle) play at the music's volume: YouTube's 0–100 as 0–1, none when muted.
   const loud = () => (muted ? 0 : level / 100);
   function showVolume() {
@@ -124,8 +129,10 @@ export function albumPlayer(tracks: Track[], halt: () => void) {
   // Which track is playing, by its video: YouTube's getPlaylistIndex() was one ahead (seen 2026-11-21: 1 on the first).
   const playing = () => tracks.findIndex((t) => t.id === player.getVideoData?.()?.video_id);
   // The bar follows the player twice a second: whichever way the track changed (next, the end of one, a skipped error).
+  // A track YouTube refused can still be its "video" until the next one loads: the bar has moved on already.
   const tick = () => {
-    show(playing());
+    const at = playing();
+    if (!refused.has(at)) show(at);
     const d = player.getDuration(), t = player.getCurrentTime();
     if (d && seek) seek.max = String(Math.floor(d));
     if (!seeking && seek) { seek.value = String(Math.floor(t)); fill(); }
@@ -176,6 +183,7 @@ export function albumPlayer(tracks: Track[], halt: () => void) {
         onStateChange: (e: { data: number }) => {
           if (e.data === PLAYING) {
             if (!wanted) return player.pauseVideo();
+            if (waiting) { waiting = false; dropNeedle(700, loud()); began(); }
             say('');
             skipped = 0;
             tab(true);
@@ -183,8 +191,8 @@ export function albumPlayer(tracks: Track[], halt: () => void) {
           }
           if (e.data === ENDED && playing() >= tracks.length - 1) end();
         },
-        // A track YouTube won't play here: skip it (the last one ends the album); none playable: the record carries on
-        // without sound. The refused track: its place in the playlist, as the video can be missing or still the one
+        // A track YouTube won't play here: skip it (the last one ends the album); none playable: the record comes to rest
+        // (2026-12-11: it kept turning in silence). The refused track: its place in the playlist, as the video can be missing or still the one
         // before (seen 2026-12-05).
         onError: () => {
           const at = player.getPlaylistIndex();
@@ -199,11 +207,10 @@ export function albumPlayer(tracks: Track[], halt: () => void) {
           }
           canStep();
           const last = i >= tracks.length - 1;
-          if (refused.size >= tracks.length) say('YouTube won’t play this album here');
-          else if (tracks[i]) say(`“${tracks[i].title}” won’t play here${last ? '' : ', skipping'}`);
-          if (refused.size >= tracks.length) { wanted = false; tab(false); liftNeedle(0, true); }
-          else if (last) { skipped = 0; end(); }
-          else player.nextVideo();
+          if (refused.size >= tracks.length) return giveUp('YouTube won’t play this album here');
+          if (tracks[i]) say(`“${tracks[i].title}” won’t play here${last ? '' : ', skipping'}`);
+          if (last) { skipped = 0; end(); }
+          else { show(step(i, 1)); player.nextVideo(); }
         },
       },
     });
@@ -215,6 +222,7 @@ export function albumPlayer(tracks: Track[], halt: () => void) {
   // No sound is coming: the record and the bar stop, and say why.
   const giveUp = (why: string) => {
     wanted = false;
+    waiting = false;
     tab(false);
     clearInterval(fade);
     player?.setVolume(0);
@@ -246,15 +254,22 @@ export function albumPlayer(tracks: Track[], halt: () => void) {
       if (!volume) return;
       volume.value = String(Math.max(0, Math.min(100, level + d)));
       volume.dispatchEvent(new Event('input'));
+      // The slider shows for a second, so the change is seen (it opens only on hover or focus otherwise).
+      const capsule = volume.closest<HTMLElement>('.player-volume');
+      capsule?.setAttribute('data-show', '');
+      clearTimeout(volumeShown);
+      volumeShown = window.setTimeout(() => capsule?.removeAttribute('data-show'), 1000);
     },
     /** Keyboard ← / →: a few seconds back or forward within the track (not past its end). */
     seekBy: (s: number) => { if (player) player.seekTo(Math.max(0, Math.min(player.getDuration() - 1, player.getCurrentTime() + s)), true); },
     async play(byUser: boolean) {
-      if (!byUser && remembered() === 'off') return;
+      if (!byUser && remembered() !== 'on') return;
       if (byUser) remember('on');
       // The needle goes down once the platter has spun up (RecordHero: 1.1 s), as loud as the music will be; the album
-      // fades in under its crackle and the odd surface crackle stays under the music (silent while muted).
-      dropNeedle(700, loud());
+      // fades in under its crackle and the odd surface crackle stays under the music (silent while muted). An autoplay
+      // waits for the sound: the record spins up and the needle drops when it starts (`began`).
+      waiting = !byUser;
+      if (byUser) dropNeedle(700, loud());
       wanted = true;
       // YouTube's script may never arrive (blocked in some countries, content blockers, offline): rather than spin in
       // silence, stop once it's clearly not coming.
@@ -267,20 +282,22 @@ export function albumPlayer(tracks: Track[], halt: () => void) {
       fadeMs = byUser ? RESUME_MS : FADE_IN_MS;
       player.playVideo();
       // No sound a few seconds into an autoplay: the browser said no (or YouTube is stuck loading, given up on after
-      // 12 s). Stop and wait for a click, so the record and the bar never show playing without sound.
+      // 12 s). Say so and wait for a click; the record never moved.
       const asked = performance.now();
       const check = () => {
         const s = player.getPlayerState();
-        if (!wanted || s === PLAYING) return;
+        // A press meanwhile (waiting cleared) is the listener's own start: it's no longer this autoplay's to give up.
+        if (!wanted || !waiting || s === PLAYING) return;
         if ((s === BUFFERING || skipped) && performance.now() - asked < 12000) return void setTimeout(check, 1000); // still skipping refused tracks: wait too
         giveUp('Press play to hear the album');
       };
       if (!byUser) setTimeout(check, 3000);
     },
-    /** False after a remembered pause: then the record stays at rest on arrival instead of spinning in silence. */
-    willAutoplay: () => remembered() !== 'off',
+    /** Only after this browser pressed play before (and not after a remembered pause): a first visit waits at rest. */
+    willAutoplay: () => remembered() === 'on',
     stop(byUser: boolean) {
       wanted = false;
+      waiting = false;
       tab(false);
       if (byUser) remember('off');
       liftNeedle(loud());

@@ -231,7 +231,7 @@ const dated = new Set(['released', 'vinylRelease', 'added']);
                       )
                       : <input id={`f-${key}`} name={key} value={values[key]} class={input} inputmode={key in links ? 'url' : undefined} aria-invalid={errors[key] ? 'true' : undefined} />}
                   {key === 'tracklist' && <><div id="track-editor" class="hidden flex-col gap-0.5 -mx-2"></div><input type="hidden" id="f-favorites" name="favorites" value={values.favorites} /></>}
-                  {errors[key] && <p class="mt-1.5 text-sm text-red-600 dark:text-red-400" role="alert">{errors[key]}</p>}
+                  {errors[key] && <p class="mt-1.5 text-sm text-error dark:text-error-light" role="alert">{errors[key]}</p>}
                   {changed
                     ? key !== 'tracklist' && <p class="mt-1.5 text-xs text-zinc-500 whitespace-pre-line break-words line-clamp-3">Default: {original || '(empty)'}</p>
                     : f.hint && key !== 'tracklist' && <p class="mt-1.5 text-xs text-zinc-500">{f.hint}</p>}
@@ -291,7 +291,7 @@ const dated = new Set(['released', 'vinylRelease', 'added']);
               </label>
             </div>
             <div class="flex justify-end">
-              <button type="button" data-act="remove" class="ctl [--h:2.5rem] [--pad:1rem] hover:!text-red-600 dark:hover:!text-red-400">
+              <button type="button" data-act="remove" class="ctl [--h:2.5rem] [--pad:1rem] hover:!text-error dark:hover:!text-error-light">
                 <RemoveIcon />
                 <span data-remove-label>Remove track</span>
               </button>

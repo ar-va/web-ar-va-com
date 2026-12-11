@@ -94,7 +94,7 @@ const labels: Record<Show, string> = { all: 'All', shelves: 'Shelves', blog: 'Bl
                   {'slug' in c.thread
                     ? <input type="hidden" name="slug" value={c.thread.slug} />
                     : <><input type="hidden" name="shelf" value={c.thread.shelfId} /><input type="hidden" name="instance" value={c.thread.instanceId} /></>}
-                  <button class="text-zinc-500 hover:text-red-600 dark:hover:text-red-400 transition-colors" onclick={`return confirm('Delete this comment${c.reply ? '' : ' and its replies'}?')`}>Delete</button>
+                  <button class="text-zinc-500 hover:text-error dark:hover:text-error-light transition-colors" onclick={`return confirm('Delete this comment${c.reply ? '' : ' and its replies'}?')`}>Delete</button>
                 </form>
               </div>
             </div>

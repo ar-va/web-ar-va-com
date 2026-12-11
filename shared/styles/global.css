@@ -42,6 +42,10 @@
   /* Notices that need the owner (a missing "Added on" date): --warning in brand/arva-tokens.css. */
   --color-warning: #8a5d10;
   --color-warning-light: #e0af68;
+  /* The brand's --error (brand/arva-tokens.css), for error messages and destructive actions (2026-12-11 critique: the
+     site used Tailwind's own red). */
+  --color-error: #c0394b;
+  --color-error-light: #f7768e;
   --color-night-surface: #1e2029;
   --color-kashiwa: #15683f;
   --color-kashiwa-light: #5fcf8f;
@@ -79,6 +83,9 @@ html { scrollbar-gutter: stable; }
   --glow-strength: 45%;
 }
 .dark {
+  /* Secondary text in the dark theme is the brand's --text-2 there (#9ca3c4, 7.3:1 on Night): zinc-500 itself was
+     3.9:1, below AA, and only some meta lines asked for zinc-400 (2026-12-11 critique). */
+  --color-zinc-500: #9ca3c4;
   --wall-top: rgb(255 255 255 / 0);
   --wall: rgb(255 255 255 / 0.025);
   --ledge-top: #333645;
@@ -401,10 +408,13 @@ html { scrollbar-gutter: stable; }
 }
 [data-album-started] .track-row:has(.track-play[aria-current="true"]) .track-title { color: var(--color-kikyo-600); }
 .dark[data-album-started] .track-row:has(.track-play[aria-current="true"]) .track-title { color: var(--color-kikyo-400); }
-/* A track YouTube won't play here (album-player.ts): its number and title greyed in the tracklist (colour, not opacity:
-   the title keeps its copy button's hover), its queue row faded. The row's own listening links stay as they are. */
-.track-row:has(.track-play[data-refused]) :is(.track-play, .track-title) { color: var(--color-zinc-400); }
-.dark .track-row:has(.track-play[data-refused]) :is(.track-play, .track-title) { color: var(--color-zinc-600); }
+/* A track the player can't play: one YouTube won't play here (album-player.ts) or one it doesn't have (.track-off, on an
+   album that plays others): its title in the meta grey, as music apps show unavailable tracks (2026-12-10: on a phone
+   they looked like the rest and a tap did nothing); a refused one's number dimmer still, its queue row faded. The row's
+   own listening links stay as they are. */
+.track-row:has(.track-play[data-refused]) .track-play { color: var(--color-zinc-400); }
+.dark .track-row:has(.track-play[data-refused]) .track-play { color: var(--color-zinc-600); }
+:is(.track-row:has(.track-play[data-refused]), .track-off) .track-title { color: var(--color-zinc-500); }
 [data-bar-list] [data-refused] { opacity: 0.45; }
 .track-eq { align-items: flex-end; gap: 2px; height: 0.8rem; }
 .track-eq i { width: 3px; border-radius: 1px; background: currentColor; }
@@ -832,6 +842,9 @@ html.theme-vt *, html.theme-vt *::before, html.theme-vt *::after { transition: n
   background: #fff;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
+/* Every face (Avatar, the header's, the bell's): a 1 px Line edge in the dark theme, where the Ink leaf avatar vanished
+   on Night (2026-12-11 critique). An outline, so it stays apart from the rings of stacked avatars. */
+.dark .avatar { outline: 1px solid var(--color-zinc-800); outline-offset: -1px; }
 .dark .compose { border-color: var(--color-zinc-800); background: var(--color-night-surface); }
 .compose:focus-within { border-color: var(--color-kikyo-500); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-kikyo-500) 18%, transparent); }
 .compose textarea { field-sizing: content; }

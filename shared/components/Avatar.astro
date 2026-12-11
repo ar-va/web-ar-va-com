@@ -7,4 +7,4 @@ import { avatarSrc } from '../lib/lib';
 interface Props { photo?: string | null; id: number; px: number; class?: string; lazy?: boolean }
 const { photo, id, px, class: className = '', lazy = false } = Astro.props;
 ---
-<img src={avatarSrc(photo, id)} alt="" width={px} height={px} loading={lazy ? 'lazy' : undefined} referrerpolicy="no-referrer" class={`rounded-full object-cover shrink-0 ${className}`} />
+<img src={avatarSrc(photo, id)} alt="" width={px} height={px} loading={lazy ? 'lazy' : undefined} referrerpolicy="no-referrer" class={`avatar rounded-full object-cover shrink-0 ${className}`} />
