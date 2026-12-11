@@ -212,7 +212,7 @@ On the site, Brygada is applied to `h1`–`h4` in the CSS base layer, so an elem
 - Primary: `--kikyo` fill, `--on-kikyo` label, a pill 40 px tall (32 px inside a form, next to a Cancel control). Hover: `--kikyo-hover`. Pressed, it scales to 0.97. Use one primary button per view.
 - Control (every other button, toolbar button and toggle): a pill 32 px tall (40 px in phone toolbars) in a faint grey well (`--well`), `--text` label at 500. Hover darkens the well. Pressed or open (a toggle that's on, an open menu, a picked filter): `--kikyo-tint` fill with Kikyō text (`kikyo-700`, or `kikyo-200` in the dark theme). An Edit button has a pencil icon and a Remove button an ×, the same drawing everywhere.
 - Text link button: `--kikyo` text, no trailing arrow (arrows only where they mean a direction: ← back, ↓ further down the page, Older →).
-- No icon-only buttons without an `aria-label`. Minimum tap area 44 × 44 px on touch screens: a pill that looks smaller (32 px) catches taps in an invisible area centred on it (`shared/styles/global.css`). With a mouse, the visible size is the target.
+- No icon-only buttons without an `aria-label`. Minimum tap area 44 × 44 px on touch screens: a pill or small button that looks smaller catches taps in an invisible area centred on it (`.tap`, or `.tap-y` up and down only for buttons close side by side; `shared/styles/global.css`). A visible link or button always keeps its own taps: an invisible area never takes them. With a mouse, the visible size is the target.
 
 **Links:** `--kikyo`, underlined in body copy with a 3px offset. Hover changes the colour to `--text`. Navigation links are `--text` with no underline; the active item gets `--kikyo` text.
 
@@ -274,7 +274,7 @@ On the site, Brygada is applied to `h1`–`h4` in the CSS base layer, so an elem
 
 ## Changelog
 
-- **2026-12-10 (tap area):** the 44 × 44 px rule is for touch screens, and a pill may look smaller: on a touch screen every pill you press (`.ctl`, `.btn-primary`, a clickable `.chip`) catches taps in an invisible area at least 44 px each way.
+- **2026-12-10 (tap area):** the 44 × 44 px rule is for touch screens, and a target may look smaller: on a touch screen every pill you press (`.ctl`, `.btn-primary`, a clickable `.chip`) and the small buttons and links marked `.tap` / `.tap-y` (track play, listen icons, player, view switch, comment actions, header log in, footer icons, breadcrumbs) catch taps in an invisible area at least 44 px tall.
 - **2026-12-10 (rules follow the sites):** sections 3–6, 9 and 10 now describe the sites as built, after the owner's choices since 2026-10-28: pill buttons, controls and chips (was 8 px corners, "no pill buttons"); frosted glass on parts that float over the page (was "no glassmorphism", "no blur"); one 1024 px frame with 24 px padding (was 1200 px); 18 px for long reading and 14–16 px for interface text (was 18 px body everywhere); a header with no line that frosts on scroll (was 72 px with a bottom border); 24 px card corners and 1px input borders. `arva-tokens.css` follows.
 - **2026-11-26 (avatars):** 12 of the 18 avatars removed (`ink`, `kashiwa`, `kikyo`, `kikyo-light` grounds): Kikyō and
   Kashiwa as large grounds broke their one-job rules (and turned the leaf white), and the Ink ground paired light-theme

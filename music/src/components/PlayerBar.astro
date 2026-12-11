@@ -22,8 +22,8 @@ const press = 'motion-safe:active:scale-95 transition-[transform,background-colo
 const base = `grid place-items-center rounded-full cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kikyo-500 ${press}`;
 // Previous / next: their hover circle is a layer that only fades in (.player-btn::before), not a background change: a
 // background repaint inside the glass card made the colour jump twice (user 2026-11-21).
-const icon = `player-btn w-8 h-8 sm:w-9 sm:h-9 ${base} text-zinc-700 dark:text-zinc-200 disabled:opacity-35 disabled:pointer-events-none`;
-const playBtn = `w-9 h-9 sm:w-10 sm:h-10 ${base} bg-[var(--on-bg)] text-[var(--on-text)] hover:bg-[var(--on-bg-hover)]`;
+const icon = `tap-y player-btn w-8 h-8 sm:w-9 sm:h-9 ${base} text-zinc-700 dark:text-zinc-200 disabled:opacity-35 disabled:pointer-events-none`;
+const playBtn = `tap-y w-9 h-9 sm:w-10 sm:h-10 ${base} bg-[var(--on-bg)] text-[var(--on-text)] hover:bg-[var(--on-bg-hover)]`;
 const side = `w-9 h-9 sm:w-10 sm:h-10 ${base} bg-[var(--well)] hover:bg-[var(--well-hover)] text-zinc-700 dark:text-zinc-200 aria-pressed:bg-[var(--on-bg)] aria-pressed:text-[var(--on-text)] aria-pressed:hover:bg-[var(--on-bg-hover)]`;
 ---
 <!-- Sticky: at the bottom of the screen until the page reaches the end of the tracklist, where it rests (and scrolls away

@@ -20,7 +20,7 @@ const icon = size === 'md' ? 'w-5 h-5' : 'w-4 h-4';
 ---
 <span class="inline-flex shrink-0">
   <button type="button" data-listen-menu={menuId} aria-controls={menuId} aria-expanded="false" aria-label={`${label} on Spotify, Apple Music or YouTube Music`} title="Listen on…"
-    class={`${button} grid place-items-center rounded-full cursor-pointer text-kikyo-600 dark:text-kikyo-400 hover:bg-[var(--well-hover)] aria-expanded:bg-[var(--on-bg)] aria-expanded:text-[var(--on-text)] focus-visible:outline-2 focus-visible:outline-kikyo-500 motion-safe:active:scale-95 transition-[transform,background-color]`}>
+    class={`tap ${button} grid place-items-center rounded-full cursor-pointer text-kikyo-600 dark:text-kikyo-400 hover:bg-[var(--well-hover)] aria-expanded:bg-[var(--on-bg)] aria-expanded:text-[var(--on-text)] focus-visible:outline-2 focus-visible:outline-kikyo-500 motion-safe:active:scale-95 transition-[transform,background-color]`}>
     <svg class={icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3" /><rect x="3.5" y="14" width="4" height="6" rx="1.5" /><rect x="16.5" y="14" width="4" height="6" rx="1.5" /></svg>
   </button>
   <!-- The menu opens over its button: the glass card fades in around the button's violet circle (shared/scripts/grow.ts),

@@ -659,14 +659,18 @@ html[data-page-top] [data-site-header]::before { visibility: hidden; } /* header
     border-radius: 9999px; font-size: 0.875rem; font-weight: 500;
   }
 }
-/* Touch screens (user 2026-12-10, brand rules: tap area at least 44 × 44 px): every pill you press catches taps in an
-   invisible area at least 44 px each way, centred on it, while it still looks 32 px tall. position: relative sits in the
-   components layer, so a pill's own `absolute` utility still wins. Not with a mouse: hover would start beside the pill. */
-@layer components { @media (pointer: coarse) { :is(.ctl, .btn-primary, .chip):is(button, a, label) { position: relative; } } }
+/* Touch screens (user 2026-12-10, brand rules: tap area at least 44 × 44 px): every pill you press, and any other small
+   button or link marked .tap, catches taps in an invisible area at least 44 px each way, centred on it, while it looks as
+   before. .tap-y grows it up and down only, for buttons that sit close side by side (the player's, the view switch), so
+   one never takes taps from the next. position: relative sits in the components layer, so an `absolute` utility still
+   wins; the element mustn't clip its overflow (Breadcrumbs truncates the text inside its links instead). Not with a
+   mouse: hover would start beside the target. */
+@layer components { @media (pointer: coarse) { :is(.ctl, .btn-primary, .chip, .tap, .tap-y):is(button, a, label) { position: relative; } } }
 @media (pointer: coarse) {
-  :is(.ctl, .btn-primary, .chip):is(button, a, label)::after {
+  :is(.ctl, .btn-primary, .chip, .tap, .tap-y):is(button, a, label)::after {
     content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%;
   }
+  .tap-y:is(button, a, label)::after { width: 100%; }
 }
 /* A pill showing only its icon: the icon's room on both sides, so it's a circle (a count beside it makes it a pill
    again). After the edge rules, which it has to beat. */
