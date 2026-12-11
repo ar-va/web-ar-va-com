@@ -3,7 +3,7 @@ import type { APIRoute } from 'astro';
 import { sha256 } from '@shared/lib/lib';
 import { canCollect, currentUser } from '@shared/lib/store';
 import {
-  accessTokenRequest, backfillYoutube, collectionUnchanged, missingReleases, requestTokenRequest, saveCollection, saveWants, saveMatch, savePending, saveRelease, saveToken, setUsername, signFor, unmatchedReleases,
+  accessTokenRequest, backfillYoutube, collectionUnchanged, missingReleases, requestTokenRequest, saveAdded, saveCollection, saveWants, saveMatch, savePending, saveRelease, saveToken, setUsername, signFor, unmatchedReleases,
 } from '../../lib/discogs';
 
 export const prerender = false;
@@ -59,11 +59,13 @@ export const POST: APIRoute = async ({ request, cookies, url, locals }) => {
         return error ? json({ error }, 400) : json({ ok: true });
       }
       case 'sign': {
-        const signed = await signFor(user, str(body.path));
+        const signed = await signFor(user, str(body.path), body.method === 'POST' ? 'POST' : 'GET');
         return signed ? json(signed) : json({ error: 'Connect Discogs first.' }, 400);
       }
       case 'collection':
         return json(await saveCollection(user, body.fields, body.releases, hash));
+      case 'added':
+        return json(await saveAdded(user, body.fields, body.item));
       case 'wants':
         return json(await saveWants(user, body.wants));
       case 'release':

@@ -1,7 +1,7 @@
 // Browser side of Discogs: requests go from the collector's own address (the site's server can't reach
 // Discogs, see discogs.ts), each one signed by /api/discogs; results are handed back to the site.
 
-import { firstArtist, normalizeName, pickAlbum } from '@shared/lib/lib';
+import { albumRows, barcodeOf, firstArtist, normalizeName, pickAlbum, toPressing, type AlbumRow, type Pressing } from '@shared/lib/lib';
 import type { AlbumLookup } from '@shared/lib/wishlist';
 
 type Signed = { method: 'GET' | 'POST'; url: string; authorization: string };
@@ -33,17 +33,22 @@ async function send(s: Signed, viaUrl = false): Promise<Response> {
   return res;
 }
 
+/** GET a Discogs path once, signed; a refusal is thrown, not waited out (searches while typing). */
+async function discogsGet(path: string): Promise<any> {
+  try {
+    return await (await send(await site({ action: 'sign', path }))).json();
+  } catch (e) {
+    // The browser refused the header form (TypeError): sign again (new nonce) and send it in the URL.
+    if (!(e instanceof TypeError)) throw e;
+    return await (await send(await site({ action: 'sign', path }), true)).json();
+  }
+}
+
 /** GET a Discogs path, signed fresh each try; waits a minute when Discogs says "too quickly". */
 async function signedGet(path: string, onWait?: () => void): Promise<any> {
   for (let attempt = 0; ; attempt++) {
     try {
-      try {
-        return await (await send(await site({ action: 'sign', path }))).json();
-      } catch (e) {
-        // The browser refused the header form (TypeError): sign again (new nonce) and send it in the URL.
-        if (!(e instanceof TypeError)) throw e;
-        return await (await send(await site({ action: 'sign', path }), true)).json();
-      }
+      return await discogsGet(path);
     } catch (e) {
       // Discogs' 429 replies carry no CORS header, so a browser often sees "Failed to fetch" (TypeError) instead.
       const limited = (e as { status?: number }).status === 429 || e instanceof TypeError;
@@ -211,20 +216,108 @@ async function syncBoth(missing: Missing[], unmatched: Unmatched[], progress: (m
   if (failed) throw (failed as PromiseRejectedResult).reason;
 }
 
+// ---- Adding a record from the shelf ("Add a record": AddRecord.astro) ----
+
+const search = (params: Record<string, string>) => `/database/search?${new URLSearchParams({ type: 'release', format: 'Vinyl', per_page: '10', ...params })}`;
+
+/**
+ * What the collector typed or scanned, looked up on Discogs: a barcode → its vinyl pressings; words → albums (masters,
+ * then releases that have none, each with its one pressing), and with a digit in them the pressings with that catalogue
+ * number too.
+ */
+export async function discogsSearch(text: string): Promise<{ albums: (AlbumRow & { pressing?: Pressing })[]; pressings: Pressing[] }> {
+  const code = barcodeOf(text);
+  if (code) return { albums: [], pressings: ((await discogsGet(search({ barcode: code }))).results ?? []).map(toPressing) };
+  const [masters, releases, catno] = await Promise.all([
+    discogsGet(search({ q: text, type: 'master' })),
+    discogsGet(search({ q: text })),
+    /\d/.test(text) ? discogsGet(search({ catno: text })) : null,
+  ]);
+  const raw: any[] = releases.results ?? [];
+  return {
+    albums: albumRows(masters.results, raw).map((a) => (a.kind === 'release' ? { ...a, pressing: toPressing(raw.find((r) => r.id === a.id)) } : a)),
+    pressings: (catno?.results ?? []).map(toPressing),
+  };
+}
+
+/** An album's vinyl pressings, newest first: 100 a page, up to 5 pages; `onPage` gets all so far after each page. */
+export async function discogsPressings(masterId: number, onPage: (list: Pressing[]) => void, stale: () => boolean) {
+  const all: Pressing[] = [];
+  for (let page = 1, pages = 1; page <= Math.min(pages, 5); page++) {
+    const data = await discogsGet(`/masters/${masterId}/versions?${new URLSearchParams({ format: 'Vinyl', sort: 'released', sort_order: 'desc', per_page: '100', page: String(page) })}`);
+    if (stale()) return;
+    pages = data.pagination?.pages ?? 1;
+    all.push(...(data.versions ?? []).map(toPressing));
+    onPage(all);
+  }
+}
+
+/** The collector's copies of a release on Discogs (their instance ids). */
+export async function ownedCopies(username: string, releaseId: number): Promise<number[]> {
+  try {
+    return ((await discogsGet(`/users/${encodeURIComponent(username)}/collection/releases/${releaseId}`)).releases ?? []).map((r: any) => r.instance_id);
+  } catch (e) {
+    if ((e as { status?: number }).status === 404) return [];
+    throw e;
+  }
+}
+
+/**
+ * Adds a pressing to the collector's Discogs collection (folder 1, Uncategorized), then to the shelf with its tracklist
+ * and links. `before`: their copies of it before (ownedCopies). Returns the new copy's instance id.
+ */
+export async function addPressing(username: string, releaseId: number, before: number[], progress: (message: string) => void): Promise<number> {
+  const u = encodeURIComponent(username);
+  // An update reading the collection right now would upload it without this copy after it's saved, and take it off
+  // the shelf until the next update (review 2026-12-10): that update finishes first.
+  if (reading) {
+    progress('Finishing an update from Discogs first…');
+    await reading.catch(() => {});
+  }
+  progress('Adding it to your Discogs collection…');
+  let failed: unknown = null;
+  // In the URL: a plain request with no CORS preflight, like the OAuth calls.
+  await send(await site({ action: 'sign', path: `/users/${u}/collection/folders/1/releases/${releaseId}`, method: 'POST' }), true).catch((e) => { failed = e; });
+  // Discogs' answer can be lost after it added the copy (an error reply without a CORS header, a dropped connection):
+  // the copy is looked for either way, waiting out a "too quickly", so trying again never adds a second one by mistake.
+  const read = await signedGet(`/users/${u}/collection/releases/${releaseId}`, () => progress('Discogs asked to slow down; checking your collection again in a minute…'))
+    .catch(() => null);
+  const item = (read?.releases ?? []).find((c: any) => !before.includes(c.instance_id));
+  if (!item) {
+    if (!failed) throw new Error('It’s in your Discogs collection; your shelf shows it after the next sync.');
+    // Discogs refused, or it answered nothing and its collection couldn't be read either.
+    if (read || (failed as { status?: number }).status) throw failed;
+    throw new Error('Discogs didn’t answer, so I can’t tell whether it was added. Check your collection on Discogs before trying again.');
+  }
+  // A just-added copy has no notes yet, so no collection fields are needed to read them.
+  const { instanceId, missing, unmatched } = await site({ action: 'added', fields: [], item }).catch(() => {
+    throw new Error('It’s in your Discogs collection; your shelf shows it after the next sync.');
+  });
+  progress('On your shelf. Getting the tracklist and listening links…');
+  await syncBoth(missing.filter((m: Missing) => m.releaseId === releaseId), unmatched.filter((m: Unmatched) => m.releaseId === releaseId), progress).catch(() => {});
+  return instanceId;
+}
+
+/** The collection being read and uploaded by syncShelf right now, if it is: an add waits for it (addPressing). */
+let reading: Promise<{ count: number }> | null = null;
+
 /** Copies the collection to the site, then fetches details for releases the site doesn't have yet. */
 export async function syncShelf(progress: (message: string) => void = () => {}) {
   const { username } = await site({ action: 'status' });
   const u = encodeURIComponent(username);
   const waiting = () => progress('Discogs asked to slow down; continuing in a minute…');
   progress('Reading your collection on Discogs…');
-  const { fields } = await signedGet(`/users/${u}/collection/fields`, waiting);
-  const releases: unknown[] = [];
-  for (let page = 1, pages = 1; page <= pages; page++) {
-    const data = await signedGet(`/users/${u}/collection/folders/0/releases?per_page=100&page=${page}`, waiting);
-    pages = data.pagination.pages;
-    releases.push(...data.releases);
-  }
-  const { count } = await site({ action: 'collection', fields, releases });
+  reading = (async () => {
+    const { fields } = await signedGet(`/users/${u}/collection/fields`, waiting);
+    const releases: unknown[] = [];
+    for (let page = 1, pages = 1; page <= pages; page++) {
+      const data = await signedGet(`/users/${u}/collection/folders/0/releases?per_page=100&page=${page}`, waiting);
+      pages = data.pagination.pages;
+      releases.push(...data.releases);
+    }
+    return site({ action: 'collection', fields, releases });
+  })();
+  const { count } = await reading.finally(() => (reading = null));
   // The wantlist too (the wishlist, when the collector picks Discogs for it).
   const wants: unknown[] = [];
   for (let page = 1, pages = 1; page <= pages; page++) {

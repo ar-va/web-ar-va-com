@@ -5,6 +5,7 @@ import { createHash, createHmac } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import {
   verifyTelegramLogin, vinylWear, oauthHeader, signablePath, seal, unseal, toShelfRecord, toReleaseDetail, shelfView, formatReleased, safeReturnPath, siteDomain, loginHref, vinylColor, vinylPick, safeVinyl, timeLeft, popularTracks, withMatchLinks, toCsv, safeDay, playCount, addedNeedsDate, telegramAuthUrl, tracklistToText, textToTracklist, safeStreamingUrl, activeLink, youtubeId, toolbarOpacity,
+  barcodeOf, albumRows, toPressing,
 } from '../lib/lib.ts';
 
 const BOT = '123:test-bot-token';
@@ -52,6 +53,53 @@ test('only own collection, identity and public release data can be signed', () =
   assert.equal(signablePath('/users/arabor/collection/fields', null), null);
   // The owner's own wantlist (the wishlist), with its pages.
   assert.equal(signablePath('/users/arabor/wants?per_page=100&page=2', 'arabor'), 'https://api.discogs.com/users/arabor/wants?per_page=100&page=2');
+});
+
+test('signablePath: search, versions, one collection release; POST only to folder 1', () => {
+  const api = 'https://api.discogs.com';
+  assert.equal(signablePath('/database/search?q=kind&type=master', 'arabor'), `${api}/database/search?q=kind&type=master`);
+  assert.equal(signablePath('/masters/5460/versions?format=Vinyl&page=2', 'arabor'), `${api}/masters/5460/versions?format=Vinyl&page=2`);
+  assert.equal(signablePath('/users/arabor/collection/releases/2003', 'arabor'), `${api}/users/arabor/collection/releases/2003`);
+  assert.equal(signablePath('/users/arabor/collection/folders/1/releases/2003', 'arabor', 'POST'), `${api}/users/arabor/collection/folders/1/releases/2003`);
+  // Reading is GET; the one write is adding to folder 1, the owner's own.
+  assert.equal(signablePath('/users/arabor/collection/folders/1/releases/2003', 'arabor'), null);
+  for (const bad of ['/users/arabor/collection/folders/0/releases/2003', '/users/other/collection/folders/1/releases/2003', '/database/search?q=x',
+    '/users/arabor/collection/folders/1/releases/2003/instances/1', '/users/arabor/wants', '/releases/2003']) {
+    assert.equal(signablePath(bad, 'arabor', 'POST'), null, bad);
+  }
+  assert.equal(signablePath('/users/arabor/collection/folders/1/releases/2003', null, 'POST'), null);
+  assert.equal(signablePath('/users/other/collection/releases/2003', 'arabor'), null);
+});
+
+test('barcodeOf: 8 to 14 digits once spaces and dashes go, else null', () => {
+  assert.equal(barcodeOf('0 74646 93622 5'), '074646936225');
+  assert.equal(barcodeOf('5-099749-534728'), '5099749534728');
+  assert.equal(barcodeOf('12345678'), '12345678');
+  for (const bad of ['CL 1355', '1234567', '123456789012345', 'kind of blue', '']) assert.equal(barcodeOf(bad), null, bad);
+});
+
+test('albumRows: masters first, then releases without a master, each once, at most max', () => {
+  const rows = albumRows(
+    [{ id: 5460, title: 'Miles Davis - Kind Of Blue', year: '1959', thumb: 'https://i.discogs.com/a.jpg' }, { id: 5460, title: 'Miles Davis - Kind Of Blue' }],
+    [{ id: 1, master_id: 5460, title: 'x - y' }, { id: 2, master_id: 0, title: 'Nirvana (2) - B - Side', thumb: 'https://st.discogs.com/spacer.gif' }],
+  );
+  assert.deepEqual(rows, [
+    { kind: 'master', id: 5460, title: 'Kind Of Blue', artist: 'Miles Davis', year: '1959', thumb: 'https://i.discogs.com/a.jpg' },
+    { kind: 'release', id: 2, title: 'B - Side', artist: 'Nirvana', year: '', thumb: null },
+  ]);
+  assert.equal(albumRows(Array.from({ length: 12 }, (_, i) => ({ id: i + 1, title: `A - ${i}` })), [], 10).length, 10);
+  assert.deepEqual(albumRows(undefined, null), []);
+});
+
+test('toPressing: a version or a search result → one line of year, country, label, catalogue number', () => {
+  assert.deepEqual(toPressing({ id: 2003, title: 'Kind Of Blue', released: '1959', country: 'US', label: 'Columbia', catno: 'CL 1355', format: 'LP, Album, Mono', thumb: 'https://i.discogs.com/t.jpg' }), {
+    id: 2003, title: 'Kind Of Blue', line: '1959 · US · Columbia · CL 1355', format: 'LP, Album, Mono', thumb: 'https://i.discogs.com/t.jpg',
+  });
+  // Search results: year, label and format as lists; "Vinyl" itself goes, empty and "none" parts are skipped.
+  assert.deepEqual(toPressing({ id: 7, title: 'Miles Davis - Kind Of Blue', year: '1997', country: '', label: ['Columbia', 'Legacy'], catno: 'none', format: ['Vinyl', 'LP', 'Album', 'Reissue'], thumb: 'http://evil/t.jpg' }), {
+    id: 7, title: 'Miles Davis - Kind Of Blue', line: '1997 · Columbia', format: 'LP, Album, Reissue', thumb: null,
+  });
+  assert.equal(toPressing({ id: 8, released: '0' }).line, '');
 });
 
 test('seal/unseal round trip; another key cannot open it', async () => {
