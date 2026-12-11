@@ -17,6 +17,7 @@ import { loginHref, runtime, withSideHeadings } from '@shared/lib/lib';
 import { channelsOf, currentUser, shelfSlug } from '@shared/lib/store';
 import { wishKey, wishNotice, wishlistData } from '../../../lib/wishes';
 import { shopLink } from '@shared/lib/wishlist';
+import PencilIcon from '@shared/components/PencilIcon.astro';
 
 const key = wishKey(Astro.params.item!);
 const user = await currentUser(Astro.cookies);
@@ -73,10 +74,10 @@ const nomsgByEmail = Astro.url.searchParams.has('nomsg') && user ? !(await chann
                 )}
                 {item.wish && (
                   <>
-                    <a href={`${list}?edit=${item.instanceId}#add`} class="ctl">Edit</a>
+                    <a href={`${list}?edit=${item.instanceId}#add`} class="ctl"><PencilIcon />Edit</a>
                     <form method="post" action={list}>
                       <input type="hidden" name="action" value="remove" /><input type="hidden" name="id" value={item.instanceId} />
-                      <button class="ctl">Remove from the wishlist</button>
+                      <button class="ctl">Remove<span class="sr-only"> from the wishlist</span></button>
                     </form>
                   </>
                 )}

@@ -14,6 +14,7 @@ import Listen from '../../components/Listen.astro';
 import { youtubeId, addedNeedsDate, cleanNote, safeDay, displayDate, formatReleased, gallery, loginHref, popularTracks, recordDefaults, shortCount, recordValues, shelfView, textToTracklist, titleKey, withSideHeadings } from '@shared/lib/lib';
 import { canDeleteComment, commentForm, currentUser, recordData, sameDayCount, saveOverrides, shelfSlug } from '@shared/lib/store';
 import NotFound from '../../components/NotFound.astro';
+import PencilIcon from '@shared/components/PencilIcon.astro';
 
 const instanceId = Number(Astro.params.record);
 const [user, { owner, record, overrides, detail, match, comments, shelfSize }] = await Promise.all([
@@ -128,7 +129,7 @@ const link = 'text-kikyo-600 dark:text-kikyo-400 underline decoration-kikyo-500/
                "Edit" (user 2026-11-21: it didn't say what gets edited). -->
           {isOwner && (
             <a slot="above" href={`${path}/edit`} class="ctl whitespace-nowrap">
-              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.9 4.1a2.1 2.1 0 0 1 3 3L8.5 18.5 4 20l1.5-4.5z" /></svg>
+              <PencilIcon />
               Edit record details
             </a>
           )}

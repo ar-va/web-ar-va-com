@@ -5,6 +5,7 @@
 // Behaviour (edit in place, ⌘/Ctrl+Enter, confirm, copy link): src/scripts/post.ts.
 import type { Message } from '../lib/store';
 import Avatar from '@shared/components/Avatar.astro';
+import PencilIcon from '@shared/components/PencilIcon.astro';
 import { REPLY_MAX, ago, day, linkify, plural } from '../lib/core';
 
 interface Props {
@@ -125,7 +126,7 @@ const primary = 'btn-primary shrink-0';
                     : part.text)}</p>
                   {admin && (
                     <div class="mt-1 flex items-center gap-4 text-sm">
-                      <button type="button" class="text-zinc-500 hover:text-zinc-900 dark:hover:text-white transition-colors" data-edit>Edit</button>
+                      <button type="button" class="inline-flex items-center gap-1 text-zinc-500 hover:text-zinc-900 dark:hover:text-white transition-colors" data-edit><PencilIcon class="w-3.5 h-3.5" />Edit</button>
                       <form method="post" action="/admin" class="inline-flex">
                         <input type="hidden" name="action" value="delete-reply" /><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
                         <button class="text-zinc-500 hover:text-red-600 dark:hover:text-red-400 transition-colors" data-confirm="Delete this answer?">Delete</button>
