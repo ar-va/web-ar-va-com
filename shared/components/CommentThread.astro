@@ -18,7 +18,12 @@ const { comments, user, canDelete, action, hidden = {}, error = null, draft = ''
 const top = comments.filter((c) => !c.parent_id);
 const replies = (id: number) => comments.filter((c) => c.parent_id === id);
 ---
-<h2 class="text-2xl font-bold text-zinc-900 dark:text-white mb-6">Comments{comments.length > 0 && <span class="text-zinc-500 font-normal"> ({comments.length})</span>}</h2>
+<!-- A long thread puts the form far below its heading (2026-12-10: about 2,000 px on a phone with 16 comments):
+     "Write a comment" beside the heading goes to it (scripts/comments.ts focuses it). -->
+<div class="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+  <h2 class="text-2xl font-bold text-zinc-900 dark:text-white">Comments{comments.length > 0 && <span class="text-zinc-500 font-normal"> ({comments.length})</span>}</h2>
+  {comments.length >= 3 && !user?.comments_off_at && <a href="#comment-form" data-write class="ctl">Write a comment</a>}
+</div>
 
 {top.length > 0 && (
   <ul class="flex flex-col gap-7 mb-10">
@@ -40,7 +45,7 @@ const replies = (id: number) => comments.filter((c) => c.parent_id === id);
 {user?.comments_off_at ? (
   <p class="text-sm text-zinc-500">{COMMENTS_OFF}</p>
 ) : user ? (
-  <form method="post" action={action} class="flex flex-col gap-3">
+  <form id="comment-form" method="post" action={action} class="flex flex-col gap-3 scroll-mt-24">
     {Object.entries(hidden).map(([k, v]) => <input type="hidden" name={k} value={v} />)}
     <label for="comment-body" class="text-sm text-zinc-500">Comment as {user.name}</label>
     <textarea id="comment-body" name="body" rows="3" required maxlength={COMMENT_MAX}
@@ -50,7 +55,7 @@ const replies = (id: number) => comments.filter((c) => c.parent_id === id);
     <div><button class="btn-primary" data-submit="Posting…">Post comment</button></div>
   </form>
 ) : (
-  <div class="flex flex-col gap-3">
+  <div id="comment-form" class="flex flex-col gap-3 scroll-mt-24">
     <p class="text-sm text-zinc-500">Log in to leave a comment, with Telegram or your email.</p>
     <slot name="login" />
   </div>

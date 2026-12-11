@@ -4,12 +4,14 @@
 // title's line, instead of three buttons). Each is the owner's link or an automatic match when there is one, else a
 // search on that service (Spotify's narrowed to albums or tracks). `copy`: a last item that copies the track's or the
 // album's name (user 2026-12-10: tapping a track's title copied it instead of playing it; copying moved here).
+// `comment`: on the album page, for someone who can comment, "Comment on this track" starts a comment naming the track
+// (shared/scripts/comments.ts).
 import { safeStreamingUrl, streamingSearch } from '@shared/lib/lib';
 import CopyIcon from '@shared/components/CopyIcon.astro';
 
 // size: 'sm' in the tracklist, 'md' beside the hero's title.
-interface Props { query: string; label: string; links?: { spotify?: string; apple?: string; youtube?: string }; size?: 'sm' | 'md'; kind?: 'album' | 'track'; copy?: { text: string; label: string } }
-const { query, label, links = {}, size = 'sm', kind = 'album', copy } = Astro.props;
+interface Props { query: string; label: string; links?: { spotify?: string; apple?: string; youtube?: string }; size?: 'sm' | 'md'; kind?: 'album' | 'track'; copy?: { text: string; label: string }; comment?: string }
+const { query, label, links = {}, size = 'sm', kind = 'album', copy, comment } = Astro.props;
 const menuId = `listen-${Math.random().toString(36).slice(2, 10)}`;
 const search = streamingSearch(query, kind);
 const services = [
@@ -51,6 +53,12 @@ const icon = size === 'md' ? 'w-5 h-5' : 'w-4 h-4';
       <button type="button" data-copy data-copy-text={copy.text}
         class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-left text-zinc-800 dark:text-zinc-200 cursor-pointer hover:bg-[var(--well)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-kikyo-500 [&>svg]:text-kikyo-600 dark:[&>svg]:text-kikyo-400">
         <CopyIcon />{copy.label}
+      </button>
+    )}
+    {comment && (
+      <button type="button" data-comment-on={comment}
+        class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-left text-zinc-800 dark:text-zinc-200 cursor-pointer hover:bg-[var(--well)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-kikyo-500 [&>svg]:text-kikyo-600 dark:[&>svg]:text-kikyo-400">
+        <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 18.5V6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8z" /></svg>Comment on this track
       </button>
     )}
   </div>
@@ -102,7 +110,7 @@ const icon = size === 'md' ? 'w-5 h-5' : 'w-4 h-4';
   document.querySelectorAll<HTMLElement>('[data-listen-menu]').forEach((button) => {
     const pop = document.getElementById(button.dataset.listenMenu!)!;
     button.addEventListener('click', (e) => { e.stopPropagation(); if (current?.pop === pop) close(); else open(pop, button); });
-    pop.querySelectorAll('a, [data-copy]').forEach((item) => item.addEventListener('click', () => close()));
+    pop.querySelectorAll('a, [data-copy], [data-comment-on]').forEach((item) => item.addEventListener('click', () => close()));
     pop.querySelector('[data-listen-close]')?.addEventListener('click', () => close(true));
   });
   document.addEventListener('click', (e) => { if (current && !current.pop.contains(e.target as Node)) close(); });

@@ -218,7 +218,7 @@ const link = 'text-kikyo-600 dark:text-kikyo-400 underline decoration-kikyo-500/
                   )}
                 </span>
                 <span class="sm:opacity-70 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 sm:has-[:popover-open]:opacity-100 transition-opacity">
-                  <Listen query={`${v.artist} ${t.title}`} label={`Listen to ${t.title}`} links={t.links} kind="track" copy={{ text: t.title, label: 'Copy title' }} />
+                  <Listen query={`${v.artist} ${t.title}`} label={`Listen to ${t.title}`} links={t.links} kind="track" copy={{ text: t.title, label: 'Copy title' }} comment={user && !user.comments_off_at ? t.title : undefined} />
                 </span>
                 {t.duration && <span class="w-12 shrink-0 text-right font-mono text-sm text-zinc-500 tabular-nums">{t.duration}</span>}
               </li>

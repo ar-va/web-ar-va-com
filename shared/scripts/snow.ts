@@ -55,8 +55,9 @@ function draw() {
   for (let i = 0; i < drift.length; i++) ctx.lineTo(i * DRIFT.COL, H - drift[i]);
   ctx.lineTo(w, H);
   ctx.closePath();
-  ctx.globalAlpha = dark ? 0.92 : 1;
-  ctx.fillStyle = dark ? token('--color-zinc-100') : '#fff';
+  // Dark: Moonlight, half seen (2026-12-10: a near-white edge on the footer outshone the page).
+  ctx.globalAlpha = dark ? 0.5 : 1;
+  ctx.fillStyle = dark ? token('--color-zinc-300') : '#fff';
   ctx.fill();
   if (!dark) {
     // On the light page white alone wouldn't show: a faint edge along the top.
