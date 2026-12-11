@@ -1,5 +1,5 @@
-// Click to copy, with a short tip: `data-copy` elements copy their text (album page: artist, title, track names);
-// `data-copy-text` copies that instead (invite links in settings); `data-copy="page"` copies this page's address (the link icon by the breadcrumbs). Without a clipboard, the address is
+// Click to copy, with a short tip: `data-copy` elements copy their text;
+// `data-copy-text` copies that instead (invite links in settings; the listen menus: a track's title, the album's artist and title); `data-copy="page"` copies this page's address (the link icon by the breadcrumbs). Without a clipboard, the address is
 // offered in a prompt.
 const tip = document.createElement('span');
 tip.setAttribute('role', 'status');

@@ -56,8 +56,8 @@ const silent = play?.length === 0;
 // The row above the hero, only when something is in it: a slot filled inside a condition counts as filled even when the
 // condition is false (visitors on an album page got an empty 52 px gap).
 const above = Astro.slots.has('above') ? (await Astro.slots.render('above')).trim() : '';
-// Album page: artist and title copy themselves on click (src/scripts/copy.ts); on the shelf the title links instead.
-const copy = 'cursor-copy text-left [text-transform:inherit] rounded-sm hover:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kikyo-500 transition-opacity';
+// On the shelf the title links to the album. Elsewhere artist and title are plain text (the page's heading isn't a
+// button, 2026-12-10): the listen menu copies them.
 ---
 <!-- The rolled-out disc sticks out 38 % of the sleeve's width: the gap leaves it ~60 px clear of the text.
      Phones: the sleeve takes 62 % of the screen up to the desktop size (user 2026-11-21: it had room; was 12rem), so
@@ -87,14 +87,14 @@ const copy = 'cursor-copy text-left [text-transform:inherit] rounded-sm hover:op
     )}
   </div>
   <div class="min-w-0 flex-1 sm:pt-11">
-    <p class="text-lg font-medium text-kashiwa dark:text-kashiwa-light mb-1">{href ? artist : <button type="button" data-copy title="Click to copy" class={copy}>{artist}</button>}</p>
+    <p class="text-lg font-medium text-kashiwa dark:text-kashiwa-light mb-1">{artist}</p>
     <!-- The title, and right after its first line the headphones: a menu of the streaming services (user 2026-11-21,
          instead of three buttons under the facts; at the frame's far edge they sat apart from everything else). -->
     <div class="flex items-start gap-4">
       <Heading class="min-w-0 text-3xl sm:text-5xl font-bold leading-[1.05] text-zinc-900 dark:text-white">
-        {href ? <a href={href} class="hover:text-kikyo-600 dark:hover:text-kikyo-400 transition-colors">{title}</a> : <button type="button" data-copy title="Click to copy" class={copy}>{title}</button>}
+        {href ? <a href={href} class="hover:text-kikyo-600 dark:hover:text-kikyo-400 transition-colors">{title}</a> : title}
       </Heading>
-      {listen && <span class="-mt-0.5 sm:mt-1"><Listen size="md" query={`${artist} ${title}`} label={`Listen to ${title}`} links={links} /></span>}
+      {listen && <span class="-mt-0.5 sm:mt-1"><Listen size="md" query={`${artist} ${title}`} label={`Listen to ${title}`} links={links} copy={href ? undefined : { text: `${artist} – ${title}`, label: 'Copy artist and title' }} /></span>}
     </div>
     {facts.length > 0 && <p class="mt-5 flex flex-wrap gap-y-1 text-zinc-700 dark:text-zinc-300">{facts.map((f) => <span class="fact">{f !== GENRES ? f : genres.length === 1 ? genres[0] : (
       <button type="button" data-genres aria-expanded="false" title="Show all genres"
@@ -264,8 +264,8 @@ const copy = 'cursor-copy text-left [text-transform:inherit] rounded-sm hover:op
       document.querySelectorAll('[data-bar-next]').forEach((b) => b.addEventListener('click', () => { start(); sound.next(); }));
       // The player's swipes (PlayerBar): 1 = next, −1 = the track before.
       document.addEventListener('player:swipe', (e) => { start(); (e as CustomEvent<number>).detail > 0 ? sound.next() : sound.back(); });
-      // A click anywhere else on a playable tracklist row does the same as its number (user 2026-11-21); the title
-      // (copies), the heart, the listen menu keep their own clicks.
+      // A click anywhere else on a playable tracklist row, its title too, does the same as its number (user 2026-11-21;
+      // the title copied until 2026-12-10, now the listen menu does); the heart and the listen menu keep their own clicks.
       document.querySelectorAll<HTMLElement>('.track-row').forEach((row) => {
         const play = row.querySelector<HTMLElement>('.track-play');
         if (play) row.addEventListener('click', (e) => { if (!(e.target as HTMLElement).closest('button, a, input, form, [popover]')) play.click(); });

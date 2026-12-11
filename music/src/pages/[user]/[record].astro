@@ -175,12 +175,14 @@ const link = 'text-kikyo-600 dark:text-kikyo-400 underline decoration-kikyo-500/
               {favorites.size > 0 && <span class="inline-flex items-center gap-1.5"><svg class="w-4 h-4 text-bengara dark:text-bengara-light" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" /></svg>{ownerFirst}’s favourites</span>}
             </p>
           )}
-          <!-- Rows light up on hover; their listening icons show on hover or focus (always on touch screens). -->
+          <!-- Rows light up on hover; their listening icons are fainter until hover or focus (2026-12-10: hidden until then, so
+               desktop visitors never learnt single tracks open in Spotify and the rest; full on touch screens). A row's
+               title plays it like the rest of the row; its listen menu copies the title. -->
           <ol class="mt-4 -mx-3">
             {tracks.map((t) => t.heading ? (
               <li class="px-3 pt-6 pb-2 first:pt-1 text-sm font-semibold text-zinc-900 dark:text-white">{t.title}</li>
             ) : (
-              <li class="track-row group flex items-center gap-4 px-3 py-2.5 rounded-xl hover:bg-zinc-100 dark:hover:bg-white/[0.04] focus-within:bg-zinc-100 dark:focus-within:bg-white/[0.04] transition-colors">
+              <li class:list={['track-row group flex items-center gap-4 px-3 py-2.5 rounded-xl hover:bg-zinc-100 dark:hover:bg-white/[0.04] focus-within:bg-zinc-100 dark:focus-within:bg-white/[0.04] transition-colors', play.length > 0 && !playIndex.has(t) && 'track-off']}>
                 {/* A track the player has: its number turns into play on hover, bars while it's the one playing (user,
                     2026-11-21). data-bar-go joins it to the player's queue rows (RecordHero wires the click). */}
                 {playIndex.has(t) ? (
@@ -194,7 +196,7 @@ const link = 'text-kikyo-600 dark:text-kikyo-400 underline decoration-kikyo-500/
                 ) : (
                   <span class="w-7 shrink-0 font-mono text-sm text-zinc-500 tabular-nums">{t.position}</span>
                 )}
-                <span class="flex-grow min-w-0 text-zinc-800 dark:text-zinc-200"><button type="button" data-copy title="Click to copy" class="track-title cursor-copy text-left rounded-sm hover:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kikyo-500 transition-[opacity,color]">{t.title}</button>
+                <span class="flex-grow min-w-0 text-zinc-800 dark:text-zinc-200"><span class="track-title transition-colors">{t.title}</span>{play.length > 0 && !playIndex.has(t) && <span class="sr-only"> (not on YouTube Music)</span>}
                   {popular.has(titleKey(t.title)) && (
                     <span title={`Most played: ${shortCount(popular.get(titleKey(t.title))!)} plays on YouTube`} class="ml-2 inline-flex align-[-2px] text-bengara dark:text-bengara-light">
                       <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z" /></svg><span class="sr-only">(one of the most played)</span>
@@ -205,7 +207,7 @@ const link = 'text-kikyo-600 dark:text-kikyo-400 underline decoration-kikyo-500/
                     <form method="post" data-fav class="inline">
                       <input type="hidden" name="action" value="favorite" /><input type="hidden" name="title" value={t.title} />
                       <button aria-pressed={String(favorites.has(titleKey(t.title)))} title="Your favourite: click to mark or unmark" aria-label={`Favourite: ${t.title}`}
-                        class="group/fav ml-1.5 inline-flex align-[-2px] rounded text-zinc-400 hover:text-kikyo-600 dark:hover:text-kikyo-400 aria-pressed:text-bengara dark:aria-pressed:text-bengara-light sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 sm:aria-pressed:opacity-100 focus-visible:outline-2 focus-visible:outline-kikyo-500 transition">
+                        class="tap group/fav ml-1.5 inline-flex align-[-2px] rounded text-zinc-400 hover:text-kikyo-600 dark:hover:text-kikyo-400 aria-pressed:text-bengara dark:aria-pressed:text-bengara-light sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 sm:aria-pressed:opacity-100 focus-visible:outline-2 focus-visible:outline-kikyo-500 transition">
                         <svg class="w-4 h-4 group-aria-pressed/fav:fill-current" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" /></svg>
                       </button>
                     </form>
@@ -215,8 +217,8 @@ const link = 'text-kikyo-600 dark:text-kikyo-400 underline decoration-kikyo-500/
                     </span>
                   )}
                 </span>
-                <span class="sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 sm:has-[:popover-open]:opacity-100 transition-opacity">
-                  <Listen query={`${v.artist} ${t.title}`} label={`Listen to ${t.title}`} links={t.links} kind="track" />
+                <span class="sm:opacity-70 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 sm:has-[:popover-open]:opacity-100 transition-opacity">
+                  <Listen query={`${v.artist} ${t.title}`} label={`Listen to ${t.title}`} links={t.links} kind="track" copy={{ text: t.title, label: 'Copy title' }} />
                 </span>
                 {t.duration && <span class="w-12 shrink-0 text-right font-mono text-sm text-zinc-500 tabular-nums">{t.duration}</span>}
               </li>
@@ -230,7 +232,7 @@ const link = 'text-kikyo-600 dark:text-kikyo-400 underline decoration-kikyo-500/
       <p class="mt-8 text-sm text-zinc-500">
         Data from Discogs: <a href={detail?.uri ?? `https://www.discogs.com/release/${record.releaseId}`} class={link}>view this release there</a>.
       </p>
-      {play.length > 0 && <PlayerBar tracks={play} artist={hero!.artist} cover={hero!.cover} artwork={match?.apple?.artwork} />}
+      {play.length > 0 && <PlayerBar tracks={play} total={tracks.filter((t) => !t.heading).length} artist={hero!.artist} cover={hero!.cover} artwork={match?.apple?.artwork} />}
       {isOwner && <Toast template="toast-fav">Couldn’t save that favourite. Try again.</Toast>}
 
       <section id="comments" class="mt-16">
