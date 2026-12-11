@@ -8,6 +8,7 @@
 // album's only with one (else, for the owner, a dashed "Add a note" box).
 import { NOTE_MAX } from '@shared/lib/lib';
 import Avatar from '@shared/components/Avatar.astro';
+import PencilIcon from '@shared/components/PencilIcon.astro';
 
 interface Props {
   note: string | null;
@@ -72,7 +73,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
         </p>
         <slot />
       </div>
-      {canEdit && note && !editing && <a href={`${base}?note#note`} class="self-start shrink-0 text-sm font-medium text-kikyo-600 dark:text-kikyo-400 hover:underline underline-offset-4">Edit</a>}
+      {canEdit && note && !editing && <a href={`${base}?note#note`} class="self-start shrink-0 inline-flex items-center gap-1 text-sm font-medium text-kikyo-600 dark:text-kikyo-400 hover:underline underline-offset-4"><PencilIcon class="w-3.5 h-3.5" />Edit</a>}
     </div>
     {editing ? (
       <form method="post" class="mt-4">

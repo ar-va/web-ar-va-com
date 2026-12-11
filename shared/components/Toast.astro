@@ -8,9 +8,12 @@
 // cover the next action and never moves. Its words keep 20 px plus what the round end takes (global.css "Pill edges";
 // one line is 46 px tall; its room is the close X's, (46 − 16) / 2, so both ends look the same); the close button is concentric with the other end. Swipe it down or sideways, or flick it, to dismiss it; its timer waits while
 // it's hovered, focused or the tab is hidden. Several on one page stack upwards.
-interface Props { persist?: boolean; class?: string }
-const { persist = false, class: className = '' } = Astro.props;
+// `template`: not shown with the page but kept in a <template> of that id, and shown when something with
+// data-toast-open="<id>" is clicked (the wishlist's chips, user 2026-12-10); once at a time.
+interface Props { persist?: boolean; class?: string; template?: string }
+const { persist = false, class: className = '', template } = Astro.props;
 ---
+{template ? <template id={template}><Astro.self persist={persist} class={className}><slot /></Astro.self></template> : (
 <div data-toast data-persist={persist ? '' : undefined} role="status"
   class={`glass glass-dark fixed left-1/2 bottom-6 z-50 -translate-x-1/2 w-max max-w-[calc(100vw-2rem)]! flex items-center gap-3 rounded-3xl pill-text [--h:2.875rem] [--pad:0.9375rem] pl-(--text-edge) pr-2 py-2 text-sm text-white shadow-lg touch-none select-none motion-safe:animate-[toast-in_0.4s_ease_both] ${className}`}>
   <span class="py-1 [&_a]:underline [&_a]:underline-offset-4"><slot /></span>
@@ -18,6 +21,7 @@ const { persist = false, class: className = '' } = Astro.props;
     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
   </button>
 </div>
+)}
 
 <script>
   const EDGE = 24, ABOVE_BAR = 12, STACKED = 8, SWIPE = 45, FLICK = 0.11; // px; px per ms
@@ -51,7 +55,7 @@ const { persist = false, class: className = '' } = Astro.props;
     ).finished.then(done);
   };
 
-  for (const t of document.querySelectorAll<HTMLElement>('[data-toast]')) {
+  const setup = (t: HTMLElement) => {
     state.set(t, { lift: 0, dx: 0, dy: 0 });
     if (!still()) t.style.transition = moving;
     t.querySelector('[data-toast-close]')!.addEventListener('click', () => leave(t));
@@ -110,9 +114,39 @@ const { persist = false, class: className = '' } = Astro.props;
     t.addEventListener('pointerup', release);
     t.addEventListener('pointercancel', release);
     tick();
-  }
+  };
+  document.querySelectorAll<HTMLElement>('[data-toast]').forEach(setup);
   layout();
   addEventListener('resize', layout);
   // The query only carried the message: drop it, keep the #anchor.
   if (state.size && location.search) history.replaceState(history.state, '', location.pathname + location.hash);
+
+  // A toast kept in a <template>, shown by a click on what names it. A status region that was already in the page reads
+  // it out (one added already filled often isn't). From a key it appears without sliding in. It takes its place in the
+  // stack at once (not sliding there over the one below), and the page moves up just enough that it doesn't cover
+  // what was tapped, whose neighbours are the next action (the record page's "Reserve to give it").
+  const live = Object.assign(document.createElement('div'), { className: 'sr-only' });
+  live.setAttribute('role', 'status');
+  document.body.append(live);
+  document.addEventListener('click', (e) => {
+    const opener = (e.target as Element).closest?.('[data-toast-open]');
+    const id = opener?.getAttribute('data-toast-open');
+    const tpl = id && document.getElementById(id);
+    if (!opener || !(tpl instanceof HTMLTemplateElement) || [...state.keys()].some((t) => t.dataset.from === id)) return;
+    const t = tpl.content.firstElementChild!.cloneNode(true) as HTMLElement;
+    t.dataset.from = id;
+    t.removeAttribute('role');
+    if (e.detail === 0) t.style.animation = 'none';
+    document.body.append(t);
+    setup(t);
+    t.style.transition = 'none';
+    layout();
+    void t.offsetHeight;
+    if (!still()) t.style.transition = moving;
+    const top = innerHeight - parseFloat(t.style.bottom) - t.offsetHeight - state.get(t)!.lift;
+    const over = opener.getBoundingClientRect().bottom + STACKED - top;
+    if (over > 0) scrollBy({ top: over, behavior: still() || e.detail === 0 ? 'instant' : 'smooth' });
+    live.textContent = '';
+    setTimeout(() => { live.textContent = t.querySelector('span')!.textContent!.trim(); }, 100);
+  });
 </script>

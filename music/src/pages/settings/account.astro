@@ -9,6 +9,7 @@ import { loginHref, NOTICE_TOPICS, normalizeEmail, siteDomain, telegramAuthUrl }
 import { canCollect, connectEmail, isAdmin, removeEmail, removeTelegram, requestConnectCode, startTelegramConnect } from '@shared/lib/store';
 import { settingsUser } from '../../lib/settings-user';
 import { ui } from '../../lib/settings';
+import RemoveIcon from '@shared/components/RemoveIcon.astro';
 
 const me = await settingsUser(Astro.cookies, Astro.url);
 if (!me) return Astro.redirect(loginHref(Astro.url));
@@ -105,7 +106,7 @@ const shared: [string, string][] = [
           {inbox && telegram && (
             <form method="post" onsubmit="return confirm('Remove this email? You’ll log in with Telegram.')">
               <input type="hidden" name="action" value="remove-email" />
-              <button class="ctl">Remove</button>
+              <button class="ctl"><RemoveIcon />Remove</button>
             </form>
           )}
         </div>
@@ -139,7 +140,7 @@ const shared: [string, string][] = [
         {telegram ? (inbox && (
           <form method="post" onsubmit="return confirm('Remove Telegram? You’ll log in with your email.')">
             <input type="hidden" name="action" value="remove-telegram" />
-            <button class="ctl">Remove</button>
+            <button class="ctl"><RemoveIcon />Remove</button>
           </form>
         )) : (
           <form method="post">

@@ -7,6 +7,7 @@ import Breadcrumbs from '../../../components/Breadcrumbs.astro';
 import Toast from '@shared/components/Toast.astro';
 import { CLEAR_VINYL, NOTE_MAX, VINYL_SWATCHES, cleanNote, loginHref, recordDefaults, safeCoverUrl, safeDay, safeStreamingUrl, vinylName, vinylPick, type Overrides } from '@shared/lib/lib';
 import { currentUser, recordData, saveOverrides } from '@shared/lib/store';
+import RemoveIcon from '@shared/components/RemoveIcon.astro';
 
 const instanceId = Number(Astro.params.record);
 const [user, data] = await Promise.all([
@@ -291,7 +292,7 @@ const dated = new Set(['released', 'vinylRelease', 'added']);
             </div>
             <div class="flex justify-end">
               <button type="button" data-act="remove" class="ctl [--h:2.5rem] [--pad:1rem] hover:!text-red-600 dark:hover:!text-red-400">
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                <RemoveIcon />
                 <span data-remove-label>Remove track</span>
               </button>
             </div>

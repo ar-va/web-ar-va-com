@@ -17,6 +17,8 @@ import { loginHref, runtime, withSideHeadings } from '@shared/lib/lib';
 import { channelsOf, currentUser, shelfSlug } from '@shared/lib/store';
 import { wishKey, wishNotice, wishlistData } from '../../../lib/wishes';
 import { shopLink } from '@shared/lib/wishlist';
+import PencilIcon from '@shared/components/PencilIcon.astro';
+import RemoveIcon from '@shared/components/RemoveIcon.astro';
 
 const key = wishKey(Astro.params.item!);
 const user = await currentUser(Astro.cookies);
@@ -63,7 +65,7 @@ const nomsgByEmail = Astro.url.searchParams.has('nomsg') && user ? !(await chann
                 <form method="post" action={list}>
                   <input type="hidden" name="action" value="star" /><input type="hidden" name="item" value={item.key} />
                   <input type="hidden" name="on" value={item.top ? '0' : '1'} /><input type="hidden" name="back" value={path} />
-                  <button class="ctl" aria-pressed={String(item.top)}><StarIcon />{item.top ? 'Most wanted' : 'Mark as most wanted'}</button>
+                  <button class="ctl" aria-pressed={String(item.top)}><StarIcon outline={!item.top} />Most wanted</button>
                 </form>
                 {item.key.startsWith('d:') && (
                   <form method="post" action={list}>
@@ -73,10 +75,10 @@ const nomsgByEmail = Astro.url.searchParams.has('nomsg') && user ? !(await chann
                 )}
                 {item.wish && (
                   <>
-                    <a href={`${list}?edit=${item.instanceId}#add`} class="ctl">Edit</a>
+                    <a href={`${list}?edit=${item.instanceId}#add`} class="ctl"><PencilIcon />Edit</a>
                     <form method="post" action={list}>
                       <input type="hidden" name="action" value="remove" /><input type="hidden" name="id" value={item.instanceId} />
-                      <button class="ctl">Remove from the wishlist</button>
+                      <button class="ctl"><RemoveIcon />Remove<span class="sr-only"> from the wishlist</span></button>
                     </form>
                   </>
                 )}

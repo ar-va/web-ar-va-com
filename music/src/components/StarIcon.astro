@@ -1,6 +1,6 @@
 ---
-// The wishlist's "Most wanted" star (its heading, the record page's tag and toggle).
-interface Props { class?: string; [attr: `data-${string}`]: unknown }
-const { class: className = 'w-4 h-4', ...rest } = Astro.props;
+// The wishlist's "Most wanted" star (its heading, the record page's tag and toggle). `outline`: a star toggle that's off.
+interface Props { class?: string; outline?: boolean; [attr: `data-${string}`]: unknown }
+const { class: className = 'w-4 h-4', outline = false, ...rest } = Astro.props;
 ---
-<svg {...rest} class={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" /></svg>
+<svg {...rest} class={className} viewBox="0 0 24 24" fill={outline ? 'none' : 'currentColor'} stroke={outline ? 'currentColor' : undefined} stroke-width={outline ? '1.7' : undefined} stroke-linejoin={outline ? 'round' : undefined} aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" /></svg>

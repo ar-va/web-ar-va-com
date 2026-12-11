@@ -5,6 +5,7 @@ import { COMMENT_MAX, type Comment, type User } from '../lib/store';
 import { dateFormat } from '../lib/lib';
 import LinkedText from './LinkedText.astro';
 import Avatar from './Avatar.astro';
+import PencilIcon from './PencilIcon.astro';
 
 interface Props {
   comment: Comment;
@@ -41,7 +42,7 @@ const hint = 'ml-auto hidden sm:inline text-xs text-zinc-400 dark:text-zinc-500'
       {user && (
         <div class="mt-1.5 flex items-center gap-4 text-sm">
           {writes && <button type="button" class={act} data-open="reply" aria-expanded="false" aria-controls={`reply-${c.id}`}>Reply</button>}
-          {own && writes && <button type="button" class={act} data-open="edit" aria-expanded="false" aria-controls={`edit-${c.id}`}>Edit</button>}
+          {own && writes && <button type="button" class={`${act} inline-flex items-center gap-1`} data-open="edit" aria-expanded="false" aria-controls={`edit-${c.id}`}><PencilIcon class="w-3.5 h-3.5" />Edit</button>}
           {canDelete && (
             <form method="post" action={action} class="inline-flex">
               {Object.entries(hidden).map(([k, v]) => <input type="hidden" name={k} value={v} />)}

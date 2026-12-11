@@ -14,6 +14,7 @@ import Listen from '../../components/Listen.astro';
 import { youtubeId, addedNeedsDate, cleanNote, safeDay, displayDate, formatReleased, gallery, loginHref, popularTracks, recordDefaults, shortCount, recordValues, shelfView, textToTracklist, titleKey, withSideHeadings } from '@shared/lib/lib';
 import { canDeleteComment, commentForm, currentUser, recordData, sameDayCount, saveOverrides, shelfSlug } from '@shared/lib/store';
 import NotFound from '../../components/NotFound.astro';
+import PencilIcon from '@shared/components/PencilIcon.astro';
 
 const instanceId = Number(Astro.params.record);
 const [user, { owner, record, overrides, detail, match, comments, shelfSize }] = await Promise.all([
@@ -124,12 +125,12 @@ const link = 'text-kikyo-600 dark:text-kikyo-400 underline decoration-kikyo-500/
       <header class="mt-8 mb-12 !max-w-none">
         <RecordHero record={hero!} artist={hero!.artist} title={hero!.title} released={hero!.released} genres={hero!.genres} trackCount={hero!.trackCount} links={hero!.links} runtime={hero!.runtime ?? undefined}
           askAdded={isOwner && addedNeedsDate(record.added, overrides, sameDay) ? { sameDay } : undefined} play={play}>
-          <!-- Where the shelf's hero has "Latest" (user 2026-11-21: the same place). "Edit record details", not plain
-               "Edit" (user 2026-11-21: it didn't say what gets edited). -->
+          <!-- Where the shelf's hero has "Latest" (user 2026-11-21: the same place). "Edit details", not plain "Edit"
+               (user 2026-11-21: it didn't say what gets edited; "Edit record details" until 2026-12-10, user: shorter). -->
           {isOwner && (
             <a slot="above" href={`${path}/edit`} class="ctl whitespace-nowrap">
-              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.9 4.1a2.1 2.1 0 0 1 3 3L8.5 18.5 4 20l1.5-4.5z" /></svg>
-              Edit record details
+              <PencilIcon />
+              Edit details
             </a>
           )}
           <!-- The photos follow the text, 20 px under "Added" like its other lines (user 2026-11-21: under the cover they
