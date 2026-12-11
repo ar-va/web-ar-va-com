@@ -1,0 +1,701 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-11T02:41:05+00:00",
+  "title": "Design System: music.ar-va.com",
+  "extensions": {
+    "colorMeta": {
+      "kikyo": {
+        "role": "primary",
+        "displayName": "Kikyō",
+        "canonical": "oklch(46.3% 0.172 279.3)",
+        "tonalRamp": [
+          "#1e1e3a",
+          "#2f3058",
+          "#312d78",
+          "#3d3891",
+          "#4a45b5",
+          "#5d59cc",
+          "#b7bdff",
+          "#e4e8ff"
+        ]
+      },
+      "kikyo-hover": {
+        "role": "primary",
+        "displayName": "Kikyō Hover",
+        "canonical": "oklch(40.0% 0.142 280.4)",
+        "tonalRamp": [
+          "#1e1e3a",
+          "#2f3058",
+          "#312d78",
+          "#3d3891",
+          "#4a45b5",
+          "#5d59cc",
+          "#b7bdff",
+          "#e4e8ff"
+        ]
+      },
+      "kikyo-night": {
+        "role": "primary",
+        "displayName": "Kikyō (dark theme)",
+        "canonical": "oklch(72.6% 0.131 280.2)",
+        "tonalRamp": [
+          "#1e1e3a",
+          "#2f3058",
+          "#312d78",
+          "#3d3891",
+          "#4a45b5",
+          "#5d59cc",
+          "#b7bdff",
+          "#e4e8ff"
+        ]
+      },
+      "kikyo-night-hover": {
+        "role": "primary",
+        "displayName": "Kikyō Hover (dark theme)",
+        "canonical": "oklch(81.7% 0.093 280.1)",
+        "tonalRamp": [
+          "#1e1e3a",
+          "#2f3058",
+          "#312d78",
+          "#3d3891",
+          "#4a45b5",
+          "#5d59cc",
+          "#b7bdff",
+          "#e4e8ff"
+        ]
+      },
+      "kikyo-tint": {
+        "role": "primary",
+        "displayName": "Kikyō Tint",
+        "canonical": "oklch(93.5% 0.031 277.9)",
+        "tonalRamp": [
+          "#1e1e3a",
+          "#2f3058",
+          "#312d78",
+          "#3d3891",
+          "#4a45b5",
+          "#5d59cc",
+          "#b7bdff",
+          "#e4e8ff"
+        ]
+      },
+      "kikyo-tint-hover": {
+        "role": "primary",
+        "displayName": "Kikyō Tint Hover",
+        "canonical": "oklch(87.1% 0.064 279.2)",
+        "tonalRamp": [
+          "#1e1e3a",
+          "#2f3058",
+          "#312d78",
+          "#3d3891",
+          "#4a45b5",
+          "#5d59cc",
+          "#b7bdff",
+          "#e4e8ff"
+        ]
+      },
+      "kikyo-tint-text": {
+        "role": "primary",
+        "displayName": "Kikyō Tint Text",
+        "canonical": "oklch(40.0% 0.142 280.4)",
+        "tonalRamp": [
+          "#1e1e3a",
+          "#2f3058",
+          "#312d78",
+          "#3d3891",
+          "#4a45b5",
+          "#5d59cc",
+          "#b7bdff",
+          "#e4e8ff"
+        ]
+      },
+      "kashiwa": {
+        "role": "secondary",
+        "displayName": "Kashiwa",
+        "canonical": "oklch(45.9% 0.102 156.2)",
+        "tonalRamp": [
+          "#000f05",
+          "#003018",
+          "#00532f",
+          "#2f764f",
+          "#5e9874",
+          "#8abb9c",
+          "#b4ddc2",
+          "#d7f8e2"
+        ]
+      },
+      "kashiwa-night": {
+        "role": "secondary",
+        "displayName": "Kashiwa (dark theme)",
+        "canonical": "oklch(77.2% 0.139 156.0)",
+        "tonalRamp": [
+          "#000f05",
+          "#003018",
+          "#00532f",
+          "#2f764f",
+          "#5e9874",
+          "#8abb9c",
+          "#b4ddc2",
+          "#d7f8e2"
+        ]
+      },
+      "bengara": {
+        "role": "tertiary",
+        "displayName": "Bengara",
+        "canonical": "oklch(50.9% 0.132 35.7)",
+        "tonalRamp": [
+          "#1c0200",
+          "#4a0e00",
+          "#762812",
+          "#a3442b",
+          "#c46e58",
+          "#e49883",
+          "#fdc0b0",
+          "#ffe9e3"
+        ]
+      },
+      "bengara-night": {
+        "role": "tertiary",
+        "displayName": "Bengara (dark theme)",
+        "canonical": "oklch(70.1% 0.137 41.7)",
+        "tonalRamp": [
+          "#1c0200",
+          "#4a0e00",
+          "#762812",
+          "#a3442b",
+          "#c46e58",
+          "#e49883",
+          "#fdc0b0",
+          "#ffe9e3"
+        ]
+      },
+      "bengara-tint": {
+        "role": "tertiary",
+        "displayName": "Bengara Tint",
+        "canonical": "oklch(93.7% 0.021 43.9)",
+        "tonalRamp": [
+          "#1c0200",
+          "#4a0e00",
+          "#762812",
+          "#a3442b",
+          "#c46e58",
+          "#e49883",
+          "#fdc0b0",
+          "#ffe9e3"
+        ]
+      },
+      "bengara-tint-night": {
+        "role": "tertiary",
+        "displayName": "Bengara Tint (dark theme)",
+        "canonical": "oklch(32.6% 0.049 37.0)",
+        "tonalRamp": [
+          "#1c0200",
+          "#4a0e00",
+          "#762812",
+          "#a3442b",
+          "#c46e58",
+          "#e49883",
+          "#fdc0b0",
+          "#ffe9e3"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "oklch(99.3% 0.003 106.4)",
+        "tonalRamp": [
+          "#15161c",
+          "#1f2335",
+          "#333645",
+          "#414868",
+          "#565f89",
+          "#9ca3c4",
+          "#d8dbe6",
+          "#f1f2f6"
+        ]
+      },
+      "white": {
+        "role": "neutral",
+        "displayName": "White",
+        "canonical": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#15161c",
+          "#1f2335",
+          "#333645",
+          "#414868",
+          "#565f89",
+          "#9ca3c4",
+          "#d8dbe6",
+          "#f1f2f6"
+        ]
+      },
+      "mist": {
+        "role": "neutral",
+        "displayName": "Mist",
+        "canonical": "oklch(96.2% 0.005 275.0)",
+        "tonalRamp": [
+          "#15161c",
+          "#1f2335",
+          "#333645",
+          "#414868",
+          "#565f89",
+          "#9ca3c4",
+          "#d8dbe6",
+          "#f1f2f6"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "oklch(89.2% 0.015 273.8)",
+        "tonalRamp": [
+          "#15161c",
+          "#1f2335",
+          "#333645",
+          "#414868",
+          "#565f89",
+          "#9ca3c4",
+          "#d8dbe6",
+          "#f1f2f6"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "oklch(26.1% 0.034 274.2)",
+        "tonalRamp": [
+          "#15161c",
+          "#1f2335",
+          "#333645",
+          "#414868",
+          "#565f89",
+          "#9ca3c4",
+          "#d8dbe6",
+          "#f1f2f6"
+        ]
+      },
+      "slate": {
+        "role": "neutral",
+        "displayName": "Slate",
+        "canonical": "oklch(49.6% 0.068 274.4)",
+        "tonalRamp": [
+          "#15161c",
+          "#1f2335",
+          "#333645",
+          "#414868",
+          "#565f89",
+          "#9ca3c4",
+          "#d8dbe6",
+          "#f1f2f6"
+        ]
+      },
+      "slate-quiet": {
+        "role": "neutral",
+        "displayName": "Slate Quiet",
+        "canonical": "oklch(56.4% 0.058 276.1)",
+        "tonalRamp": [
+          "#15161c",
+          "#1f2335",
+          "#333645",
+          "#414868",
+          "#565f89",
+          "#9ca3c4",
+          "#d8dbe6",
+          "#f1f2f6"
+        ]
+      },
+      "graphite": {
+        "role": "neutral",
+        "displayName": "Graphite",
+        "canonical": "oklch(40.9% 0.055 274.3)",
+        "tonalRamp": [
+          "#15161c",
+          "#1f2335",
+          "#333645",
+          "#414868",
+          "#565f89",
+          "#9ca3c4",
+          "#d8dbe6",
+          "#f1f2f6"
+        ]
+      },
+      "night": {
+        "role": "neutral",
+        "displayName": "Night",
+        "canonical": "oklch(20.2% 0.012 277.8)",
+        "tonalRamp": [
+          "#15161c",
+          "#1f2335",
+          "#333645",
+          "#414868",
+          "#565f89",
+          "#9ca3c4",
+          "#d8dbe6",
+          "#f1f2f6"
+        ]
+      },
+      "storm": {
+        "role": "neutral",
+        "displayName": "Storm",
+        "canonical": "oklch(24.5% 0.017 275.2)",
+        "tonalRamp": [
+          "#15161c",
+          "#1f2335",
+          "#333645",
+          "#414868",
+          "#565f89",
+          "#9ca3c4",
+          "#d8dbe6",
+          "#f1f2f6"
+        ]
+      },
+      "line-night": {
+        "role": "neutral",
+        "displayName": "Line (dark theme)",
+        "canonical": "oklch(33.6% 0.027 276.0)",
+        "tonalRamp": [
+          "#15161c",
+          "#1f2335",
+          "#333645",
+          "#414868",
+          "#565f89",
+          "#9ca3c4",
+          "#d8dbe6",
+          "#f1f2f6"
+        ]
+      },
+      "moonlight": {
+        "role": "neutral",
+        "displayName": "Moonlight",
+        "canonical": "oklch(84.6% 0.035 276.7)",
+        "tonalRamp": [
+          "#15161c",
+          "#1f2335",
+          "#333645",
+          "#414868",
+          "#565f89",
+          "#9ca3c4",
+          "#d8dbe6",
+          "#f1f2f6"
+        ]
+      },
+      "moonlight-soft": {
+        "role": "neutral",
+        "displayName": "Moonlight Soft",
+        "canonical": "oklch(89.2% 0.015 273.8)",
+        "tonalRamp": [
+          "#15161c",
+          "#1f2335",
+          "#333645",
+          "#414868",
+          "#565f89",
+          "#9ca3c4",
+          "#d8dbe6",
+          "#f1f2f6"
+        ]
+      },
+      "well": {
+        "role": "neutral",
+        "displayName": "Well",
+        "canonical": "rgb(31 35 53 / 0.06)",
+        "tonalRamp": [
+          "#15161c",
+          "#1f2335",
+          "#333645",
+          "#414868",
+          "#565f89",
+          "#9ca3c4",
+          "#d8dbe6",
+          "#f1f2f6"
+        ]
+      },
+      "well-hover": {
+        "role": "neutral",
+        "displayName": "Well Hover",
+        "canonical": "rgb(31 35 53 / 0.1)",
+        "tonalRamp": [
+          "#15161c",
+          "#1f2335",
+          "#333645",
+          "#414868",
+          "#565f89",
+          "#9ca3c4",
+          "#d8dbe6",
+          "#f1f2f6"
+        ]
+      },
+      "well-night": {
+        "role": "neutral",
+        "displayName": "Well (dark theme)",
+        "canonical": "rgb(255 255 255 / 0.08)",
+        "tonalRamp": [
+          "#15161c",
+          "#1f2335",
+          "#333645",
+          "#414868",
+          "#565f89",
+          "#9ca3c4",
+          "#d8dbe6",
+          "#f1f2f6"
+        ]
+      },
+      "warning": {
+        "role": "status",
+        "displayName": "Warning",
+        "canonical": "oklch(51.4% 0.103 74.1)",
+        "tonalRamp": [
+          "#130900",
+          "#362101",
+          "#5f3d01",
+          "#885c0f",
+          "#aa8148",
+          "#cba777",
+          "#eacca3",
+          "#feebd3"
+        ]
+      },
+      "warning-night": {
+        "role": "status",
+        "displayName": "Warning (dark theme)",
+        "canonical": "oklch(78.4% 0.106 75.4)",
+        "tonalRamp": [
+          "#130900",
+          "#362101",
+          "#5f3d01",
+          "#885c0f",
+          "#aa8148",
+          "#cba777",
+          "#eacca3",
+          "#feebd3"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The album or record title on its own page."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles: a shelf or wishlist owner, settings pages."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section and card titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Notes, comments, descriptions."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Controls, chips, artist names, small grey group labels."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Dates, counts, small print."
+      },
+      "numeric": {
+        "displayName": "Numeric",
+        "purpose": "Track positions and lengths."
+      }
+    },
+    "shadows": [
+      {
+        "name": "glass-light",
+        "value": "0 0.5px 0.6px rgb(31 35 53 / 0.06), 0 1.8px 2.3px -0.5px rgb(31 35 53 / 0.07), 0 4.2px 5.3px -1.1px rgb(31 35 53 / 0.09), 0 9.7px 12.1px -1.6px rgb(31 35 53 / 0.1)",
+        "purpose": "Toolbar, menus, the player, the header pill on phones."
+      },
+      {
+        "name": "glass-dark",
+        "value": "0 0.5px 0.6px rgb(0 0 0 / 0.15), 0 1.8px 2.3px -0.5px rgb(0 0 0 / 0.18), 0 4.2px 5.3px -1.1px rgb(0 0 0 / 0.22), 0 9.7px 12.1px -1.6px rgb(0 0 0 / 0.25)",
+        "purpose": "The same parts in the dark theme."
+      },
+      {
+        "name": "glass-over-photo",
+        "value": "0 8px 24px -10px rgb(0 0 0 / 0.6)",
+        "purpose": "Toasts, the photo viewer controls, the play button over a cover."
+      },
+      {
+        "name": "sleeve",
+        "value": "0 5px 6px -3px rgb(0 0 0 / 0.35), 8px -2px 16px -8px rgb(0 0 0 / 0.35)",
+        "purpose": "A record sleeve on its ledge."
+      },
+      {
+        "name": "dragged-row",
+        "value": "0 10px 24px -8px rgb(0 0 0 / 0.25)",
+        "purpose": "A tracklist row being dragged on the edit page."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-quick",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Presses (scale 0.97, 0.16s), knobs and reveals."
+      },
+      {
+        "name": "ease-brand",
+        "value": "cubic-bezier(0.2, 0.7, 0.2, 1)",
+        "purpose": "The sleeve pull-out (0.25–0.35s) and other movements."
+      },
+      {
+        "name": "ease-cover-morph",
+        "value": "cubic-bezier(0.2, 0.9, 0.25, 1)",
+        "purpose": "The cover moving from the shelf onto the album page (0.3s)."
+      },
+      {
+        "name": "duration-colour",
+        "value": "0.15s",
+        "purpose": "Background and colour changes on hover."
+      },
+      {
+        "name": "page-crossfade",
+        "value": "0.2s",
+        "purpose": "Cross-document view transition between pages."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one solid action in a view.",
+      "html": "<button class=\"ds-btn-primary\">Save</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;border:0;border-radius:9999px;cursor:pointer;font-family:'IBM Plex Sans',system-ui,sans-serif;justify-content:center;gap:8px;height:2.5rem;padding:0 1.52rem;font-size:0.875rem;line-height:1.25rem;font-weight:600;background:#4a45b5;color:#fff;transition:background-color .15s,scale .16s cubic-bezier(0.23,1,0.32,1)}.ds-btn-primary:hover{background:#3d3891}.ds-btn-primary:focus-visible{outline:2px solid #5d59cc;outline-offset:2px;}.ds-btn-primary:active{scale:0.97;}"
+    },
+    {
+      "name": "Small Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary-small",
+      "description": "Inside a form, next to a Cancel control.",
+      "html": "<button class=\"ds-btn-sm\">Add</button> <button class=\"ds-ctl\">Cancel</button>",
+      "css": ".ds-btn-sm{display:inline-flex;align-items:center;border:0;border-radius:9999px;cursor:pointer;font-family:'IBM Plex Sans',system-ui,sans-serif;justify-content:center;height:2rem;padding:0 1.21rem;font-size:0.875rem;font-weight:600;background:#4a45b5;color:#fff;transition:background-color .15s,scale .16s cubic-bezier(0.23,1,0.32,1)}.ds-btn-sm:hover{background:#3d3891}.ds-btn-sm:focus-visible{outline:2px solid #5d59cc;outline-offset:2px;}.ds-btn-sm:active{scale:0.97;}.ds-ctl{display:inline-flex;align-items:center;border:0;border-radius:9999px;cursor:pointer;font-family:'IBM Plex Sans',system-ui,sans-serif;gap:6px;height:2rem;padding:0 1.09rem;font-size:0.875rem;font-weight:500;color:#414868;background:rgb(31 35 53 / 0.06)}"
+    },
+    {
+      "name": "Control",
+      "kind": "button",
+      "refersTo": "control",
+      "description": "Every secondary action and toolbar button: a pill in the grey well.",
+      "html": "<button class=\"ds-ctl\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M16.9 4.1a2.1 2.1 0 0 1 3 3L8.5 18.5 4 20l1.5-4.5z\"/></svg>Edit</button> <button class=\"ds-ctl\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6 6 18\"/></svg>Remove</button>",
+      "css": ".ds-ctl{display:inline-flex;align-items:center;border:0;border-radius:9999px;cursor:pointer;font-family:'IBM Plex Sans',system-ui,sans-serif;gap:6px;height:2rem;padding:0 1.09rem 0 0.5rem;font-size:0.875rem;font-weight:500;color:#414868;background:rgb(31 35 53 / 0.06);transition:background-color .15s,color .15s,scale .16s cubic-bezier(0.23,1,0.32,1)}.ds-ctl svg{width:1rem;height:1rem}.ds-ctl:hover{background:rgb(31 35 53 / 0.1)}.ds-ctl:focus-visible{outline:2px solid #5d59cc;outline-offset:2px;}.ds-ctl:active{scale:0.97;}"
+    },
+    {
+      "name": "Control, on",
+      "kind": "button",
+      "refersTo": "control-on",
+      "description": "A pressed toggle, an open menu or a picked filter.",
+      "html": "<button class=\"ds-ctl-on\" aria-pressed=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M11.48 3.5a.56.56 0 0 1 1.04 0l2.13 5.11 5.52.44c.5.04.7.66.32.99l-4.2 3.6 1.28 5.38a.56.56 0 0 1-.84.61L12 16.73l-4.73 2.9a.56.56 0 0 1-.84-.61l1.28-5.38-4.2-3.6a.56.56 0 0 1 .32-.99l5.52-.44z\"/></svg>Most wanted</button>",
+      "css": ".ds-ctl-on{display:inline-flex;align-items:center;border:0;border-radius:9999px;cursor:pointer;font-family:'IBM Plex Sans',system-ui,sans-serif;gap:6px;height:2rem;padding:0 1.09rem 0 0.5rem;font-size:0.875rem;font-weight:500;background:#e4e8ff;color:#3d3891;transition:background-color .15s,scale .16s cubic-bezier(0.23,1,0.32,1)}.ds-ctl-on svg{width:1rem;height:1rem}.ds-ctl-on:hover{background:#cbd1ff}.ds-ctl-on:focus-visible{outline:2px solid #5d59cc;outline-offset:2px;}.ds-ctl-on:active{scale:0.97;}"
+    },
+    {
+      "name": "Notice Chip",
+      "kind": "chip",
+      "refersTo": "chip-notice",
+      "description": "Bengara label worth a second look, at most once per view.",
+      "html": "<span class=\"ds-chip-notice\">Latest</span>",
+      "css": ".ds-chip-notice{display:inline-flex;align-items:center;height:1.5rem;padding:0 0.8rem;border-radius:9999px;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:0.875rem;font-weight:500;background:#f7e6df;color:#a3442b}"
+    },
+    {
+      "name": "Wishlist Chips",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "\"Reserve\" (Kikyō, an action) beside \"Anonymous\" (Bengara tint, opens an explaining toast).",
+      "html": "<button class=\"ds-chip ds-chip-act\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21 11.25v8.25a1.5 1.5 0 0 1-1.5 1.5H5.25a1.5 1.5 0 0 1-1.5-1.5v-8.25M12 4.875A2.625 2.625 0 1 0 9.375 7.5H12m0-2.625V7.5m0-2.625A2.625 2.625 0 1 1 14.625 7.5H12m0 0V21m-8.625-9.75h18c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125h-18c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z\"/></svg>Reserve</button> <button class=\"ds-chip ds-chip-anon\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.98 8.223A10.477 10.477 0 0 0 1.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.451 10.451 0 0 1 12 4.5c4.756 0 8.773 3.162 10.065 7.498a10.522 10.522 0 0 1-4.293 5.774M6.228 6.228 3 3m3.228 3.228 3.65 3.65m7.894 7.894L21 21m-3.228-3.228-3.65-3.65m0 0a3 3 0 1 0-4.243-4.243m4.242 4.242L9.88 9.88\"/></svg>Anonymous</button>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;border:0;border-radius:9999px;cursor:pointer;font-family:'IBM Plex Sans',system-ui,sans-serif;gap:6px;height:2rem;padding:0 1.03rem 0 0.5rem;font-size:0.875rem;font-weight:500;transition:background-color .15s,scale .15s}.ds-chip svg{width:1rem;height:1rem}.ds-chip:focus-visible{outline:2px solid #5d59cc;outline-offset:2px;}.ds-chip:active{scale:0.97;}.ds-chip-act{background:#4a45b5;color:#fff}.ds-chip-act:hover{background:#3d3891}.ds-chip-anon{background:#f7e6df;color:#a3442b}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Flat surface for settings, forms and dialogs: a hairline, no shadow.",
+      "html": "<div class=\"ds-card\"><h3 class=\"ds-card-title\">Your shelf</h3><p class=\"ds-card-meta\">Last updated just now</p></div>",
+      "css": ".ds-card{background:#fff;border:1px solid #d8dbe6;border-radius:1.5rem;padding:24px;max-width:22rem;transition:border-color .15s}.ds-card:hover{border-color:#b7bdff}.ds-card-title{margin:0 0 4px;font-family:'Brygada 1918',Georgia,serif;font-weight:600;font-size:1.125rem;color:#1f2335}.ds-card-meta{margin:0;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:0.875rem;color:#15683f}"
+    },
+    {
+      "name": "Toolbar Search",
+      "kind": "input",
+      "refersTo": "control",
+      "description": "An open search field in the toolbar, magnifier concentric with its left end.",
+      "html": "<label class=\"ds-search\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"6.5\"/><path d=\"m20 20-4.4-4.4\"/></svg><input type=\"search\" placeholder=\"Search records\" aria-label=\"Search records\"></label>",
+      "css": ".ds-search{position:relative;display:inline-flex;color:#414868}.ds-search svg{position:absolute;left:0.5rem;top:50%;translate:0 -50%;width:1rem;height:1rem;pointer-events:none}.ds-search input{width:16rem;height:2rem;padding:0 0.96rem 0 2rem;border:0;border-radius:9999px;background:rgb(31 35 53 / 0.06);font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:0.875rem;color:#1f2335;transition:background-color .15s}.ds-search input::placeholder{color:#6c7398}.ds-search input:hover{background:rgb(31 35 53 / 0.1)}.ds-search input:focus{outline:none;box-shadow:0 0 0 2px rgb(93 89 204 / 0.6)}"
+    },
+    {
+      "name": "Toast",
+      "kind": "custom",
+      "refersTo": "toast",
+      "description": "Dark glass message at the bottom centre; never covers the next action.",
+      "html": "<div class=\"ds-toast\" role=\"status\"><span>Artur gets no message when you reserve one.</span><button class=\"ds-toast-close\" aria-label=\"Close\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6 6 18\"/></svg></button></div>",
+      "css": ".ds-toast{display:inline-flex;align-items:center;gap:12px;min-height:2.875rem;padding:8px 8px 8px 1.25rem;border-radius:1.5rem;background:rgb(21 22 28 / 0.5);border:1px solid rgb(255 255 255 / 0.1);box-shadow:0 8px 24px -10px rgb(0 0 0 / 0.6);-webkit-backdrop-filter:blur(18px) saturate(2.8);backdrop-filter:blur(18px) saturate(2.8);color:#fff;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:0.875rem}.ds-toast-close{display:grid;place-items:center;width:28px;height:28px;border:0;border-radius:9999px;background:transparent;color:inherit;cursor:pointer}.ds-toast-close svg{width:1rem;height:1rem}.ds-toast-close:hover{background:rgb(255 255 255 / 0.1)}.ds-toast-close:focus-visible{outline:2px solid #5d59cc;outline-offset:2px;}.ds-toast-close:active{scale:0.97;}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Collector's Shelf",
+    "overview": "The site is a shelf in someone's room. The records are the only loud thing on it: their covers carry all the colour, and they sit on a lit ledge with a real contact shadow, a little cardboard grain and a slice of vinyl that slides out when you reach for one. Everything around them is quiet: paper-white or night-blue surfaces, one violet for what can be pressed, and text set in the brand's three families. A visitor should notice the collection first and the interface second.\n\nThe interface is a well-made tool rather than a showcase. Controls are small rounded pills in a faint grey well, set the same way on every page, so once you have used one toolbar you can use them all. Depth is kept for what floats over the page (the header's frost, the toolbar, menus, the player, toasts) and for the records themselves; everything that sits in the page is flat, with hairline borders.\n\nMotion is short and physical: a pressed control gives a little, a record's cover moves from the shelf onto its own page, and the vinyl rolls out. All of it stops with reduced motion, and nothing moves when you act from the keyboard.\n\nThis file records the music site as built. The brand's rules for every site, including its colours, type and voice, are in `brand/ARVA-brand-rules.md`; this file agrees with them and adds what is particular to music.",
+    "keyCharacteristics": [
+      "The covers are the colour; the interface stays neutral around them.",
+      "One accent, Kikyō violet, means \"you can press this\".",
+      "Every control is a pill with measured edges, in a grey well.",
+      "Floating parts are frosted glass; everything else is flat.",
+      "Light and dark themes carry the same feeling, Paper by day and Night after dark."
+    ],
+    "rules": [
+      {
+        "name": "The One Job Rule",
+        "body": "Pressable is Kikyō, a person or their voice is Kashiwa, worth a second look is Bengara; anything else stays neutral.",
+        "section": "colors"
+      },
+      {
+        "name": "The Covers Are the Colour Rule",
+        "body": "No coloured backgrounds, gradients or decorations compete with the album art; the interface takes its colour only from the three named colours.",
+        "section": "colors"
+      },
+      {
+        "name": "The Rare Notice Rule",
+        "body": "Bengara appears once as a label in a view, and a list shows at most a few of its marks (three flames at most).",
+        "section": "colors"
+      },
+      {
+        "name": "The No Brygada Controls Rule",
+        "body": "A button, toggle or menu item is never set in Brygada, even inside a heading.",
+        "section": "typography"
+      },
+      {
+        "name": "The Sentence Case Rule",
+        "body": "Headings, buttons and labels are in sentence case; there are no all-caps labels.",
+        "section": "typography"
+      },
+      {
+        "name": "The Float or Flat Rule",
+        "body": "A part either floats over the page and is glass, or sits in it and is flat; nothing in between gets a shadow.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Measured Edge Rule",
+        "body": "A pill is retuned only through its own height, padding and icon size (`[--h:…]`, `[--pad:…]`, `[--icon:…]`), never with fixed height or padding utilities, so the round-end sums still hold.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do keep Kikyō (#4a45b5 / #979cf7) for what can be pressed, and one solid primary button per view.",
+      "Do build every control from `.ctl`, `.btn-primary` or `.chip`, and retune it only through `--h`, `--pad` and `--icon`.",
+      "Do separate flat surfaces with a 1 px Line border (#d8dbe6 / #333645) instead of a shadow.",
+      "Do use the frosted glass only for parts that float over the page: header, toolbar, menus, player, toasts.",
+      "Do put hand-written hover styles inside `@media (hover: hover) and (pointer: fine)`, and turn every animation off with reduced motion.",
+      "Do check both themes; text on a Kikyō fill uses white in light and Night (#15161c) in dark."
+    ],
+    "donts": [
+      "Don't put Kashiwa or Bengara on buttons, links or errors, or set two of the three named colours side by side as equal choices.",
+      "Don't add gradients, coloured backgrounds or decorative leaves that compete with the covers; the only leaf is the logo's, between facts.",
+      "Don't set controls, small labels or paragraphs in Brygada 1918, or use any family besides Brygada 1918, IBM Plex Sans and IBM Plex Mono.",
+      "Don't use pure black (#000) as a colour, emoji, or all-caps labels.",
+      "Don't animate an action taken from the keyboard, or let a toast cover the next thing to press."
+    ]
+  }
+}
