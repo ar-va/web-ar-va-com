@@ -66,7 +66,7 @@ if (Astro.request.method === 'POST') {
       )}
       <input type="file" accept="image/*" data-photo-file hidden />
     </div>
-    <p data-photo-problem role="alert" hidden class="mt-2 text-sm text-red-600 dark:text-red-400"></p>
+    <p data-photo-problem role="alert" hidden class="mt-2 text-sm text-error dark:text-error-light"></p>
     <!-- Field and button on one row at every width, so the hint is always right under the field. -->
     <form method="post" class="mt-5">
       <input type="hidden" name="action" value="name" />
@@ -95,7 +95,7 @@ if (Astro.request.method === 'POST') {
         <input data-photo-zoom type="range" min="1" max={MAX_ZOOM} step="0.01" value="1" class="grow accent-kikyo-600 dark:accent-kikyo-400" />
         <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12M12 6v12" /></svg>
       </label>
-      <p data-photo-error role="alert" hidden class="mt-3 text-sm text-red-600 dark:text-red-400"></p>
+      <p data-photo-error role="alert" hidden class="mt-3 text-sm text-error dark:text-error-light"></p>
       <div class="mt-5 flex justify-end gap-2">
         <button type="button" class="ctl" data-photo-cancel>Cancel</button>
         <button type="button" class="btn-primary btn-sm" data-photo-save>Save photo</button>

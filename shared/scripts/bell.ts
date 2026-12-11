@@ -21,7 +21,7 @@ if (bell && menu && !bell.hidden) {
   };
 
   // Same face as everywhere: their photo, else the ARVA leaf (lib avatarSrc).
-  const face = (a: Alert) => Object.assign(el('img', 'w-8 h-8 rounded-full object-cover shrink-0'), { src: avatarSrc(a.photo_url, a.author_id), alt: '', width: 32, height: 32, referrerPolicy: 'no-referrer' });
+  const face = (a: Alert) => Object.assign(el('img', 'avatar w-8 h-8 rounded-full object-cover shrink-0'), { src: avatarSrc(a.photo_url, a.author_id), alt: '', width: 32, height: 32, referrerPolicy: 'no-referrer' });
 
   function row(a: Alert) {
     const link = el('a', 'relative flex gap-3 px-3 py-2.5 rounded-xl hover:bg-(--well) focus-visible:outline-2 focus-visible:outline-kikyo-500 transition-colors');

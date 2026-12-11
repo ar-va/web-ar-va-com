@@ -128,7 +128,7 @@ Rules of thumb:
 2. **One loud, two quiet.** Only Kikyō fills shapes; Kashiwa stays text-sized; Bengara stays a mark or a tinted pill.
 3. **Never two as equals.** Never two of the three as same-sized choices side by side (a Kikyō and a Bengara button in one row). A Bengara mark next to Kikyō text is fine: they say different things. Never two on one element; an owner's toggle that shows a Bengara mark (the favourite heart) keeps a Kikyō hover and focus ring.
 4. **Bengara is rare on purpose.** If everything is new, nothing is. A screen with nothing to notice (settings) has no Bengara.
-5. **Status stays separate.** `--success`, `--warning`, `--error` appear only in messages. Kashiwa never next to success (close in dark), Bengara never next to an error.
+5. **Status stays separate.** `--success`, `--warning`, `--error` appear only in messages, except that `--error` also marks a destructive action (Delete, Remove, Log out) in a menu or on hover. Kashiwa never next to success (close in dark), Bengara never next to an error.
    *Exception (owner's choice, 2026-10-30):* the shelf's freshness in settings ("Last updated … just now") is Kashiwa, a quiet "alive" mark rather than a success message.
 6. **Both themes, same feeling.** Dark values are lighter versions of the same hue. Text on a Kikyō fill always uses `--on-kikyo`; never white on the dark-theme Kikyō.
 
@@ -138,7 +138,7 @@ Other colour rules:
 - Pure black (#000) is never used. In the light theme, white is reserved for `--surface` and `--on-kikyo`; the page itself is Paper (#FDFDFB).
 - Use `--sunken` (Mist) to alternate full-width sections in the light theme.
 - Shadows: avoid them on anything that sits in the page; separate surfaces with `--line` borders. Parts that float over the page (the header once you scroll, sticky toolbars, menus, the music player, toasts) are frosted glass: the page colour at 85% inside a nearly clear 1px rim, `backdrop-filter: blur(18px) saturate(2.8)`, and a soft layered shadow (`.glass` in `shared/styles/global.css`). Over photos and covers the glass is the dark kind.
-- In code the Tailwind scales are `kikyo-50`…`kikyo-950` (600 light, 400 dark), `kashiwa` / `kashiwa-light`, `bengara` / `bengara-light` / `bengara-tint` / `bengara-tint-dark` (`shared/styles/global.css`).
+- In code the Tailwind scales are `kikyo-50`…`kikyo-950` (600 light, 400 dark), `kashiwa` / `kashiwa-light`, `bengara` / `bengara-light` / `bengara-tint` / `bengara-tint-dark`, `warning` / `warning-light`, `error` / `error-light` (`shared/styles/global.css`). In the dark theme `zinc-500`, the secondary text grey, is `--text-2`'s #9CA3C4.
 
 ### Theme switching
 - Support both themes using `[data-theme="light"|"dark"]` on `<html>`. If no attribute is set, follow `prefers-color-scheme`.
@@ -274,6 +274,10 @@ On the site, Brygada is applied to `h1`–`h4` in the CSS base layer, so an elem
 
 ## Changelog
 
+- **2026-12-11 (contrast and error):** the sites now use the palette's `--error` (#C0394B, dark #F7768E) instead of
+  Tailwind's red, for error messages and destructive actions, which rule 5 now names. In the dark theme the secondary
+  text grey is `--text-2`'s #9CA3C4 everywhere (it was #6C7398, 3.9:1 on Night, on most meta lines). Every avatar has a
+  1 px `--line` edge in the dark theme. No token values changed.
 - **2026-12-10 (tap area):** the 44 × 44 px rule is for touch screens, and a target may look smaller: on a touch screen every pill you press (`.ctl`, `.btn-primary`, a clickable `.chip`) and the small buttons and links marked `.tap` / `.tap-y` (track play, listen icons, player, view switch, comment actions, header log in, footer icons, breadcrumbs) catch taps in an invisible area at least 44 px tall.
 - **2026-12-10 (rules follow the sites):** sections 3–6, 9 and 10 now describe the sites as built, after the owner's choices since 2026-10-28: pill buttons, controls and chips (was 8 px corners, "no pill buttons"); frosted glass on parts that float over the page (was "no glassmorphism", "no blur"); one 1024 px frame with 24 px padding (was 1200 px); 18 px for long reading and 14–16 px for interface text (was 18 px body everywhere); a header with no line that frosts on scroll (was 72 px with a bottom border); 24 px card corners and 1px input borders. `arva-tokens.css` follows.
 - **2026-11-26 (avatars):** 12 of the 18 avatars removed (`ink`, `kashiwa`, `kikyo`, `kikyo-light` grounds): Kikyō and

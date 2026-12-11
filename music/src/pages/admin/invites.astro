@@ -51,7 +51,7 @@ const inviteLink = (code: string) => `https://${Astro.url.host}/invite/${code}`;
                 <form method="post">
                   <input type="hidden" name="action" value="revoke-invite" /><input type="hidden" name="id" value={i.id} />
                   <button title="Revoke this link: it stops working" aria-label={`Revoke invite ${i.code}`}
-                    class="w-8 h-8 inline-grid place-items-center rounded-full text-zinc-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-(--well) transition-colors">
+                    class="w-8 h-8 inline-grid place-items-center rounded-full text-zinc-400 hover:text-error dark:hover:text-error-light hover:bg-(--well) transition-colors">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
                   </button>
                 </form>

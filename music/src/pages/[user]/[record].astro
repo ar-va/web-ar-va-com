@@ -206,7 +206,7 @@ const link = 'text-kikyo-600 dark:text-kikyo-400 underline decoration-kikyo-500/
                     <form method="post" data-fav class="inline">
                       <input type="hidden" name="action" value="favorite" /><input type="hidden" name="title" value={t.title} />
                       <button aria-pressed={String(favorites.has(titleKey(t.title)))} title="Your favourite: click to mark or unmark" aria-label={`Favourite: ${t.title}`}
-                        class="tap group/fav ml-1.5 inline-flex align-[-2px] rounded text-zinc-400 hover:text-kikyo-600 dark:hover:text-kikyo-400 aria-pressed:text-bengara dark:aria-pressed:text-bengara-light sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 sm:aria-pressed:opacity-100 focus-visible:outline-2 focus-visible:outline-kikyo-500 transition">
+                        class="tap group/fav ml-1.5 inline-flex align-[-2px] rounded text-zinc-500 hover:text-kikyo-600 dark:hover:text-kikyo-400 aria-pressed:text-bengara dark:aria-pressed:text-bengara-light sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 sm:aria-pressed:opacity-100 focus-visible:outline-2 focus-visible:outline-kikyo-500 transition">
                         <svg class="w-4 h-4 group-aria-pressed/fav:fill-current" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" /></svg>
                       </button>
                     </form>

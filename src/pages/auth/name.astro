@@ -30,7 +30,7 @@ const field = 'w-full h-11 rounded-xl border border-zinc-200 dark:border-zinc-80
     <form method="post" class="mt-8 flex flex-col gap-3">
       <label for="name" class="text-sm font-medium text-zinc-700 dark:text-zinc-300">Display name</label>
       <input id="name" name="name" required maxlength="64" autocomplete="name" autofocus value={value} class={field} />
-      {error && <p class="text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>}
+      {error && <p class="text-sm text-error dark:text-error-light" role="alert">{error}</p>}
       <button class="btn-primary w-full">Continue</button>
     </form>
   </div>

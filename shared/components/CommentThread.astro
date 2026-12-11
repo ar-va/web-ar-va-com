@@ -51,12 +51,12 @@ const replies = (id: number) => comments.filter((c) => c.parent_id === id);
     <textarea id="comment-body" name="body" rows="3" required maxlength={COMMENT_MAX}
       class="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-night-surface px-4 py-3 text-zinc-900 dark:text-white focus:outline-none focus:border-kikyo-500 transition-colors"
       aria-describedby={error ? 'comment-error' : undefined}>{draft}</textarea>
-    {error && <p id="comment-error" class="text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>}
+    {error && <p id="comment-error" class="text-sm text-error dark:text-error-light" role="alert">{error}</p>}
     <div><button class="btn-primary" data-submit="Posting…">Post comment</button></div>
   </form>
 ) : (
   <div id="comment-form" class="flex flex-col gap-3 scroll-mt-24">
-    <p class="text-sm text-zinc-500">Log in to leave a comment, with Telegram or your email.</p>
+    <p class="text-sm text-zinc-500 text-pretty">Log in to leave a comment, with Telegram or your email.</p>
     <slot name="login" />
   </div>
 )}

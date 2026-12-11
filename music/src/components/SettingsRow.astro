@@ -14,11 +14,11 @@ const acts = !!(href || submit);
   <Tag href={href} form={submit ? `row-${submit.value}` : undefined}
     class:list={['w-full flex items-center gap-3 min-h-14 px-4 sm:px-5 py-2.5 text-left', acts && 'hover:bg-(--well) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-kikyo-500 transition-colors cursor-pointer']}>
     {Astro.slots.has('face') ? <slot name="face" /> : icon && (
-      <svg class:list={['w-[18px] h-[18px] shrink-0', danger ? 'text-red-600 dark:text-red-400' : 'text-zinc-400 dark:text-zinc-500']} fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+      <svg class:list={['w-[18px] h-[18px] shrink-0', danger ? 'text-error dark:text-error-light' : 'text-zinc-400 dark:text-zinc-500']} fill="none" viewBox="0 0 24 24" stroke-width="1.5"
         stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={ICONS[icon]} />
     )}
     <span class="min-w-0 grow flex flex-col">
-      <span class:list={['font-medium', danger ? 'text-red-600 dark:text-red-400' : 'text-zinc-900 dark:text-white']}>{title}</span>
+      <span class:list={['font-medium', danger ? 'text-error dark:text-error-light' : 'text-zinc-900 dark:text-white']}>{title}</span>
       {value && <span data-row-value class="text-sm text-zinc-500 truncate">{value}</span>}
     </span>
     {Astro.slots.has('end') ? <slot name="end" /> : href && (

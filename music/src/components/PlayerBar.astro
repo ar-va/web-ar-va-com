@@ -351,7 +351,7 @@ const side = `w-9 h-9 sm:w-10 sm:h-10 ${base} bg-[var(--well)] hover:bg-[var(--w
   .player-queue.open { grid-template-rows: 1fr; opacity: 1; }
   /* Play / pause: the icon that appears pops in. */
   @keyframes player-pop { from { transform: scale(0.9); opacity: 0.4; } }
-  @media (prefers-reduced-motion: no-preference) { .player-pop { animation: player-pop 0.18s cubic-bezier(0.3, 1.4, 0.5, 1); } }
+  @media (prefers-reduced-motion: no-preference) { .player-pop { animation: player-pop 0.18s cubic-bezier(0.23, 1, 0.32, 1); } }
 
   /* Registered, so the line's thickness can animate. */
   @property --line { syntax: '<length>'; inherits: true; initial-value: 3px; }

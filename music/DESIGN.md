@@ -22,6 +22,7 @@ colors:
   ink: "#1f2335"
   slate: "#565f89"
   slate-quiet: "#6c7398"
+  slate-quiet-night: "#9ca3c4"
   graphite: "#414868"
   night: "#15161c"
   storm: "#1e2029"
@@ -33,6 +34,8 @@ colors:
   well-night: "rgb(255 255 255 / 0.08)"
   warning: "#8a5d10"
   warning-night: "#e0af68"
+  error: "#c0394b"
+  error-night: "#f7768e"
 typography:
   display:
     fontFamily: "Brygada 1918, Georgia, serif"
@@ -54,6 +57,11 @@ typography:
     fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.5
+  compact:
+    fontFamily: "IBM Plex Sans, system-ui, sans-serif"
+    fontSize: "0.9375rem"
+    fontWeight: 400
+    lineHeight: 1.625
   label:
     fontFamily: "IBM Plex Sans, system-ui, sans-serif"
     fontSize: "0.875rem"
@@ -172,13 +180,17 @@ A cool, nearly colourless ground with three named colours, each doing one job an
 - **Paper** (#fdfdfb): the page in the light theme.
 - **White** (#ffffff): cards, inputs and settings lists on Paper.
 - **Mist** (#f1f2f6): the shelf ledge's top and quiet bands.
-- **Line** (#d8dbe6; in the dark theme #333645): every 1 px border and divider.
+- **Line** (#d8dbe6; in the dark theme #333645): every 1 px border and divider, and in the dark theme the edge of every face (avatar), so a dark one doesn't vanish on Night.
 - **Ink** (#1f2335): headings and body text in the light theme.
 - **Graphite** (#414868): the words on a control.
-- **Slate** (#565f89) and **Slate Quiet** (#6c7398): meta lines, captions, the leaf between facts.
+- **Slate** (#565f89) and **Slate Quiet** (#6c7398; in the dark theme #9ca3c4): meta lines, captions, the leaf between facts. On a tint (the owner's note, a sleeve without a cover) meta text takes Slate, which keeps 4.5:1 there.
 - **Night** (#15161c) and **Storm** (#1e2029): the page and its cards in the dark theme.
 - **Moonlight** (#c6cbe4): body text in the dark theme; headings go to white.
 - **Well** (rgb(31 35 53 / 0.06), hover 0.1; in the dark theme white at 0.08 and 0.13): the grey every control sits in.
+
+### Status
+- **Warning** (#8a5d10; in the dark theme #e0af68): warning messages and their icons.
+- **Error** (#c0394b; in the dark theme #f7768e): error messages, and a destructive action (Delete, Remove, Log out) in a menu or on hover.
 
 ### Named Rules
 
@@ -201,6 +213,7 @@ Brygada is set on `h1`–`h4` in the base layer, so a heading that is only there
 - **Headline** (600, 1.5–1.875rem, line-height 1.25): page titles such as a shelf or wishlist owner's name, settings pages.
 - **Title** (600, 1.125rem): section and card titles ("Tracklist", "Comments", dialog titles).
 - **Body** (400, 1rem, line-height 1.5): notes, comments, descriptions; paragraphs stay within a 48rem reading column.
+- **Compact** (0.9375rem): the owner's note on a record (400, line-height 1.625) and the player's track title (600), a step between Body and Label where the space is tight.
 - **Label** (500, 0.875rem): controls, chips, artist names, small grey group labels.
 - **Meta** (400, 0.75rem): dates, counts, the footer's small print.
 - **Numeric** (Plex Mono 400, 0.875rem): A1, 4:52.
@@ -229,6 +242,7 @@ Flat surfaces (cards, settings lists, inputs, the reserve box) have a 1 px Line 
 - **Glass over photos** (`0 8px 24px -10px rgb(0 0 0 / 0.6)`): toasts, the photo viewer's controls, the play button over a cover.
 - **Sleeve on the ledge** (`0 5px 6px -3px rgb(0 0 0 / 0.35), 8px -2px 16px -8px rgb(0 0 0 / 0.35)`): a contact shadow on the ledge and a soft one on the wall.
 - **Dragged row** (`0 10px 24px -8px rgb(0 0 0 / 0.25)`): a tracklist row being dragged on the edit page.
+- **Volume capsule** (`0 10px 20px -12px rgb(0 0 0 / 0.4)`): the player's volume capsule while it stands above the card.
 
 ### Named Rules
 
