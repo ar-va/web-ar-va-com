@@ -12,6 +12,7 @@ import { deleteAvatar } from '../../lib/avatars';
 import { MAX_ZOOM } from '../../lib/crop';
 import { settingsUser } from '../../lib/settings-user';
 import { ui } from '../../lib/settings';
+import RemoveIcon from '@shared/components/RemoveIcon.astro';
 
 const me = await settingsUser(Astro.cookies, Astro.url);
 if (!me) return Astro.redirect(loginHref(Astro.url));
@@ -61,7 +62,7 @@ if (Astro.request.method === 'POST') {
         <form method="post"><input type="hidden" name="action" value="photo-telegram" /><button class="ctl">Use Telegram photo</button></form>
       )}
       {user.photo_url && (
-        <form method="post"><input type="hidden" name="action" value="photo-none" /><button class="ctl">Remove</button></form>
+        <form method="post"><input type="hidden" name="action" value="photo-none" /><button class="ctl"><RemoveIcon />Remove</button></form>
       )}
       <input type="file" accept="image/*" data-photo-file hidden />
     </div>

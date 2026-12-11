@@ -125,12 +125,12 @@ const link = 'text-kikyo-600 dark:text-kikyo-400 underline decoration-kikyo-500/
       <header class="mt-8 mb-12 !max-w-none">
         <RecordHero record={hero!} artist={hero!.artist} title={hero!.title} released={hero!.released} genres={hero!.genres} trackCount={hero!.trackCount} links={hero!.links} runtime={hero!.runtime ?? undefined}
           askAdded={isOwner && addedNeedsDate(record.added, overrides, sameDay) ? { sameDay } : undefined} play={play}>
-          <!-- Where the shelf's hero has "Latest" (user 2026-11-21: the same place). "Edit record details", not plain
-               "Edit" (user 2026-11-21: it didn't say what gets edited). -->
+          <!-- Where the shelf's hero has "Latest" (user 2026-11-21: the same place). "Edit details", not plain "Edit"
+               (user 2026-11-21: it didn't say what gets edited; "Edit record details" until 2026-12-10, user: shorter). -->
           {isOwner && (
             <a slot="above" href={`${path}/edit`} class="ctl whitespace-nowrap">
               <PencilIcon />
-              Edit record details
+              Edit details
             </a>
           )}
           <!-- The photos follow the text, 20 px under "Added" like its other lines (user 2026-11-21: under the cover they
