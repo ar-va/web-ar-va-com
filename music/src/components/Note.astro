@@ -41,12 +41,12 @@ const statLink = 'inline-flex items-center gap-1.5 py-0.5 tabular-nums hover:tex
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 ---
 {!always && !note && !editing ? (canEdit && (
-  <a id="note" href={`${base}?note#note`} class={`max-w-3xl scroll-mt-6 flex items-start gap-3 rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-700 px-4 py-3 text-sm text-zinc-500 hover:text-kikyo-600 dark:hover:text-kikyo-400 hover:border-kikyo-400 transition-colors ${className}`}>
+  <a id="note" data-swap href={`${base}?note#note`} class={`max-w-3xl scroll-mt-6 flex items-start gap-3 rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-700 px-4 py-3 text-sm text-zinc-500 hover:text-kikyo-600 dark:hover:text-kikyo-400 hover:border-kikyo-400 transition-colors ${className}`}>
     <Fragment set:html={pencil} />
     {addText}
   </a>
 )) : (
-  <section id="note" data-note={note && !editing ? '' : undefined} class={`max-w-3xl scroll-mt-6 rounded-2xl bg-kashiwa/[0.07] dark:bg-kashiwa-light/[0.07] px-4 py-4 sm:px-5 ${className}`}>
+  <section id="note" data-swap data-note={note && !editing ? '' : undefined} class={`max-w-3xl scroll-mt-6 rounded-2xl bg-kashiwa/[0.07] dark:bg-kashiwa-light/[0.07] px-4 py-4 sm:px-5 ${className}`}>
     <!-- The head: the photo beside the title and its counts line, one block (user 2026-11-21: they felt disconnected). -->
     <div class="flex items-center gap-4">
       <Avatar photo={photo} id={id} px={64} class="w-16 h-16 sm:w-[3.625rem] sm:h-[3.625rem]" />
@@ -108,30 +108,37 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 <script>
   import { spring, DURATION } from '@shared/scripts/grow';
+  // Edit, Save and Cancel change the note in place (scripts/swap.ts), so a playing album keeps playing; this sets up
+  // each new note too.
+  import '../scripts/swap';
   // The two-line preview runs the paragraphs together (a short first line and a blank one would leave a lonely
   // "…"). When it cuts something off, a tap anywhere in the note (or "View more") brings back the whole note with its
   // line breaks (user 2026-11-21); Edit stays a link.
-  const box = document.querySelector<HTMLElement>('[data-note]');
-  const text = document.querySelector<HTMLElement>('[data-note-text]');
-  const more = document.querySelector<HTMLButtonElement>('[data-note-more]');
-  if (box && text && more && (text.scrollHeight > text.clientHeight + 1 || /\n/.test(text.textContent ?? ''))) {
-    more.hidden = false;
-    box.classList.add('cursor-pointer');
-    // Opening, the box grows to the whole note on the menus' spring (user 2026-11-21), "View more" going in the same move.
-    const open = () => {
-      const from = box.offsetHeight;
-      text.classList.remove('line-clamp-2');
-      text.classList.add('whitespace-pre-line');
-      more.hidden = true;
-      box.classList.remove('cursor-pointer');
-      box.removeEventListener('click', onClick);
-      const to = box.offsetHeight;
-      if (to === from || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      box.style.overflow = 'hidden';
-      box.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: DURATION, easing: spring })
-        .finished.then(() => { box.style.overflow = ''; }, () => {});
-    };
-    const onClick = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest('a')) open(); };
-    box.addEventListener('click', onClick);
-  }
+  const setup = () => {
+    const box = document.querySelector<HTMLElement>('[data-note]');
+    const text = document.querySelector<HTMLElement>('[data-note-text]');
+    const more = document.querySelector<HTMLButtonElement>('[data-note-more]');
+    if (box && text && more && (text.scrollHeight > text.clientHeight + 1 || /\n/.test(text.textContent ?? ''))) {
+      more.hidden = false;
+      box.classList.add('cursor-pointer');
+      // Opening, the box grows to the whole note on the menus' spring (user 2026-11-21), "View more" going in the same move.
+      const open = () => {
+        const from = box.offsetHeight;
+        text.classList.remove('line-clamp-2');
+        text.classList.add('whitespace-pre-line');
+        more.hidden = true;
+        box.classList.remove('cursor-pointer');
+        box.removeEventListener('click', onClick);
+        const to = box.offsetHeight;
+        if (to === from || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        box.style.overflow = 'hidden';
+        box.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: DURATION, easing: spring })
+          .finished.then(() => { box.style.overflow = ''; }, () => {});
+      };
+      const onClick = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest('a')) open(); };
+      box.addEventListener('click', onClick);
+    }
+  };
+  setup();
+  document.addEventListener('swapped', (e) => { if ((e as CustomEvent<HTMLElement>).detail.id === 'note') setup(); });
 </script>

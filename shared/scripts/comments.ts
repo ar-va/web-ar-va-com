@@ -64,7 +64,7 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('submit', (e) => {
   const button = (e.target as HTMLElement).querySelector<HTMLButtonElement>('[data-submit]');
   if (!button) return;
-  // No double posts: the page reloads with the result.
+  // No double posts: the page reloads with the result (the album page replaces its comments, music/src/scripts/swap.ts).
   button.disabled = true;
   button.textContent = button.dataset.submit!;
 });

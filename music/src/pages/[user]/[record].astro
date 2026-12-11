@@ -235,7 +235,7 @@ const link = 'text-kikyo-600 dark:text-kikyo-400 underline decoration-kikyo-500/
       {play.length > 0 && <PlayerBar tracks={play} total={tracks.filter((t) => !t.heading).length} artist={hero!.artist} cover={hero!.cover} artwork={match?.apple?.artwork} />}
       {isOwner && <Toast template="toast-fav">Couldn’t save that favourite. Try again.</Toast>}
 
-      <section id="comments" class="mt-16">
+      <section id="comments" data-swap class="mt-16">
         <CommentThread comments={comments} user={user} canDelete={(id) => canDeleteComment(thread, id, user)} error={error} draft={draft}>
           <LoginButton slot="login" href={loginHref(Astro.url, `${Astro.url.origin}${path}#comments`)} />
         </CommentThread>
@@ -283,6 +283,8 @@ const link = 'text-kikyo-600 dark:text-kikyo-400 underline decoration-kikyo-500/
     button.dispatchEvent(new CustomEvent('toast:open', { bubbles: true, detail: 'toast-fav' }));
   }));
   import { autoSync } from '../../lib/sync';
+  // Posting, replying, editing and deleting change the comments in place, so a playing album keeps playing.
+  import '../../scripts/swap';
   const progress = document.getElementById('sync-progress');
   if (progress) autoSync((message) => (progress.textContent = message));
 

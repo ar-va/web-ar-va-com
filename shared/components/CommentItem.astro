@@ -31,7 +31,7 @@ const hint = 'ml-auto hidden sm:inline text-xs text-zinc-400 dark:text-zinc-500'
   <div class="min-w-0 flex-grow">
     <div class="text-sm flex flex-wrap items-baseline gap-x-2">
       {c.username
-        ? <a href={`https://t.me/${c.username}`} class="font-medium text-zinc-900 dark:text-white hover:text-kikyo-500 transition-colors">{c.name}</a>
+        ? <a href={`https://t.me/${c.username}`} target="_blank" rel="noopener noreferrer" class="font-medium text-zinc-900 dark:text-white hover:text-kikyo-500 transition-colors">{c.name}</a>
         : <span class="font-medium text-zinc-900 dark:text-white">{c.name}</span>}
       <time class="text-zinc-500" datetime={new Date(c.created_at * 1000).toISOString()}>{date(c.created_at)}</time>
       {c.edited_at && <span class="text-zinc-400 dark:text-zinc-500 text-xs" title={`Edited ${date(c.edited_at)}`}>(edited)</span>}
