@@ -15,6 +15,7 @@ import { youtubeId, addedNeedsDate, cleanNote, safeDay, displayDate, formatRelea
 import { canDeleteComment, commentForm, currentUser, recordData, sameDayCount, saveOverrides, shelfSlug } from '@shared/lib/store';
 import NotFound from '../../components/NotFound.astro';
 import PencilIcon from '@shared/components/PencilIcon.astro';
+import Toast from '@shared/components/Toast.astro';
 
 const instanceId = Number(Astro.params.record);
 const [user, { owner, record, overrides, detail, match, comments, shelfSize }] = await Promise.all([
@@ -230,6 +231,7 @@ const link = 'text-kikyo-600 dark:text-kikyo-400 underline decoration-kikyo-500/
         Data from Discogs: <a href={detail?.uri ?? `https://www.discogs.com/release/${record.releaseId}`} class={link}>view this release there</a>.
       </p>
       {play.length > 0 && <PlayerBar tracks={play} artist={hero!.artist} cover={hero!.cover} artwork={match?.apple?.artwork} />}
+      {isOwner && <Toast template="toast-fav">Couldn’t save that favourite. Try again.</Toast>}
 
       <section id="comments" class="mt-16">
         <CommentThread comments={comments} user={user} canDelete={(id) => canDeleteComment(thread, id, user)} error={error} draft={draft}>
@@ -265,7 +267,8 @@ const link = 'text-kikyo-600 dark:text-kikyo-400 underline decoration-kikyo-500/
     }
   }
 
-  // The owner's hearts save in the background (the form still works without script): flip it at once, undo on failure.
+  // The owner's hearts save in the background (the form still works without script): flip it at once, undo on failure
+  // and say so (a heart that only flipped back went unnoticed, 2026-12-10).
   document.querySelectorAll<HTMLFormElement>('form[data-fav]').forEach((form) => form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const button = form.querySelector('button')!;
@@ -273,7 +276,9 @@ const link = 'text-kikyo-600 dark:text-kikyo-400 underline decoration-kikyo-500/
     button.setAttribute('aria-pressed', String(on));
     if (on) burst(button);
     const ok = await fetch(location.pathname, { method: 'POST', body: new FormData(form) }).then((r) => r.ok, () => false);
-    if (!ok) button.setAttribute('aria-pressed', String(!on));
+    if (ok) return;
+    button.setAttribute('aria-pressed', String(!on));
+    button.dispatchEvent(new CustomEvent('toast:open', { bubbles: true, detail: 'toast-fav' }));
   }));
   import { autoSync } from '../../lib/sync';
   const progress = document.getElementById('sync-progress');
