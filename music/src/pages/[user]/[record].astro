@@ -11,7 +11,7 @@ import Note from '../../components/Note.astro';
 import LoginButton from '@shared/components/LoginButton.astro';
 import CommentThread from '@shared/components/CommentThread.astro';
 import Listen from '../../components/Listen.astro';
-import { youtubeId, addedNeedsDate, cleanNote, safeDay, displayDate, formatReleased, gallery, loginHref, popularTracks, recordDefaults, shortCount, recordValues, shelfView, textToTracklist, titleKey, withSideHeadings } from '@shared/lib/lib';
+import { youtubeId, addedNeedsDate, cleanNote, safeDay, displayDate, gallery, loginHref, popularTracks, recordDefaults, shortCount, recordValues, shelfView, textToTracklist, titleKey, withSideHeadings } from '@shared/lib/lib';
 import { canDeleteComment, commentForm, currentUser, recordData, sameDayCount, saveOverrides, shelfSlug } from '@shared/lib/store';
 import NotFound from '../../components/NotFound.astro';
 import PencilIcon from '@shared/components/PencilIcon.astro';
@@ -93,16 +93,15 @@ const sameDay = isOwner && record ? await sameDayCount(owner!.id, instanceId) : 
 
 const shelfPath = owner ? `/${encodeURIComponent(shelfSlug(owner))}` : '/';
 
-// Artist and album are the hero's title: the details start after them.
+// The hero already has artist, album, release date, genres and the added date: the details are what it doesn't
+// (2026-12-11 critique: Released, Genre and "Added to collection" were said twice, the last in other words).
 const rows: [string, string | null | undefined][] = record ? [
-  ['Released', displayDate(v.released)],
-  ['Vinyl release', displayDate(v.vinylRelease)],
-  ['Genre', v.genre],
+  // Only when this pressing came out later than the album: the same date would repeat the hero's.
+  ['Vinyl release', v.vinylRelease !== v.released ? displayDate(v.vinylRelease) : null],
   ['Style', v.style],
   ['Label', v.label],
   ['Format', v.format],
   ['Country', v.country],
-  ['Added to collection', formatReleased(v.added)],
   ...Object.entries(v).filter(([k]) => k.startsWith('field:')).map(([k, value]) => [k.slice(6), value] as [string, string]),
 ] : [];
 // What the closed details card shows: the pressing at a glance.
@@ -226,7 +225,14 @@ const link = 'text-kikyo-600 dark:text-kikyo-400 underline decoration-kikyo-500/
           </ol>
         </Disclosure>
       ) : (
-        <p class="mt-12 text-sm text-zinc-500">The tracklist arrives with the next sync from Discogs.</p>
+        <p data-no-tracks class="mt-12 text-sm text-zinc-500">
+          {/* Visitors can't sync, so they only hear what's missing; the owner gets the way to fix it (2026-12-11 critique).
+              No details yet: they come with an update. Details but no tracks: Discogs has none, or the owner removed them. */}
+          {detail ? 'There’s no tracklist for this pressing.' : 'The tracklist comes from Discogs and isn’t here yet.'}
+          {isOwner && (detail
+            ? <>{' '}<a href={`${path}/edit#g-tracklist`} class={link}>Add one</a></>
+            : <>{' '}<a href="/settings/shelf?update" class={link}>Update from Discogs</a></>)}
+        </p>
       )}
 
       <p class="mt-8 text-sm text-zinc-500">

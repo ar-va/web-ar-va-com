@@ -120,6 +120,11 @@ const side = `w-9 h-9 sm:w-10 sm:h-10 ${base} bg-[var(--well)] hover:bg-[var(--w
               </li>
             ))}
           </ol>
+          <!-- The keys, once, where a desktop listener looks for them (2026-12-11 critique: only in hover titles). Not on
+               touch screens, which have no keyboard to press them on. -->
+          <p data-keys class="hidden [@media(hover:hover)_and_(pointer:fine)]:block mt-2 px-2 text-xs text-zinc-500 text-pretty">
+            Space play · ← → 5 s · Shift ← → track · ↑ ↓ volume · Q queue · M mute
+          </p>
         </div>
       </div>
     </div>
