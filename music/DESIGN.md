@@ -72,6 +72,11 @@ typography:
     fontSize: "0.75rem"
     fontWeight: 400
     lineHeight: 1.33
+  badge:
+    fontFamily: "IBM Plex Sans, system-ui, sans-serif"
+    fontSize: "0.6875rem"
+    fontWeight: 600
+    lineHeight: 1.82
   numeric:
     fontFamily: "IBM Plex Mono, ui-monospace, monospace"
     fontSize: "0.875rem"
@@ -216,6 +221,7 @@ Brygada is set on `h1`–`h4` in the base layer, so a heading that is only there
 - **Compact** (0.9375rem): the owner's note on a record (400, line-height 1.625) and the player's track title (600), a step between Body and Label where the space is tight.
 - **Label** (500, 0.875rem): controls, chips, artist names, small grey group labels.
 - **Meta** (400, 0.75rem): dates, counts, the footer's small print.
+- **Badge** (600, 0.6875rem, line-height 1.25rem): the number in a count badge, a 20 px pill (the Filter button's active filters).
 - **Numeric** (Plex Mono 400, 0.875rem): A1, 4:52.
 
 ### Named Rules
