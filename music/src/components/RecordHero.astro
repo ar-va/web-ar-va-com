@@ -215,8 +215,10 @@ const above = Astro.slots.has('above') ? (await Astro.slots.render('above')).tri
       // The tracklist shows what's playing: bars on the current track (moving while it plays), from the first play on.
       if (on) document.documentElement.setAttribute('data-album-started', '');
       document.documentElement.toggleAttribute('data-album-playing', on);
+      // The bar's button says Play or Pause, so it has no aria-pressed: a label that changes and a pressed state would
+      // contradict each other (the record's own button keeps one label and uses aria-pressed instead).
       barPlays.forEach((b) => {
-        b.setAttribute('aria-pressed', String(on));
+        b.dataset.playing = String(on);
         b.setAttribute('aria-label', on ? 'Pause' : 'Play');
         b.title = `${on ? 'Pause' : 'Play'} (Space)`;
       });
