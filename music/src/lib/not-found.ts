@@ -22,12 +22,14 @@ export function backWay(referer: string | null, here: URL): Way | null {
   }
 }
 
-/** Side A: the page's own ways, All shelves, back; side B: the visitor's own. An address already listed is left out. */
+/** Side A: the page's own ways, back (the most specific way after them, 2026-12-12 critique), All shelves; side B: the
+ *  visitor's own. An address already listed is left out; back to an address that has a name here keeps the name. */
 export function notFoundTracks(ways: Way[], back: Way | null, own: Way): { a: Track[]; b: Track[] } {
   const seen = new Set<string>();
   const side = (letter: string, list: (Way | null)[]) => list
     .filter((w): w is Way => !!w && !seen.has(w.href) && !!seen.add(w.href))
     .map((w, i) => ({ ...w, position: `${letter}${i + 1}` }));
-  const a = side('A', [...ways, { title: 'All shelves', href: '/' }, back]);
+  const all = { title: 'All shelves', href: '/' };
+  const a = side('A', [...ways, back && [...ways, all].some((w) => w.href === back.href) ? null : back, all]);
   return { a, b: side('B', [own]) };
 }

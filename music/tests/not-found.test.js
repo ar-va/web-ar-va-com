@@ -20,9 +20,9 @@ test('backWay: only another page of this site', () => {
   assert.equal(backWay('https://music.ar-va.com//evil.example/x', here), null);
 });
 
-test('notFoundTracks: the page’s ways, All shelves, back on side A; the visitor’s own on side B', () => {
+test('notFoundTracks: the page’s ways, back, All shelves on side A; the visitor’s own on side B', () => {
   const t = notFoundTracks([{ title: 'Artur’s shelf', href: '/arabor' }], { title: 'Back to the last page', href: '/maya' }, ownWay(null));
-  assert.deepEqual(t.a.map((x) => [x.position, x.title, x.href]), [['A1', 'Artur’s shelf', '/arabor'], ['A2', 'All shelves', '/'], ['A3', 'Back to the last page', '/maya']]);
+  assert.deepEqual(t.a.map((x) => [x.position, x.title, x.href]), [['A1', 'Artur’s shelf', '/arabor'], ['A2', 'Back to the last page', '/maya'], ['A3', 'All shelves', '/']]);
   assert.deepEqual(t.b.map((x) => [x.position, x.title, x.href]), [['B1', 'Ask for a shelf of your own', '/settings/shelf']]);
 });
 
@@ -30,5 +30,7 @@ test('notFoundTracks: no address twice', () => {
   // came from the shelves page; a collector on their own missing record
   const t = notFoundTracks([{ title: 'Artur’s shelf', href: '/arabor' }], { title: 'Back to the last page', href: '/' }, ownWay('arabor'));
   assert.deepEqual(t.a.map((x) => x.href), ['/arabor', '/']);
+  // back to an address that has a name keeps the name
+  assert.deepEqual(t.a.map((x) => x.title), ['Artur’s shelf', 'All shelves']);
   assert.deepEqual(t.b, []);
 });
