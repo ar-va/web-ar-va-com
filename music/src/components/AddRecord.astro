@@ -4,6 +4,7 @@
 // it. The pressing picked is added to the owner's Discogs collection and shelf only from its own button
 // (scripts/add-record.ts). `?add` on the shelf's address opens it on arrival.
 import WishIcon from './WishIcon.astro';
+import PlusIcon from '@shared/components/PlusIcon.astro';
 
 interface Props { discogs: string; base: string }
 const { discogs, base } = Astro.props;
@@ -12,7 +13,7 @@ const field = 'flex-1 min-w-0 self-stretch bg-transparent text-zinc-900 dark:tex
 ---
 <div data-add-record data-discogs={discogs} data-base={base} class="contents">
   <button type="button" data-add-open class="ctl" aria-haspopup="dialog">
-    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+    <PlusIcon />
     Add a record
   </button>
   <!-- Full screen on a phone, a card above. No slide in or out (keyboard and reduced motion alike). -->
@@ -72,7 +73,7 @@ const field = 'flex-1 min-w-0 self-stretch bg-transparent text-zinc-900 dark:tex
             <p data-add-pick-title class="truncate font-medium text-zinc-900 dark:text-white"></p>
             <p data-add-pick-line class="truncate text-zinc-500"></p>
           </div>
-          <button type="button" data-add-go class="btn-primary btn-sm shrink-0" disabled>Add to my shelf</button>
+          <button type="button" data-add-go class="btn-primary btn-sm shrink-0" disabled><PlusIcon /><span data-add-go-label>Add to my shelf</span></button>
         </div>
         <!-- Progress and errors of the add: a live region that's always there, so the first message is read too. -->
         <p data-add-owned role="status" aria-live="polite" class="mt-1.5 min-h-4 text-xs text-zinc-500"></p>

@@ -5,6 +5,7 @@
 import { displayDate } from '@shared/lib/lib';
 import type { ReserveState } from '@shared/lib/wishlist';
 import AnonymousChip from './AnonymousChip.astro';
+import GiftIcon from '@shared/components/GiftIcon.astro';
 
 interface Props {
   state: ReserveState;
@@ -35,7 +36,7 @@ const lastDay = new Date(Date.now() + 365 * 86400_000).toISOString().slice(0, 10
     {state === 'free' && (
       <form method="post" action={action} class="flex flex-wrap items-center gap-3">
         <input type="hidden" name="action" value="reserve" /><input type="hidden" name="item" value={item} /><input type="hidden" name="back" value={back} />
-        <button class="btn-primary">Reserve to give it</button>
+        <button class="btn-primary"><GiftIcon />Reserve to give it</button>
         <AnonymousChip ownerFirst={ownerFirst} />
       </form>
     )}

@@ -5,6 +5,7 @@
 import Layout from '../../layouts/Layout.astro';
 import { maskEmail, safeReturnPath } from '@shared/lib/lib';
 import { finishEmailLogin, loginLinkEmail, useLoginLink } from '@shared/lib/store';
+import RefreshIcon from '@shared/components/RefreshIcon.astro';
 export const prerender = false;
 
 const key = Astro.url.searchParams.get('t') ?? '';
@@ -29,7 +30,7 @@ const email = key ? await loginLinkEmail(key) : null;
       <>
         <h1 class="text-3xl font-bold text-zinc-900 dark:text-white">This link has run out</h1>
         <p class="mt-2 text-zinc-600 dark:text-zinc-400 leading-relaxed">Login links work once, for 10 minutes, and a newer login email replaces them.</p>
-        <a href={`/login?return=${encodeURIComponent(returnTo)}#email`} class="btn-primary mt-8">Get a new one</a>
+        <a href={`/login?return=${encodeURIComponent(returnTo)}#email`} class="btn-primary mt-8"><RefreshIcon />Get a new one</a>
       </>
     )}
   </div>

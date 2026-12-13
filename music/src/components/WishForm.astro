@@ -9,6 +9,7 @@ import { NOTE_MAX } from '@shared/lib/lib';
 import WishIcon from './WishIcon.astro';
 import ShopField from './ShopField.astro';
 import { WHERE_MAX, whereLines } from '@shared/lib/wishlist';
+import PlusIcon from '@shared/components/PlusIcon.astro';
 
 interface Props {
   /** The values shown: an album being edited, or what was typed before an error. */
@@ -50,7 +51,7 @@ const hint = 'font-normal text-zinc-500';
       <button class="btn-primary pill-icon shrink-0 [--icon:18px]" aria-label={editId ? 'Save' : 'Add to the wishlist'} title={editId ? 'Save' : 'Add to the wishlist'}>
         {editId
           ? <svg class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.75 6 6 9-13.5" /></svg>
-          : <svg class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>}
+          : <PlusIcon class="w-[18px] h-[18px]" />}
       </button>
     </div>
     <ul id="wish-suggest" data-wish-suggest role="listbox" aria-label="Albums on Apple Music" hidden
@@ -76,7 +77,7 @@ const hint = 'font-normal text-zinc-500';
         <div data-shops data-max={WHERE_MAX} class="space-y-2">{(shops.length ? shops : ['']).map((w) => <ShopField value={w} />)}</div>
         <template data-shop-template><ShopField /></template>
         <button type="button" data-shop-add class="ctl self-start">
-          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+          <PlusIcon />
           Add a shop
         </button>
       </div>

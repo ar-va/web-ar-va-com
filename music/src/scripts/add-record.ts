@@ -23,6 +23,8 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-add-record]')) 
   const status = $('status'), hint = $('hint'), list = $<HTMLUListElement>('results');
   const albumHead = $('album'), albumTitle = $('album-title');
   const pickBar = $('pick'), go = $<HTMLButtonElement>('go'), owned = $('owned');
+  // The label only: the + icon beside it stays.
+  const goLabel = go.querySelector<HTMLElement>('[data-add-go-label]')!;
   const username = root.dataset.discogs!, base = root.dataset.base!;
 
   let seq = 0; // each search or album opened; an older answer arriving late is dropped
@@ -175,13 +177,13 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-add-record]')) 
     $('pick-line').textContent = [p.line, p.format].filter(Boolean).join(' · ');
     pickBar.hidden = false;
     go.disabled = true;
-    go.textContent = 'Add to my shelf';
+    goLabel.textContent = 'Add to my shelf';
     owned.textContent = 'Checking your collection…';
     try {
       const copies = await ownedCopies(username, p.id);
       if (picked?.pressing !== p) return;
       picked.copies = copies;
-      go.textContent = copies.length ? 'Add another copy' : 'Add to my shelf';
+      goLabel.textContent = copies.length ? 'Add another copy' : 'Add to my shelf';
       owned.textContent = copies.length ? `This pressing is in your collection already${copies.length > 1 ? ` (${copies.length} copies)` : ''}.` : '';
     } catch (e) {
       if (picked?.pressing !== p) return;
@@ -194,7 +196,7 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-add-record]')) 
     if (!picked || go.disabled) return;
     const { pressing } = picked;
     go.disabled = true;
-    go.textContent = 'Adding…';
+    goLabel.textContent = 'Adding…';
     let before: number[] | null = picked.copies;
     try {
       // copies unknown (the check failed): read them now, so the new copy can be told from an old one.
@@ -210,7 +212,7 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-add-record]')) 
       if (picked?.pressing !== pressing) return;
       if (before && copies?.some((c) => !before.includes(c))) owned.textContent = 'It’s in your Discogs collection; your shelf shows it after the next sync.';
       picked.copies = copies;
-      go.textContent = copies?.length ? 'Add another copy' : 'Add to my shelf';
+      goLabel.textContent = copies?.length ? 'Add another copy' : 'Add to my shelf';
       go.disabled = false;
     }
   });

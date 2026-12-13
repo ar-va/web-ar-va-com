@@ -8,6 +8,9 @@ import Toast from '@shared/components/Toast.astro';
 import { CLEAR_VINYL, NOTE_MAX, VINYL_SWATCHES, cleanNote, loginHref, recordDefaults, safeCoverUrl, safeDay, safeStreamingUrl, vinylName, vinylPick, type Overrides } from '@shared/lib/lib';
 import { currentUser, recordData, saveOverrides } from '@shared/lib/store';
 import RemoveIcon from '@shared/components/RemoveIcon.astro';
+import PlusIcon from '@shared/components/PlusIcon.astro';
+import RefreshIcon from '@shared/components/RefreshIcon.astro';
+import UndoIcon from '@shared/components/UndoIcon.astro';
 
 const instanceId = Number(Astro.params.record);
 const [user, data] = await Promise.all([
@@ -191,7 +194,7 @@ const dated = new Set(['released', 'vinylRelease', 'added']);
                     ? <>Matched on Apple Music: <a href={match.apple.url} target="_blank" rel="noopener noreferrer" class="text-kikyo-600 dark:text-kikyo-400 underline decoration-kikyo-500/40 underline-offset-4">open the album ↗</a></>
                     : match ? 'Not found on Apple Music.' : 'Not looked up on Apple Music yet.'}
                 </p>
-                <button type="button" class="ctl shrink-0 disabled:opacity-50">Match again</button>
+                <button type="button" class="ctl shrink-0 disabled:opacity-50"><RefreshIcon />Match again</button>
               </div>
               <p class="mt-1.5 text-xs text-zinc-500">Uses the Apple Music link below if there is one (any country’s store), otherwise searches by the artist and title above, so correct those first if Discogs spells them differently. The suggested cover, the Apple track links and Spotify then follow that album.</p>
               <p data-rematch-status role="status" class="mt-1 text-xs font-medium text-zinc-700 dark:text-zinc-300 empty:hidden"></p>
@@ -247,6 +250,13 @@ const dated = new Set(['released', 'vinylRelease', 'added']);
            position and length under it; from 640 px one line. The heart stays in the row; the chevron folds out the
            streaming links and Remove (a dot on it: the track has links). 40 px buttons, 16 px text on phones (smaller
            makes iPhones zoom in). Headings: the title and the chevron (Remove) only. -->
+      <!-- Below the tracks: add a track or a heading (the + says "add"; screen readers hear "Add track"). -->
+      <template id="track-actions">
+        <div class="flex gap-2 pt-3 px-2">
+          <button type="button" data-add="track" class="ctl [--h:2.5rem] [--pad:1rem]"><PlusIcon /><span class="sr-only">Add </span>Track</button>
+          <button type="button" data-add="heading" class="ctl [--h:2.5rem] [--pad:1rem]"><PlusIcon /><span class="sr-only">Add </span>Heading</button>
+        </div>
+      </template>
       <template id="track-row">
         <div class="track group/track rounded-xl transition-colors hover:bg-zinc-100 dark:hover:bg-white/[0.04] focus-within:bg-zinc-100 dark:focus-within:bg-white/[0.04] has-[[aria-expanded=true]]:bg-zinc-100 dark:has-[[aria-expanded=true]]:bg-white/[0.04] [&.dragging]:relative [&.dragging]:z-10 [&.dragging]:bg-white dark:[&.dragging]:bg-zinc-800 [&.dragging]:shadow-lg">
           <div class="flex items-center gap-1 p-1">
@@ -314,7 +324,7 @@ const dated = new Set(['released', 'vinylRelease', 'added']);
         </span>
         <span class="flex-1"></span>
         <a href={recordPath} class="ctl">Cancel</a>
-        {edited > 0 && <button name="revert" value="*" class="ctl max-sm:!hidden" onclick="return confirm('Undo all your edits to this record and use Discogs’ data again?')">Revert all</button>}
+        {edited > 0 && <button name="revert" value="*" class="ctl max-sm:!hidden" onclick="return confirm('Undo all your edits to this record and use Discogs’ data again?')"><UndoIcon />Revert all</button>}
         <button class={primary} data-busy="Saving…">Save</button>
       </div>
     </form>
@@ -456,9 +466,7 @@ const dated = new Set(['released', 'vinylRelease', 'added']);
       });
     };
 
-    const actions = document.createElement('div');
-    actions.className = 'flex gap-2 pt-3 px-2';
-    actions.innerHTML = '<button type="button" data-add="track" class="ctl [--h:2.5rem] [--pad:1rem]">+ Track</button><button type="button" data-add="heading" class="ctl [--h:2.5rem] [--pad:1rem]">+ Heading</button>';
+    const actions = (document.getElementById('track-actions') as HTMLTemplateElement).content.firstElementChild!.cloneNode(true) as HTMLElement;
     editor.append(actions);
     actions.addEventListener('click', (e) => {
       const kind = (e.target as HTMLElement).closest<HTMLElement>('[data-add]')?.dataset.add;

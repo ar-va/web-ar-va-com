@@ -298,6 +298,7 @@ On a not-found page the record was never pressed: a plain paper sleeve (Mist; Li
 ### Do:
 - **Do** keep Kikyō (#4a45b5 / #979cf7) for what can be pressed, and one solid primary button per view.
 - **Do** build every control from `.ctl`, `.btn-primary` or `.chip`, and retune it only through `--h`, `--pad` and `--icon`.
+- **Do** give a button an icon only when its symbol is widely known (+ to add, pencil to edit, × to remove, copy, gift to reserve, a clockwise arrow to do again, the undo arrow to revert, Telegram's plane), always from its one component in `shared/components/*Icon.astro`, before the label. Save, Cancel, Continue, Log in and one-off actions stay text only.
 - **Do** separate flat surfaces with a 1 px Line border (#d8dbe6 / #333645) instead of a shadow.
 - **Do** use the frosted glass only for parts that float over the page: header, toolbar, menus, player, toasts.
 - **Do** put hand-written hover styles inside `@media (hover: hover) and (pointer: fine)`, and turn every animation off with reduced motion.
