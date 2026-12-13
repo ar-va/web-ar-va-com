@@ -186,7 +186,7 @@ const nomsgByEmail = q.has('nomsg') && user ? !(await channelsOf(user, 'gifts'))
           {data.items.length ? <RecordBrowser items={items} starAction={isOwner ? path : undefined} sort="az" /> : (
             <p class="text-zinc-500">
               {isOwner
-                ? (data.source === 'discogs' ? 'Your Discogs wantlist is empty, or every record on it is already on your shelf.' : 'Nothing here yet. Paste a link above to add an album.')
+                ? (data.source === 'discogs' ? 'Your Discogs wantlist is empty, or every record on it is already on your shelf.' : 'Nothing here yet. Search for an album above, or paste a link to one.')
                 : `Nothing on ${first}’s wishlist yet.`}
             </p>
           )}
