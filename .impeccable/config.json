@@ -20,6 +20,15 @@
         ],
         "createdAt": "2026-12-05T23:46:22.829Z",
         "reason": "Claude, verified in Chrome 2026-12-05: the only img here is inside <template id=\"list-row\">; the script sets its src from the record's cover before the row is inserted, or removes it when there's no cover, so it never shows without a src"
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "music/src/components/AddRecord.astro"
+        ],
+        "createdAt": "2026-12-13T06:41:14.000Z",
+        "reason": "Claude, verified in Chrome 2026-12-13: the only img is the picked pressing's cover inside [data-add-pick], hidden until a pressing is picked; add-record.ts then sets its src from the thumb, or removes src when there is none (alt=\"\" and a grey background, so no broken-image mark)"
       }
     ]
   }
