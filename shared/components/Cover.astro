@@ -3,8 +3,10 @@
 import { vinylWear, type ShelfRecord } from '../lib/lib';
 
 // Only what a sleeve shows (wishlist albums aren't shelf records but have these too).
-interface Props { record: Pick<ShelfRecord, 'instanceId' | 'cover' | 'vinyl' | 'artist' | 'title'>; eager?: boolean; class?: string }
-const { record, eager = false, class: className = '' } = Astro.props;
+// paper: a plain paper sleeve, its die-cut hole showing a blank label with the artist stamped on it (the record a not-found
+// page shows, user 2026-12-12; a cover that failed to load looked the same as that record).
+interface Props { record: Pick<ShelfRecord, 'instanceId' | 'cover' | 'vinyl' | 'artist' | 'title'>; eager?: boolean; paper?: boolean; class?: string }
+const { record, eager = false, paper = false, class: className = '' } = Astro.props;
 ---
 <div class={`sleeve relative aspect-square ${className}`} style={`${record.vinyl ? `--vinyl: ${record.vinyl}; ` : ''}${vinylWear(record.instanceId)}`}>
   <span class="disc" aria-hidden="true"></span>
@@ -12,6 +14,13 @@ const { record, eager = false, class: className = '' } = Astro.props;
   {record.cover ? (
     <img onload="this.classList.remove('skeleton')" onerror="this.classList.remove('skeleton')" src={record.cover} alt="" width="600" height="600" loading={eager ? 'eager' : 'lazy'} decoding="async"
       referrerpolicy="no-referrer" class="sleeve-face skeleton relative w-full h-full object-cover" />
+  ) : paper ? (
+    <span class="sleeve-face relative w-full h-full grid place-items-center bg-zinc-100 dark:bg-zinc-800">
+      <span class="relative grid place-items-center w-[38%] aspect-square rounded-full bg-paper dark:bg-zinc-700 inset-shadow-[0_1px_2px_rgb(0_0_0/0.25)]">
+        <span class="absolute top-[22%] -rotate-6 font-mono text-xs tracking-[0.2em] text-zinc-500 dark:text-zinc-300">{record.artist}</span>
+        <span class="w-[7%] aspect-square rounded-full bg-zinc-900 dark:bg-zinc-950"></span>
+      </span>
+    </span>
   ) : (
     <span class="sleeve-face relative w-full h-full flex flex-col justify-end p-3 bg-kikyo-100 dark:bg-kikyo-950 text-left">
       {/* Slate, not the usual meta grey: on Kikyō Tint that was 3.8:1 (2026-12-11 critique). */}
