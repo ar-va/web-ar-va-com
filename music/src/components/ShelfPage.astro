@@ -28,7 +28,7 @@ const thread = { shelfId: owner?.id ?? 0, instanceId: SHELF_THREAD };
         </section>
       </>
     ) : (
-      <NotFound title="Shelf Not Found" line="There’s no shelf here." user={user} />
+      <NotFound title="Shelf Not Found" line="There’s no shelf at {address}." user={user} />
     )}
   </div>
 </Layout>

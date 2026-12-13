@@ -11,6 +11,6 @@ const user = await currentUser(Astro.cookies);
 <Layout title="Not found - ARVA">
   <div class="max-w-5xl mx-auto px-6 w-full flex-grow pt-12 pb-24">
     <Breadcrumbs class="mb-8" items={[{ label: 'Shelves', href: '/' }, { label: 'Not found' }]} />
-    <NotFound title="Page Not Found" line="Not on any shelf: there’s nothing at this address." user={user} />
+    <NotFound title="Page Not Found" line="Not on any shelf: there’s nothing at {address}." user={user} />
   </div>
 </Layout>

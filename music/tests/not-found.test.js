@@ -4,9 +4,9 @@ import { ownWay, backWay, notFoundTracks } from '../src/lib/not-found.ts';
 
 const here = new URL('https://music.ar-va.com/arabor/999');
 
-test('ownWay: the visitor’s shelf, the settings to connect it, or where to ask for one', () => {
+test('ownWay: the visitor’s shelf, the settings to set it up, or where to ask for one', () => {
   assert.deepEqual(ownWay('Ar bor'), { title: 'Your shelf', href: '/Ar%20bor' });
-  assert.deepEqual(ownWay(''), { title: 'Your shelf', href: '/settings/shelf' });
+  assert.deepEqual(ownWay(''), { title: 'Set up your shelf', href: '/settings/shelf' });
   assert.deepEqual(ownWay(null), { title: 'Ask for a shelf of your own', href: '/settings/shelf' });
 });
 

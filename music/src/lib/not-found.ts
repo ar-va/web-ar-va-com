@@ -3,11 +3,11 @@
 export interface Way { title: string; href: string }
 export interface Track extends Way { position: string }
 
-/** Side B. `shelf`: the visitor's shelf address; '' for a collector who hasn't connected Discogs yet; null for anyone else.
- *  Settings' shelf part is where the footer's "Ask for a shelf" goes. */
+/** Side B. `shelf`: the visitor's shelf address; '' for a collector who hasn't connected Discogs yet (who has no shelf to
+ *  go to yet, 2026-12-12 critique); null for anyone else. Settings' shelf part is where the footer's "Ask for a shelf" goes. */
 export const ownWay = (shelf: string | null): Way =>
   shelf ? { title: 'Your shelf', href: `/${encodeURIComponent(shelf)}` }
-  : { title: shelf === '' ? 'Your shelf' : 'Ask for a shelf of your own', href: '/settings/shelf' };
+  : { title: shelf === '' ? 'Set up your shelf' : 'Ask for a shelf of your own', href: '/settings/shelf' };
 
 /** "Back to the last page": only when the visitor came from another page of this site (a link, not history.back(), so it
  *  works without script and never leaves the site). */

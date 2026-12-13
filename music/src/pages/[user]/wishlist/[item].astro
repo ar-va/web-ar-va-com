@@ -138,7 +138,7 @@ const nomsgByEmail = Astro.url.searchParams.has('nomsg') && user ? !(await chann
         <a href={list} class="mt-12 inline-block text-sm font-medium text-kikyo-600 dark:text-kikyo-400 hover:underline underline-offset-4">All of {first}’s wishlist</a>
       </>
     ) : (
-      <NotFound title="Not on the Wishlist" line="This record isn’t on the wishlist any more." ways={owner ? [{ title: `${first}’s wishlist`, href: list }] : []} user={user} />
+      <NotFound title={owner ? 'Not on the Wishlist' : 'Shelf Not Found'} line={owner ? 'This record isn’t on the wishlist any more.' : 'There’s no shelf here: nothing at {address}.'} ways={owner ? [{ title: `${first}’s wishlist`, href: list }] : []} user={user} />
     )}
   </article>
 </Layout>
