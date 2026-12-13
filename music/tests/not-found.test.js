@@ -56,7 +56,13 @@ test('notFoundTracks: back to your own shelf keeps its name, on side B', () => {
 test('nearest: a long junk address costs next to nothing (a Worker has 10 ms)', () => {
   const ways = Array.from({ length: 60 }, (_, i) => ({ title: `${i}`, href: `/shelf${i}x` }));
   const typed = 'a'.repeat(16000);
-  const start = performance.now();
-  assert.equal(nearest(typed, ways), null);
-  assert.ok(performance.now() - start < 3, `took ${(performance.now() - start).toFixed(1)} ms`);
+  // The fastest of five: the whole suite runs files in parallel, which slowed a single run to 4.7 ms once; the slow
+  // version this guards against took 39 ms every time.
+  let best = Infinity;
+  for (let i = 0; i < 5; i++) {
+    const start = performance.now();
+    assert.equal(nearest(typed, ways), null);
+    best = Math.min(best, performance.now() - start);
+  }
+  assert.ok(best < 3, `took ${best.toFixed(1)} ms`);
 });

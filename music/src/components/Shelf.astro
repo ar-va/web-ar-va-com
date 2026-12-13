@@ -65,7 +65,10 @@ const items: BrowserItem[] = records.map((r) => ({
     <div class="py-12 text-center">
       <!-- An empty record crate, with the collector's name on its front board. -->
       <div class="crate-empty" aria-hidden="true"><div class="crate-front"><span class="crate-name">{owner.name}’s records</span></div></div>
-      <p class="mt-6 text-zinc-500">The shelf is still empty. Records appear here a few minutes after they’re added on Discogs.</p>
+      <!-- The owner is pointed at "Add a record" above it (user 2026-12-13); visitors keep how records get here. -->
+      <p class="mt-6 text-zinc-500">{canEdit
+        ? 'Your shelf is still empty. Add a record above, or add it on Discogs and it appears here a few minutes later.'
+        : 'The shelf is still empty. Records appear here a few minutes after they’re added on Discogs.'}</p>
     </div>
   ) : (
     <>
