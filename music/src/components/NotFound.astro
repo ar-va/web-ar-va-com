@@ -21,7 +21,9 @@ const own = ownWay(canCollect(user) ? (user!.discogs_username ? shelfSlug(user!)
 const { a, b } = notFoundTracks(ways, backWay(Astro.request.headers.get('referer'), Astro.url), own);
 const sides = [['Side A', a], ['Side B', b]] as const;
 const [before, after] = line.split('{address}');
-let address = Astro.url.pathname;
+// The address asked for. An admin page answers anyone else by rewriting to /404 (Astro.url then says /404): there it's the
+// original, whose trailing slash Astro adds whether typed or not.
+let address = Astro.url.pathname === '/404' ? Astro.originPathname.replace(/(.)\/$/, '$1') : Astro.url.pathname;
 try { address = decodeURIComponent(address); } catch { /* a malformed escape: shown as it came */ }
 ---
 <div class="mb-12 !max-w-none">

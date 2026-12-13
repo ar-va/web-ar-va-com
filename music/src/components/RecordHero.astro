@@ -61,8 +61,9 @@ const above = Astro.slots.has('above') ? (await Astro.slots.render('above')).tri
 <!-- The rolled-out disc sticks out 38 % of the sleeve's width: the gap leaves it ~60 px clear of the text.
      Phones: the sleeve takes 62 % of the screen up to the desktop size (user 2026-11-21: it had room; was 12rem), so
      sleeve + disc stay inside a 360 px screen's margins. -->
-<!-- overflow-x: clip, with the page's 24 px side margin to spare: the light behind the rolled-out record reaches 120 % of
-     the cover past it, which made phones scroll sideways (446 px on a 390 px screen); now it fades out at the screen edge. -->
+<!-- overflow-x: clip: the light behind the rolled-out record reaches 120 % of the cover past it, which made phones scroll
+     sideways (446 px on a 390 px screen). The clip margin (the page's 24 px side margin) is ignored by Chrome while only one
+     axis is clipped, so there the light and the notes end at the hero's edge (scripts/notes.ts keeps notes inside it). -->
 <!-- Above the hero, one row in the same place on every hero (user 2026-11-21): the shelf's "Latest", the album page's
      "Edit details" for its owner. 32 px tall (taller when its buttons wrap, 2026-12-10), 20 px above the hero. -->
 {above && <div class="mb-5 flex min-h-8 items-center"><Fragment set:html={above} /></div>}

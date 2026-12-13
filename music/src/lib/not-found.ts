@@ -30,7 +30,7 @@ export function notFoundTracks(ways: Way[], back: Way | null, own: Way): { a: Tr
     .filter((w): w is Way => !!w && !seen.has(w.href) && !!seen.add(w.href))
     .map((w, i) => ({ ...w, position: `${letter}${i + 1}` }));
   const all = { title: 'All shelves', href: '/' };
-  const a = side('A', [...ways, back && [...ways, all].some((w) => w.href === back.href) ? null : back, all]);
+  const a = side('A', [...ways, back && [...ways, all, own].some((w) => w.href === back.href) ? null : back, all]);
   return { a, b: side('B', [own]) };
 }
 
@@ -42,7 +42,10 @@ export function nearest(typed: string, ways: Way[]): Way | null {
   let best: Way | null = null;
   let most = Math.min(2, Math.floor(t.length / 3));
   for (const w of ways) {
-    const d = distance(t, decodeURIComponent(w.href.slice(1)).toLowerCase());
+    const known = decodeURIComponent(w.href.slice(1)).toLowerCase();
+    // words further apart in length are further apart in letters: a long junk address costs nothing
+    if (Math.abs(known.length - t.length) > most) continue;
+    const d = distance(t, known);
     if (d <= most) { best = w; most = d - 1; }
   }
   return best;

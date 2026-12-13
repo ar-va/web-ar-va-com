@@ -46,3 +46,17 @@ test('nearest: a typo of a known address, within two letters and a third of its 
   // the closest wins
   assert.deepEqual(nearest('arabo', [{ title: 'far', href: '/arbx' }, ...ways]), ways[1]);
 });
+
+test('notFoundTracks: back to your own shelf keeps its name, on side B', () => {
+  const t = notFoundTracks([], { title: 'Back to the last page', href: '/arabor' }, ownWay('arabor'));
+  assert.deepEqual(t.a.map((x) => x.title), ['All shelves']);
+  assert.deepEqual(t.b.map((x) => [x.title, x.href]), [['Your shelf', '/arabor']]);
+});
+
+test('nearest: a long junk address costs next to nothing (a Worker has 10 ms)', () => {
+  const ways = Array.from({ length: 60 }, (_, i) => ({ title: `${i}`, href: `/shelf${i}x` }));
+  const typed = 'a'.repeat(16000);
+  const start = performance.now();
+  assert.equal(nearest(typed, ways), null);
+  assert.ok(performance.now() - start < 3, `took ${(performance.now() - start).toFixed(1)} ms`);
+});
