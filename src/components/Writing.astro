@@ -135,7 +135,7 @@ const years = Array.from(yearsMap.keys()).sort((a, b) => parseInt(b) - parseInt(
           </button>
         </div>
         <SortMenu id="posts-sort" />
-        <!-- Search: a round icon like the other controls that widens into a field when used (.search-field). -->
+        <!-- Search: an open field at the end of the toolbar (.search-field). -->
         <label class="search-field">
           <input type="search" id="search-input" placeholder="Search" aria-label="Search writing" autocomplete="off"
             onkeydown="if (event.key === 'Escape') { this.value = ''; this.dispatchEvent(new Event('input', { bubbles: true })); this.blur(); }" />
