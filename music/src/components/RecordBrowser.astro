@@ -271,7 +271,8 @@ const viewBtn = 'tap-y relative z-10 h-6 w-6 inline-flex items-center justify-ce
       const added = f('added') as HTMLTimeElement;
       added.dateTime = added.textContent = (d.added ?? '').slice(0, 10);
       const cover = slot.querySelector('img.sleeve-face')?.getAttribute('src');
-      if (cover) { (f('cover') as HTMLImageElement).src = cover; f('nocover').remove(); } else f('cover').remove();
+      // A thumbnail that fails to load gives way to the plain square, as the sleeves do (Cover.astro).
+      if (cover) { const img = f('cover') as HTMLImageElement, none = f('nocover'); none.remove(); img.onerror = () => img.replaceWith(none); img.src = cover; } else f('cover').remove();
       f('artist').textContent = `${d.artist} –`;
       f('title').replaceWith(d.title ?? ''); // text, as the server wrote it
       if (d.top) row.querySelector('[data-star]')?.classList.replace('hidden', 'inline');
