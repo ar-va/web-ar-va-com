@@ -22,8 +22,9 @@ import RemoveIcon from '@shared/components/RemoveIcon.astro';
 
 const key = wishKey(Astro.params.item!);
 const user = await currentUser(Astro.cookies);
-// Only this item is read (`only`), not the whole list.
-const { owner, items } = key ? await wishlistData(Astro.params.user!, user, key) : { owner: null, items: [] };
+// Only this item is read (`only`), not the whole list; an address that isn't an item's reads none, but still finds the
+// owner, for the way back to their wishlist (2026-12-12 critique).
+const { owner, items } = await wishlistData(Astro.params.user!, user, key ?? '-');
 // Gone, gifted, already on the shelf, or on the list the owner doesn't show: not found.
 const item = key ? items.find((i) => i.key === key) : undefined;
 if (!owner || !item) Astro.response.status = 404;

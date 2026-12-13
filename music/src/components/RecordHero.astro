@@ -79,8 +79,10 @@ const above = Astro.slots.has('above') ? (await Astro.slots.render('above')).tri
       <div data-spin-cover={silent ? undefined : ''} aria-hidden="true" class={silent ? undefined : sound ? 'cursor-pointer' : 'motion-safe:cursor-pointer'}><Cover record={record} eager paper={neverPressed} class="sleeve-open w-[min(15rem,62vw)] sm:w-60" /></div>
     )}
     <span class="sleeve-shine" aria-hidden="true"></span>
+    <!-- One label whatever the state; aria-pressed says it turns (2026-12-12 critique: "Stop the record, pressed"). A record
+         with nothing to play only spins. -->
     {!silent && (
-    <button type="button" data-spin aria-pressed="false" aria-label="Play the record" title="Play the record"
+    <button type="button" data-spin aria-pressed="false" aria-label={sound ? 'Play the record' : 'Spin the record'} title={sound ? 'Play the record' : 'Spin the record'}
       class:list={['tap glass glass-dark group absolute right-2 bottom-2 z-10 w-9 h-9 grid place-items-center rounded-full text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kikyo-500', !sound && 'motion-reduce:hidden']}>
       <svg class="w-4 h-4 group-aria-pressed:hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg>
       <svg class="w-4 h-4 group-aria-[pressed=false]:hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5.5" width="3.8" height="13" rx="1" /><rect x="13.7" y="5.5" width="3.8" height="13" rx="1" /></svg>
@@ -209,9 +211,6 @@ const above = Astro.slots.has('above') ? (await Astro.slots.render('above')).tri
     const set = (on: boolean) => {
       playing = on;
       button.setAttribute('aria-pressed', String(on));
-      const label = on ? 'Stop the record' : 'Play the record';
-      button.title = label;
-      button.setAttribute('aria-label', label);
       // The tracklist shows what's playing: bars on the current track (moving while it plays), from the first play on.
       if (on) document.documentElement.setAttribute('data-album-started', '');
       document.documentElement.toggleAttribute('data-album-playing', on);

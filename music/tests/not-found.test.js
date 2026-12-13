@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ownWay, backWay, notFoundTracks } from '../src/lib/not-found.ts';
+import { ownWay, backWay, notFoundTracks, nearest } from '../src/lib/not-found.ts';
 
 const here = new URL('https://music.ar-va.com/arabor/999');
 
@@ -33,4 +33,16 @@ test('notFoundTracks: no address twice', () => {
   // back to an address that has a name keeps the name
   assert.deepEqual(t.a.map((x) => x.title), ['Artur’s shelf', 'All shelves']);
   assert.deepEqual(t.b, []);
+});
+
+test('nearest: a typo of a known address, within two letters and a third of its length', () => {
+  const ways = [{ title: 'Settings', href: '/settings' }, { title: 'Artur’s shelf', href: '/arabor' }, { title: 'Ana’s shelf', href: '/Ana%20Lu' }];
+  assert.deepEqual(nearest('settngs', ways), ways[0]);
+  assert.deepEqual(nearest('ARBOR', ways), ways[1]);
+  assert.deepEqual(nearest('ana lou', ways), ways[2]);
+  assert.equal(nearest('about', ways), null);
+  // too short to tell a typo from another word
+  assert.equal(nearest('ab', [{ title: 'x', href: '/ax' }]), null);
+  // the closest wins
+  assert.deepEqual(nearest('arabo', [{ title: 'far', href: '/arbx' }, ...ways]), ways[1]);
 });

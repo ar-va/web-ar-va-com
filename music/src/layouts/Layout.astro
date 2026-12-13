@@ -7,6 +7,7 @@ import Base from '@shared/layouts/Layout.astro';
 import type { ComponentProps } from 'astro/types';
 type Props = ComponentProps<typeof Base>;
 ---
-<Base {...Astro.props} snow footer={{ about: 'Vinyl collections, straight from their owners’ Discogs.', link: { href: '/settings/shelf', label: 'Ask for a shelf' } }}><slot /></Base>
+<!-- The page in a main landmark, as on anon (2026-12-12 critique: screen readers had none to jump to). -->
+<Base {...Astro.props} snow footer={{ about: 'Vinyl collections, straight from their owners’ Discogs.', link: { href: '/settings/shelf', label: 'Ask for a shelf' } }}><main class="flex-grow flex flex-col"><slot /></main></Base>
 
 <script>import '../scripts/account-update';</script>

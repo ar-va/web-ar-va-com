@@ -33,3 +33,28 @@ export function notFoundTracks(ways: Way[], back: Way | null, own: Way): { a: Tr
   const a = side('A', [...ways, back && [...ways, all].some((w) => w.href === back.href) ? null : back, all]);
   return { a, b: side('B', [own]) };
 }
+
+/** The known address `typed` (one path segment, as decoded) is most likely a typo of (2026-12-12 critique: /settngs
+ *  said a shelf was missing): within two letters and a third of its length, as shorter words can't be told apart from
+ *  other words, ignoring case; the closest, or null. */
+export function nearest(typed: string, ways: Way[]): Way | null {
+  const t = typed.toLowerCase();
+  let best: Way | null = null;
+  let most = Math.min(2, Math.floor(t.length / 3));
+  for (const w of ways) {
+    const d = distance(t, decodeURIComponent(w.href.slice(1)).toLowerCase());
+    if (d <= most) { best = w; most = d - 1; }
+  }
+  return best;
+}
+
+/** Letters to add, drop or change to turn one word into the other (Levenshtein), a row at a time. */
+function distance(a: string, b: string) {
+  let row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    row = next;
+  }
+  return row[b.length];
+}

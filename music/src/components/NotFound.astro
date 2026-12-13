@@ -24,29 +24,32 @@ const [before, after] = line.split('{address}');
 let address = Astro.url.pathname;
 try { address = decodeURIComponent(address); } catch { /* a malformed escape: shown as it came */ }
 ---
-<header class="mb-12 !max-w-none">
+<div class="mb-12 !max-w-none">
   <RecordHero record={{ instanceId: 0, cover: null, vinyl: null, artist: '404', title, added: '' }} artist="404" title={title}
     released="Never pressed" genres={[]} trackCount={a.length + b.length} links={{}} listen={false} neverPressed>
     <span slot="line">{before}{after !== undefined && <><code class="font-mono break-all text-zinc-700 dark:text-zinc-300">{address}</code>{after}</>}</span>
   </RecordHero>
-</header>
+</div>
 <div class="max-w-3xl">
   {/* A plain heading, not the album page's folding one: folding the only ways out gained nothing (2026-12-12 critique). */}
   <h2 id="tracklist" class="text-2xl font-bold text-zinc-900 dark:text-white">Tracklist</h2>
-  <ol class="mt-4 -mx-3">
+  {/* A list per side, named by its heading, so the side labels aren't counted as tracks; the position is for the eye. */}
+  <div class="mt-4">
     {sides.filter(([, tracks]) => tracks.length).map(([side, tracks]) => (
       <>
-        <li class="px-3 pt-6 pb-2 first:pt-1 text-sm font-semibold text-zinc-900 dark:text-white">{side}</li>
-        {tracks.map((t) => (
-          <li>
-            <a href={t.href} class="track-row group flex items-center gap-4 px-3 py-2.5 rounded-xl hover:bg-zinc-100 dark:hover:bg-white/[0.04] focus-visible:outline-2 focus-visible:outline-kikyo-500 transition-colors">
-              <span class="w-7 shrink-0 font-mono text-sm text-zinc-500 tabular-nums">{t.position}</span>
-              <span class="flex-grow min-w-0 text-zinc-800 dark:text-zinc-200">{t.title}</span>
-              <svg class="w-4 h-4 shrink-0 text-kikyo-600 dark:text-kikyo-400" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-            </a>
-          </li>
-        ))}
+        <h3 id={`side-${side.slice(-1).toLowerCase()}`} class="pt-6 pb-2 first:pt-1 font-sans text-sm font-semibold text-zinc-900 dark:text-white">{side}</h3>
+        <ol aria-labelledby={`side-${side.slice(-1).toLowerCase()}`} class="-mx-3">
+          {tracks.map((t) => (
+            <li>
+              <a href={t.href} class="track-row group flex items-center gap-4 px-3 py-2.5 rounded-xl hover:bg-zinc-100 dark:hover:bg-white/[0.04] focus-visible:outline-2 focus-visible:outline-kikyo-500 transition-colors">
+                <span class="w-7 shrink-0 font-mono text-sm text-zinc-500 tabular-nums" aria-hidden="true">{t.position}</span>
+                <span class="flex-grow min-w-0 text-zinc-800 dark:text-zinc-200">{t.title}</span>
+                <svg class="w-4 h-4 shrink-0 text-kikyo-600 dark:text-kikyo-400" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              </a>
+            </li>
+          ))}
+        </ol>
       </>
     ))}
-  </ol>
+  </div>
 </div>
