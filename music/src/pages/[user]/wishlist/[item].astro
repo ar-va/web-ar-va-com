@@ -19,6 +19,7 @@ import { wishKey, wishNotice, wishlistData } from '../../../lib/wishes';
 import { shopLink } from '@shared/lib/wishlist';
 import PencilIcon from '@shared/components/PencilIcon.astro';
 import RemoveIcon from '@shared/components/RemoveIcon.astro';
+import CopyIcon from '@shared/components/CopyIcon.astro';
 
 const key = wishKey(Astro.params.item!);
 const user = await currentUser(Astro.cookies);
@@ -71,7 +72,7 @@ const nomsgByEmail = Astro.url.searchParams.has('nomsg') && user ? !(await chann
                 {item.key.startsWith('d:') && (
                   <form method="post" action={list}>
                     <input type="hidden" name="action" value="copy" /><input type="hidden" name="item" value={item.key} /><input type="hidden" name="back" value={path} />
-                    <button class="ctl" title="Add it to the list you make on this site, where you can edit it and say where to get it">Copy to my own list</button>
+                    <button class="ctl" title="Add it to the list you make on this site, where you can edit it and say where to get it"><CopyIcon />Copy to my own list</button>
                   </form>
                 )}
                 {item.wish && (

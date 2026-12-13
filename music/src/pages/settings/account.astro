@@ -10,6 +10,8 @@ import { canCollect, connectEmail, isAdmin, removeEmail, removeTelegram, request
 import { settingsUser } from '../../lib/settings-user';
 import { ui } from '../../lib/settings';
 import RemoveIcon from '@shared/components/RemoveIcon.astro';
+import PlusIcon from '@shared/components/PlusIcon.astro';
+import TelegramIcon from '@shared/components/TelegramIcon.astro';
 
 const me = await settingsUser(Astro.cookies, Astro.url);
 if (!me) return Astro.redirect(loginHref(Astro.url));
@@ -118,7 +120,7 @@ const shared: [string, string][] = [
               <input name="code" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" autofocus placeholder="6-digit code"
                 class="h-10 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-night-surface px-3 font-mono tracking-[0.3em] placeholder:font-sans placeholder:tracking-normal text-zinc-900 dark:text-white focus:outline-none focus:border-kikyo-500" />
             </label>
-            <button class="btn-primary btn-sm">Add email</button>
+            <button class="btn-primary btn-sm"><PlusIcon />Add email</button>
             <a href="/settings/account?email-cancel" class={quiet}>Use a different address</a>
           </form>
         ) : (
@@ -134,7 +136,7 @@ const shared: [string, string][] = [
       </li>
       <li class="py-3 flex flex-wrap items-center justify-between gap-3">
         <span class="flex items-center gap-3 min-w-0">
-          <svg class="w-5 h-5 shrink-0 text-[#2aabee]" viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><path d="M41.4193 7.30899C41.4193 7.30899 45.3046 5.79399 44.9808 9.47328C44.8729 10.9883 43.9016 16.2908 43.1461 22.0262L40.5559 39.0159C40.5559 39.0159 40.3401 41.5048 38.3974 41.9377C36.4547 42.3705 33.5408 40.4227 33.0011 39.9898C32.5694 39.6652 24.9068 34.7955 22.2086 32.4148C21.4531 31.7655 20.5897 30.4669 22.3165 28.9519L33.6487 18.1305C34.9438 16.8319 36.2389 13.8019 30.8426 17.4812L15.7331 27.7616C15.7331 27.7616 14.0063 28.8437 10.7686 27.8698L3.75342 25.7055C3.75342 25.7055 1.16321 24.0823 5.58815 22.459C16.3807 17.3729 29.6555 12.1786 41.4193 7.30899Z"/></svg>
+          <TelegramIcon class="w-5 h-5 text-[#2aabee]" />
           <span class="min-w-0"><span class="block font-medium text-zinc-900 dark:text-white">Telegram</span><span class="block text-sm text-zinc-500">{telegram ? (user.username ? <a href={`https://t.me/${user.username}`} class="hover:text-kikyo-500 transition-colors">@{user.username}</a> : 'Connected') : 'Not connected'}</span></span>
         </span>
         {telegram ? (inbox && (
@@ -145,7 +147,7 @@ const shared: [string, string][] = [
         )) : (
           <form method="post">
             <input type="hidden" name="action" value="connect-telegram" />
-            <button class="ctl">Connect Telegram</button>
+            <button class="ctl"><TelegramIcon />Connect Telegram</button>
           </form>
         )}
       </li>

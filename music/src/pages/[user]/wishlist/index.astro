@@ -14,6 +14,7 @@ import { loginHref } from '@shared/lib/lib';
 import { WISHES_MAX, parseStreamingLink, reservationCard, safeGiveOn, splitArtistAlbum, toWish } from '@shared/lib/wishlist';
 import { connectWebhook, notify } from '@shared/lib/notify';
 import { channelsOf, currentUser, shelfSlug } from '@shared/lib/store';
+import GiftIcon from '@shared/components/GiftIcon.astro';
 import {
   addWish, copyToOwnList, markGifted, removeWish, reserve, setGiveOn, setStar, setWishlistSource, unreserve, updateWish, wishAnchor, wishKey, wishNotice, wishSlug, wishlistData,
 } from '../../../lib/wishes';
@@ -149,7 +150,7 @@ const nomsgByEmail = q.has('nomsg') && user ? !(await channelsOf(user, 'gifts'))
           <div class="mt-4 flex flex-wrap gap-2">
             <ReserveTag data-chip="reserve" {...(user ? { type: 'button', 'data-toast-open': 'toast-reserve' } : { href: loginHref(Astro.url) })}
               class="chip [--h:2rem] [--pad:0.75rem] [--icon:1rem] gap-1.5 bg-kikyo-600 text-white dark:bg-kikyo-400 dark:text-zinc-950 hover:bg-kikyo-700 dark:hover:bg-kikyo-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kikyo-500 transition-[background-color,scale] duration-150 active:scale-[0.97]">
-              <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 11.25v8.25a1.5 1.5 0 0 1-1.5 1.5H5.25a1.5 1.5 0 0 1-1.5-1.5v-8.25M12 4.875A2.625 2.625 0 1 0 9.375 7.5H12m0-2.625V7.5m0-2.625A2.625 2.625 0 1 1 14.625 7.5H12m0 0V21m-8.625-9.75h18c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125h-18c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z" /></svg>
+              <GiftIcon />
               Reserve
             </ReserveTag>
             <AnonymousChip ownerFirst={first} />
