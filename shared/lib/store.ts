@@ -790,6 +790,11 @@ export async function cached<T>(key: string, seconds: number, load: () => Promis
 
 /** The shelf list (music.ar-va.com, the login page, invites): kept 5 minutes (cached), a new record shows within that. */
 export const directory = (perShelf = 5) => cached(`directory:${perShelf}`, 300, () => loadDirectory(perShelf));
+/** The shelves page's shelves, names and addresses only (no records read): what a mistyped address is compared with. */
+export const shelfNames = () => cached('shelf-names', 300, async () => (await (await db()).prepare(
+  `SELECT name, shelf_name, discogs_username FROM users WHERE discogs_username IS NOT NULL AND ${collectorSql()}
+    AND EXISTS (SELECT 1 FROM records WHERE user_id = users.id)`,
+).all<{ name: string; shelf_name: string | null; discogs_username: string }>()).results);
 
 /** Every shelf with its latest records, most recently added to first, in one round trip (reads every record: cached). */
 async function loadDirectory(perShelf: number) {

@@ -285,6 +285,8 @@ A dark glass pill at the bottom centre, white 0.875rem words and a round close b
 ### Signature: the record on its shelf
 A square cover with cardboard grain and the room's light from the top right, standing on a lit ledge. On hover or keyboard focus a slice of vinyl slides out to the side and small notes drift up after a 250 ms rest; opening it, the cover moves into place on the album page and the record rolls out.
 
+On a not-found page the record was never pressed: a plain paper sleeve (Mist; Line in the dark theme) whose die-cut hole shows a blank label stamped with its artist, 404, and dead notes drifting out in place of notes (× heads, and one time in three a 404 whose 0 is a whole note), at the notes' size and on their path.
+
 ## Do's and Don'ts
 
 ### Do:

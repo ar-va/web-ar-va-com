@@ -113,7 +113,7 @@ const link = 'text-kikyo-600 dark:text-kikyo-400 underline decoration-kikyo-500/
   {!record || !owner ? (
     <div class="max-w-5xl mx-auto px-6 w-full flex-grow pt-12 pb-24 *:max-w-3xl">
       <Breadcrumbs class="mb-8" items={[{ label: 'Shelves', href: '/' }, ...(owner ? [{ label: owner.name, href: shelfPath }] : []), { label: 'Not found' }]} />
-      <NotFound title="Record Not Found" line="This record isn’t on the shelf any more." ways={owner ? [{ title: `${ownerFirst}’s shelf`, href: shelfPath }] : []} user={user} />
+      <NotFound title={owner ? 'Record Not Found' : 'Shelf Not Found'} line={owner ? 'This record isn’t on the shelf any more.' : 'There’s no shelf here: nothing at {address}.'} ways={owner ? [{ title: `${ownerFirst}’s shelf`, href: shelfPath }] : []} user={user} />
     </div>
   ) : (
     <article class="max-w-5xl mx-auto px-6 w-full flex-grow pt-12 pb-24 *:max-w-3xl">

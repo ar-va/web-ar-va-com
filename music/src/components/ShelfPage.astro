@@ -6,13 +6,20 @@ import CommentThread from '@shared/components/CommentThread.astro';
 import LoginButton from '@shared/components/LoginButton.astro';
 import Shelf from './Shelf.astro';
 import { loginHref } from '@shared/lib/lib';
-import { SHELF_THREAD, canDeleteComment, shelfSlug, type User, type shelfData } from '@shared/lib/store';
+import { SHELF_THREAD, canDeleteComment, shelfNames, shelfSlug, type User, type shelfData } from '@shared/lib/store';
 import NotFound from './NotFound.astro';
+import { nearest } from '../lib/not-found';
 
 type Props = Awaited<ReturnType<typeof shelfData>> & { user: User | null; error: string | null; draft: string; editingNote: boolean; wishCount: number };
 const { owner, records, comments, user, error, draft, editingNote, wishCount } = Astro.props;
 const path = Astro.url.pathname;
 const thread = { shelfId: owner?.id ?? 0, instanceId: SHELF_THREAD };
+// No such shelf: the page or shelf the address is most likely a typo of comes first. The list is cached for 5 minutes, so
+// a shelf that was just renamed can still be on it under the address that failed: never offered back to itself.
+const typed = Astro.params.user ?? '';
+const suggestion = owner ? null : nearest(typed, [{ title: 'Settings', href: '/settings' },
+  ...(await shelfNames()).filter((s) => shelfSlug(s).toLowerCase() !== typed.toLowerCase())
+    .map((s) => ({ title: `${s.name.split(' ')[0]}’s shelf`, href: `/${encodeURIComponent(shelfSlug(s))}` }))]);
 ---
 <Layout title={owner ? `${owner.name}’s records - ARVA` : 'Not found - ARVA'} description={owner ? (owner.shelf_note ?? `${records.length} vinyl records on ${owner.name}’s shelf.`) : undefined}>
   <div class="max-w-5xl mx-auto px-6 w-full flex-grow pt-12 pb-24">
@@ -28,7 +35,7 @@ const thread = { shelfId: owner?.id ?? 0, instanceId: SHELF_THREAD };
         </section>
       </>
     ) : (
-      <NotFound title="Shelf Not Found" line="There’s no shelf here." user={user} />
+      <NotFound title="Shelf Not Found" line="There’s no shelf at {address}." ways={suggestion ? [suggestion] : []} user={user} />
     )}
   </div>
 </Layout>

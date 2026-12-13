@@ -7,10 +7,17 @@ import NotFound from '../components/NotFound.astro';
 import { currentUser } from '@shared/lib/store';
 Astro.response.status = 404;
 const user = await currentUser(Astro.cookies);
+// The admin pages answer anyone else from here (Astro.rewrite): they read as the miss their address would be, a missing
+// shelf (one part) or a record of one (two), so nobody learns they exist (2026-12-13 review). Any other address that
+// gets here has three parts or more.
+const parts = Astro.originPathname.split('/').filter(Boolean).length;
+const [title, line] = parts === 1 ? ['Shelf Not Found', 'There’s no shelf at {address}.']
+  : parts === 2 ? ['Shelf Not Found', 'There’s no shelf here: nothing at {address}.']
+  : ['Page Not Found', 'Not on any shelf: there’s nothing at {address}.'];
 ---
 <Layout title="Not found - ARVA">
   <div class="max-w-5xl mx-auto px-6 w-full flex-grow pt-12 pb-24">
     <Breadcrumbs class="mb-8" items={[{ label: 'Shelves', href: '/' }, { label: 'Not found' }]} />
-    <NotFound title="Page Not Found" line="Not on any shelf: there’s nothing at this address." user={user} />
+    <NotFound title={title} line={line} user={user} />
   </div>
 </Layout>

@@ -22,8 +22,9 @@ import RemoveIcon from '@shared/components/RemoveIcon.astro';
 
 const key = wishKey(Astro.params.item!);
 const user = await currentUser(Astro.cookies);
-// Only this item is read (`only`), not the whole list.
-const { owner, items } = key ? await wishlistData(Astro.params.user!, user, key) : { owner: null, items: [] };
+// Only this item is read (`only`), not the whole list; an address that isn't an item's reads none, but still finds the
+// owner, for the way back to their wishlist (2026-12-12 critique).
+const { owner, items } = await wishlistData(Astro.params.user!, user, key ?? '-');
 // Gone, gifted, already on the shelf, or on the list the owner doesn't show: not found.
 const item = key ? items.find((i) => i.key === key) : undefined;
 if (!owner || !item) Astro.response.status = 404;
@@ -138,7 +139,7 @@ const nomsgByEmail = Astro.url.searchParams.has('nomsg') && user ? !(await chann
         <a href={list} class="mt-12 inline-block text-sm font-medium text-kikyo-600 dark:text-kikyo-400 hover:underline underline-offset-4">All of {first}’s wishlist</a>
       </>
     ) : (
-      <NotFound title="Not on the Wishlist" line="This record isn’t on the wishlist any more." ways={owner ? [{ title: `${first}’s wishlist`, href: list }] : []} user={user} />
+      <NotFound title={owner ? 'Not on the Wishlist' : 'Shelf Not Found'} line={owner ? 'This record isn’t on the wishlist any more.' : 'There’s no shelf here: nothing at {address}.'} ways={owner ? [{ title: `${first}’s wishlist`, href: list }] : []} user={user} />
     )}
   </article>
 </Layout>

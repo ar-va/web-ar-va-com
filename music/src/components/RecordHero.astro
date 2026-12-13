@@ -30,12 +30,11 @@ interface Props {
   play?: { id: string; title: string; duration: string }[];
   /** false: no "Listen on" menu (a not-found page's record has nothing to listen to). */
   listen?: boolean;
-  /** A sentence in place of the "Added" line (a not-found page says why it's empty). */
-  line?: string;
-  /** Words that fly out of the sleeve in place of music notes (a not-found page: "404", "not found"; scripts/notes.ts). */
-  notes?: string[];
+  /** A not-found page's record, never pressed: it comes in a plain paper sleeve, and dead notes fly out of it in place of
+   *  music notes (scripts/notes.ts). */
+  neverPressed?: boolean;
 }
-const { record, artist, title, released, genres, trackCount, links, href, runtime, askAdded, play, addedPrefix = 'Added to the shelf', listen = true, line, notes } = Astro.props;
+const { record, artist, title, released, genres, trackCount, links, href, runtime, askAdded, play, addedPrefix = 'Added to the shelf', listen = true, neverPressed } = Astro.props;
 // Discogs' added date is in the collector's local time: show that day, not the UTC one.
 const day = record.added.slice(0, 10);
 const added = day ? `${addedPrefix} ${formatReleased(day)}` : 'Added date unknown';
@@ -62,24 +61,29 @@ const above = Astro.slots.has('above') ? (await Astro.slots.render('above')).tri
 <!-- The rolled-out disc sticks out 38 % of the sleeve's width: the gap leaves it ~60 px clear of the text.
      Phones: the sleeve takes 62 % of the screen up to the desktop size (user 2026-11-21: it had room; was 12rem), so
      sleeve + disc stay inside a 360 px screen's margins. -->
-<!-- overflow-x: clip, with the page's 24 px side margin to spare: the light behind the rolled-out record reaches 120 % of
-     the cover past it, which made phones scroll sideways (446 px on a 390 px screen); now it fades out at the screen edge. -->
+<!-- overflow-x: clip: the light behind the rolled-out record reaches 120 % of the cover past it, which made phones scroll
+     sideways (446 px on a 390 px screen). The clip margin (the page's 24 px side margin) is ignored by Chrome while only one
+     axis is clipped, so there the light and the notes end at the hero's edge (scripts/notes.ts keeps notes inside it). -->
 <!-- Above the hero, one row in the same place on every hero (user 2026-11-21): the shelf's "Latest", the album page's
      "Edit details" for its owner. 32 px tall (taller when its buttons wrap, 2026-12-10), 20 px above the hero. -->
 {above && <div class="mb-5 flex min-h-8 items-center"><Fragment set:html={above} /></div>}
 <!-- Desktop: the text starts 44 px below the cover's top (where centring put the usual text), not centred, so extra lines
      under it (the album page's photos) grow it downward and the title sits at the same height on both heroes. -->
 <div data-hero class="flex flex-col sm:flex-row sm:items-start gap-8 sm:gap-36 overflow-x-clip [overflow-clip-margin:1.5rem]">
-  <div data-turntable data-play={play?.length ? JSON.stringify(play) : undefined} data-notes={notes?.length ? JSON.stringify(notes) : undefined} class="relative shrink-0 self-start sm:self-auto">
-    <!-- Shelf: the cover links too (for mouse and touch; keyboards and screen readers use the title's link). -->
+  <div data-turntable data-play={play?.length ? JSON.stringify(play) : undefined} data-dead-notes={neverPressed ? '' : undefined} class="relative shrink-0 self-start sm:self-auto">
+    <!-- Shelf: the cover links too (for mouse and touch; keyboards and screen readers use the title's link). Album page:
+         the sleeve is hidden from screen readers too, as a sleeve without a cover repeats the title beside it, and the
+         play button is the control. -->
     {href ? (
       <a href={href} tabindex="-1" aria-hidden="true" class="block"><Cover record={record} eager class="sleeve-open w-[min(15rem,62vw)] sm:w-60" /></a>
     ) : (
-      <div data-spin-cover={silent ? undefined : ''} class={silent ? undefined : sound ? 'cursor-pointer' : 'motion-safe:cursor-pointer'}><Cover record={record} eager class="sleeve-open w-[min(15rem,62vw)] sm:w-60" /></div>
+      <div data-spin-cover={silent ? undefined : ''} aria-hidden="true" class={silent ? undefined : sound ? 'cursor-pointer' : 'motion-safe:cursor-pointer'}><Cover record={record} eager paper={neverPressed} class="sleeve-open w-[min(15rem,62vw)] sm:w-60" /></div>
     )}
     <span class="sleeve-shine" aria-hidden="true"></span>
+    <!-- One label whatever the state; aria-pressed says it turns (2026-12-12 critique: "Stop the record, pressed"). A record
+         with nothing to play only spins. -->
     {!silent && (
-    <button type="button" data-spin aria-pressed="false" aria-label="Play the record" title="Play the record"
+    <button type="button" data-spin aria-pressed="false" aria-label={sound ? 'Play the record' : 'Spin the record'} title={sound ? 'Play the record' : 'Spin the record'}
       class:list={['tap glass glass-dark group absolute right-2 bottom-2 z-10 w-9 h-9 grid place-items-center rounded-full text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kikyo-500', !sound && 'motion-reduce:hidden']}>
       <svg class="w-4 h-4 group-aria-pressed:hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg>
       <svg class="w-4 h-4 group-aria-[pressed=false]:hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5.5" width="3.8" height="13" rx="1" /><rect x="13.7" y="5.5" width="3.8" height="13" rx="1" /></svg>
@@ -105,8 +109,9 @@ const above = Astro.slots.has('above') ? (await Astro.slots.render('above')).tri
       </button>
     )}</span>)}</p>}
     <p class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-zinc-500">
-      {line ?? added}
-      {askAdded && !line && (
+      {/* slot "line": a sentence in place of the "Added" line (a not-found page says why it's empty) */}
+      {Astro.slots.has('line') ? <slot name="line" /> : added}
+      {askAdded && !Astro.slots.has('line') && (
         <button type="button" popovertarget="added-ask" title="Set the day this record joined your collection"
           class="chip text-xs [--h:1.25rem] [--pad:0.5rem] text-warning dark:text-warning-light bg-warning/10 dark:bg-warning-light/15 hover:bg-warning/20 dark:hover:bg-warning-light/25 focus-visible:outline-2 focus-visible:outline-kikyo-500 transition-colors">
           <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5M12 16.5h.01" /></svg>{day ? 'Is this date right?' : 'Add the date'}
@@ -207,9 +212,6 @@ const above = Astro.slots.has('above') ? (await Astro.slots.render('above')).tri
     const set = (on: boolean) => {
       playing = on;
       button.setAttribute('aria-pressed', String(on));
-      const label = on ? 'Stop the record' : 'Play the record';
-      button.title = label;
-      button.setAttribute('aria-label', label);
       // The tracklist shows what's playing: bars on the current track (moving while it plays), from the first play on.
       if (on) document.documentElement.setAttribute('data-album-started', '');
       document.documentElement.toggleAttribute('data-album-playing', on);

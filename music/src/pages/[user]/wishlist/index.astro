@@ -193,7 +193,7 @@ const nomsgByEmail = q.has('nomsg') && user ? !(await channelsOf(user, 'gifts'))
         </section>
       </>
     ) : (
-      <NotFound title="Shelf Not Found" line="There’s no shelf here." user={user} />
+      <NotFound title="Shelf Not Found" line="There’s no shelf here: nothing at {address}." user={user} />
     )}
   </div>
 </Layout>
