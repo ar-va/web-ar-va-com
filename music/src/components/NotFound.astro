@@ -27,7 +27,7 @@ try { address = decodeURIComponent(address); } catch { /* a malformed escape: sh
 <div class="mb-12 !max-w-none">
   <RecordHero record={{ instanceId: 0, cover: null, vinyl: null, artist: '404', title, added: '' }} artist="404" title={title}
     released="Never pressed" genres={[]} trackCount={a.length + b.length} links={{}} listen={false} neverPressed>
-    <span slot="line">{before}{after !== undefined && <><code class="font-mono break-all text-zinc-700 dark:text-zinc-300">{address}</code>{after}</>}</span>
+    <span slot="line">{before}{after !== undefined && <><code class="font-mono wrap-anywhere text-zinc-700 dark:text-zinc-300">{address}</code>{after}</>}</span>
   </RecordHero>
 </div>
 <div class="max-w-3xl">
