@@ -117,6 +117,9 @@ html { scrollbar-gutter: stable; }
 @media (min-width: 640px) {
   .shelf { grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
 }
+/* Every record filtered out: the shelf takes no room, so "No matching records" sits right under the toolbar (the empty
+   rows' padding left it 144 px down; the list view's is 40). */
+#records-shelf:not(:has(> [data-record]:not([hidden]))) { display: none; }
 .shelf-slot {
   position: relative;
   /* Everything a record does (light, notes, the pulled-up disc) stays inside its own shelf unit:
@@ -627,7 +630,8 @@ html[data-page-top] [data-site-header]::before { visibility: hidden; } /* header
 :is(.ctl, .btn-primary, .chip) > :is(svg, img):last-child:where(:not(:first-child)) { margin-inline-end: calc((var(--h) - var(--icon)) / 2 - var(--edge-bw) - var(--text-edge)); }
 .ctl {
   display: inline-flex; align-items: center; gap: 0.375rem; height: var(--h); padding: 0 var(--text-edge); border-radius: 9999px;
-  font-size: 0.875rem; font-weight: 500; color: var(--color-zinc-700); background: var(--well);
+  /* One line always: the height is fixed, so a second line spilled out of the pill ("Add a record" at 360 px). */
+  white-space: nowrap; font-size: 0.875rem; font-weight: 500; color: var(--color-zinc-700); background: var(--well);
   transition: background-color 0.15s, color 0.15s, scale 0.16s cubic-bezier(0.23, 1, 0.32, 1);
 }
 /* Pressed: it gives a little, so a tap visibly lands (2026-12-04, Emil Kowalski's 0.97). Same on .btn-primary. */
@@ -753,12 +757,15 @@ html[data-page-top] [data-site-header]::before { visibility: hidden; } /* header
   .list-toolbar .ctl svg:first-child { width: 1.125rem; height: 1.125rem; }
   /* Search fills the rest of the bar as an open field (the other controls sit together on the left). */
   .list-toolbar .search-field { flex: 1; min-width: 0; }
-  .list-toolbar .search-field input { --h: 2.5rem; width: 100%; padding-left: 2.5rem; }
+  /* The words 7 px after the magnifier (8 on desktop; 11 before, which cut "Search" to "Searc" at 360 px). */
+  .list-toolbar .search-field input { --h: 2.5rem; width: 100%; padding-left: 2.25rem; }
   .list-toolbar .search-field svg { left: calc((2.5rem - 1.125rem) / 2); width: 1.125rem; height: 1.125rem; }
   .list-toolbar .view-switch { height: 2.5rem; width: 4.5rem; }
   .list-toolbar .view-btn, .list-toolbar .view-knob { height: 2rem; width: 2rem; }
   .list-toolbar .view-switch[data-view-current="list"] .view-knob { transform: translateX(2rem); }
 }
+/* The narrowest phones (360 px): 5 px between the controls leaves "Search" its room. */
+@media (max-width: 379px) { .list-toolbar { gap: 0.3125rem; } }
 
 /* A line of separate facts ("1988, Rock, 11 tracks, 47 min" with a leaf in each gap): the logo's own small leaf
    (arva-mark-small, path copied exactly) as a Moss stencil, 0.7em with 0.6em each side. Decorative: the facts read the same without it. */

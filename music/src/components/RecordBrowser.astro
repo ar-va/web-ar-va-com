@@ -95,7 +95,7 @@ const viewBtn = 'tap-y relative z-10 h-6 w-6 inline-flex items-center justify-ce
               <svg class="w-4 h-4 hidden group-data-[mode=covers]/tog:block" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2" /><circle cx="9" cy="9" r="1.6" /><path d="m20.5 15-4.5-4.5L5 20.5" /></svg>
               <span class="sr-only" data-toggle-text>Show labels</span>
             </button>
-            <!-- Search: a round icon like the other controls that widens into a field when used (.search-field). -->
+            <!-- Search: an open field at the end of the toolbar (.search-field). -->
             <label class="search-field">
               <input type="search" id="record-search" placeholder="Search" aria-label="Search records" autocomplete="off"
                 onkeydown="if (event.key === 'Escape') { this.value = ''; this.dispatchEvent(new Event('input', { bubbles: true })); this.blur(); }" />
