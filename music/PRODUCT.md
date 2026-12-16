@@ -70,7 +70,7 @@ gift without the owner ever seeing what is reserved or by whom, until the giver 
 ## Brand Commitments
 
 - ARVA is Artur's brand and speaks as Artur in the first person, first name only: "I", never "we", no surname
-  anywhere. Slogan: "Digital craft, evermore."
+  anywhere. Slogan: "Software built for your business."
 - Voice: plain, exact, warm, unhurried. No hype, no exclamation marks, no emoji, no invented urgency or numbers, no
   reflexive lists of three. Curly apostrophes.
 - The site's text speaks only about music.ar-va.com; other ARVA sites are named only where a text explains them.

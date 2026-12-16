@@ -1,10 +1,10 @@
 # Product Marketing Context
 
-**Document version:** v10
-**Last updated:** 2026-11-28
+**Document version:** v11
+**Last updated:** 2026-12-16
 
 ## Product Overview
-**Slogan:** Digital craft, evermore (owner's choice, 2026-11-28).
+**Slogan:** Software built for your business (owner's choice, 2026-12-16).
 **One-liner:** I'm Artur. I build web tools for the work that still happens in spreadsheets, group chats and software made for somebody else.
 **What it does:** ARVA makes its own products, each for something people want and can't find, or can only find done badly. Every product hides a lot of engineering under a surface that a non-expert can use without help.
 **Product category:** A one-person maker of web tools: its own products, and projects for other people.
@@ -53,7 +53,7 @@ Each product has its own reader. What they share: they are on the other side of 
 - "making it think and do work for them but at the same time give them the reassurance that they are still in control"
 - "overengineered creative choices that make the website pleasant and fun to interact with without making them flashy or bloated"
 **Words to use:** shelf, records, covers, listen; your colours, readable; say, private link; studio, control.
-**Words to avoid:** heritage, generations, century-old, workshop, craft as a claim about ARVA's past ("digital craft" in the slogan is fine); revolutionary, seamless, unlock, solution (as a noun on its own).
+**Words to avoid:** heritage, generations, century-old, workshop, craft as a claim about ARVA's past; revolutionary, seamless, unlock, solution (as a noun on its own).
 
 ## Brand Voice
 | Attribute | Means | Doesn't mean | Example line |
@@ -78,14 +78,15 @@ Each product has its own reader. What they share: they are on the other side of 
 
 ## Goals
 **Business goal:** [NEED]
-**Conversion action:** on ar-va.com, picture a tool for your own field and write to me (contact@ar-va.com); on brand.ar-va.com, build with the design language.
+**Conversion action:** on ar-va.com, tell me about your business (the button under the intro, contact@ar-va.com); on brand.ar-va.com, build with the design language.
 
 ## Learnings
 *Decisions and tested lessons. Newest first.*
 | Date | Learning | Evidence | Applies to | Status |
 |------|----------|----------|------------|--------|
+| 2026-12-16 | ar-va.com reads at a glance: one plain line for businesses, two sentences, the contact button, then the list; "Digital craft, evermore" retired | Owner: the page had too much text and no clear next step (reference: emilkowal.ski) | Landing page, slogan | active |
 | 2026-11-28 | Takes on projects for other people; does every part of the work himself, no outside hires (say it: clients talk to the person writing the code) | Owner's answer | Landing page, rules | active |
-| 2026-11-28 | Lead with how I work and what could be built in any field; the products are short evidence, never the subject | Owner's direction | All copy | active |
+| 2026-11-28 | Lead with how I work and what could be built in any field; the products are short evidence, never the subject | Owner's direction | All copy | superseded 2026-12-16 |
 | 2026-11-28 | The owner's explanations are a brief, not copy: write fresh lines from the idea, never reuse their wording | Owner's correction | All copy | active |
 | 2026-11-28 | "What was missing, made well" is retired as the slogan | Owner disliked it | Hero, rules | active |
 | 2026-11-28 | No separate product logos: every site uses the original ARVA logo | Owner rejected nine product-mark concepts | All sites | active |
@@ -99,6 +100,7 @@ Each product has its own reader. What they share: they are on the other side of 
 
 ## Changelog
 *Newest first. One line per revision: what changed and why.*
+- v11 (2026-12-16) — Slogan "Software built for your business"; the landing page leads with what I offer businesses.
 - v10 (2026-11-28) — Differentiation: why the work stays with one person (depth of study, then building from it).
 - v9 (2026-11-28) — Business model: client projects too, all work done by Artur; the "not for hire" learning retired.
 - v8 (2026-11-28) — General first: how I work in any field, products as evidence; one-liner and conversion action updated.

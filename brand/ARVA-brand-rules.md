@@ -12,7 +12,7 @@ Online at https://brand.ar-va.com (this file: https://brand.ar-va.com/ARVA-brand
 
 ARVA is Artur's brand, and it speaks as Artur, in the first person: "I make", "my products", never "we".
 
-**Digital craft, evermore.** I'm Artur. I build web tools for the work that still happens in spreadsheets, group chats and software made for somebody else, and I make each one to stay useful for years. I build my own products and take on projects for other people. I do all of the work myself: I study each job until I know it as well as the people who do it, compare the ways it could be solved, and build from what I learned. ARVA is new and claims no history.
+**Software built for your business.** I'm Artur. I build web tools for the work that still happens in spreadsheets, group chats and software made for somebody else, and I make each one to stay useful for years. I build my own products and take on projects for other people. I do all of the work myself: I study each job until I know it as well as the people who do it, compare the ways it could be solved, and build from what I learned. ARVA is new and claims no history.
 
 How I work, in any field:
 
@@ -22,7 +22,7 @@ How I work, in any field:
 
 Built so far, as evidence for the above: **music.ar-va.com** (a Discogs collection shown as a shelf of covers), **vincent.ar-va.com** (a light and dark Nextcloud theme from your colours), **anon.ar-va.com** (writing to me without giving your name), and **Solaris** (in progress: one system for a tattoo studio).
 
-My sign is a *kashiwa* leaf, from a Japanese oak that keeps its dry leaves all winter and drops them only when the new ones open: that is where "evermore" comes from. The leaf is drawn from 18 circles nobody sees, the way my products keep their engineering out of sight. Who I am and what I make: https://ar-va.com. How the leaf is drawn: https://brand.ar-va.com/story.
+My sign is a *kashiwa* leaf, from a Japanese oak that keeps its dry leaves all winter and drops them only when the new ones open. The leaf is drawn from 18 circles nobody sees, the way my products keep their engineering out of sight. Who I am and what I make: https://ar-va.com. How the leaf is drawn: https://brand.ar-va.com/story.
 
 - **Personality:** calm, precise, warm, unhurried, confident without being loud.
 - **The design should feel like** a well-engineered tool: quiet surfaces, exact details, three colours used sparingly, each with one job.
@@ -274,6 +274,10 @@ On the site, Brygada is applied to `h1`–`h4` in the CSS base layer, so an elem
 
 ## Changelog
 
+- **2026-12-16 (slogan):** the slogan is now **"Software built for your business"**: "Digital craft, evermore"
+  needed reading into before a visitor knew what ARVA offers. ar-va.com's landing page is now that line, two sentences, a
+  contact button and a short list of what I've built (owner's reference: emilkowal.ski). The leaf keeps its story,
+  without "evermore".
 - **2026-12-11 (contrast and error):** the sites now use the palette's `--error` (#C0394B, dark #F7768E) instead of
   Tailwind's red, for error messages and destructive actions, which rule 5 now names. In the dark theme the secondary
   text grey is `--text-2`'s #9CA3C4 everywhere (it was #6C7398, 3.9:1 on Night, on most meta lines). Every avatar has a
