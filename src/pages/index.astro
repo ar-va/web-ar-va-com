@@ -18,7 +18,7 @@ const built = [
   { name: 'anon.ar-va.com', href: 'https://anon.ar-va.com', status: 'My own', text: 'A box for writing to me without giving your name.' },
 ];
 
-const link = 'text-kikyo-600 dark:text-kikyo-400 underline underline-offset-3 hover:text-zinc-900 dark:hover:text-white';
+const link = 'text-kikyo-600 dark:text-kikyo-400 underline underline-offset-3 hover:text-zinc-900 dark:hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kikyo-500 rounded-sm';
 ---
 {/* Quieter than the other pages (user 2026-12-16, critique F6, F11, F12): no Log in for visitors, no coffee pill, no
     footer line repeating the h1. */}
@@ -43,7 +43,7 @@ const link = 'text-kikyo-600 dark:text-kikyo-400 underline underline-offset-3 ho
             <li>
               <span class="flex items-baseline gap-2 font-medium text-zinc-900 dark:text-white">
                 {b.href ? <a class={link} href={b.href}>{b.name}</a> : b.name}
-                {b.status && <span class="rounded-md bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-xs font-medium text-zinc-600 dark:text-zinc-300">{b.status}</span>}
+                {b.status && <span class="chip bg-(--well) text-zinc-600 dark:text-zinc-300">{b.status}</span>}
               </span>
               <p class="mt-0.5 text-zinc-600 dark:text-zinc-400 text-pretty">{b.text}</p>
             </li>
