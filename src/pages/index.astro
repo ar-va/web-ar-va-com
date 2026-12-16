@@ -4,6 +4,7 @@
 // The blog's list returns here when the blog is public again (shared/site.ts).
 import Layout from '../layouts/Layout.astro';
 import Writing from '../components/Writing.astro';
+import MailIcon from '@shared/components/MailIcon.astro';
 import { MAIN_SITE_PUBLIC } from '@shared/site';
 
 const intro = 'I’m Artur. I build web tools for businesses whose work still runs on spreadsheets and group chats. I do the whole job myself, from the first conversation to the last line of code.';
@@ -23,7 +24,14 @@ const link = 'text-kikyo-600 dark:text-kikyo-400 underline underline-offset-3 ho
     <div class="max-w-xl">
       <h1 class="font-bold text-4xl sm:text-5xl leading-[1.1] text-zinc-900 dark:text-white text-balance">Software built for your business</h1>
       <p class="mt-5 text-lg text-zinc-700 dark:text-zinc-300 text-pretty">{intro}</p>
-      <a class="btn-primary mt-8" href="mailto:contact@ar-va.com">Tell me about your business</a>
+      <a class="btn-primary mt-8" href="mailto:contact@ar-va.com?subject=About%20my%20business"><MailIcon />Tell me about your business</a>
+      {/* The address as text too: on a desktop with webmail only, mailto opens nothing (critique F1). select-all: one
+          tap selects it whole. {' '}: Astro drops the line break between text and a tag. */}
+      <p class="mt-3 text-sm text-zinc-600 dark:text-zinc-400 text-pretty">
+        A few lines are enough: what your business does, and the job that takes too long. Email{' '}
+        <span class="select-all font-medium text-zinc-900 dark:text-white">contact@ar-va.com</span> or message me on{' '}
+        <a class={link} target="_blank" rel="noopener noreferrer" href="https://t.me/artuo">Telegram<span class="sr-only"> (opens in a new tab)</span></a>.
+      </p>
 
       <section class="mt-16" aria-labelledby="built">
         <h2 id="built" class="text-sm font-medium text-zinc-500 dark:text-zinc-400">Things I’ve built</h2>
