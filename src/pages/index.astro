@@ -20,7 +20,9 @@ const built = [
 
 const link = 'text-kikyo-600 dark:text-kikyo-400 underline underline-offset-3 hover:text-zinc-900 dark:hover:text-white';
 ---
-<Layout snow title="ARVA: software built for your business" description={intro}>
+{/* Quieter than the other pages (user 2026-12-16, critique F6, F11, F12): no Log in for visitors, no coffee pill, no
+    footer line repeating the h1. */}
+<Layout snow header={{ signedInOnly: true }} footer={{ about: undefined, coffee: false }} title="ARVA: software built for your business" description={intro}>
   <main class="max-w-5xl mx-auto px-6 w-full pt-12 pb-24">
     <div class="max-w-xl">
       <h1 class="font-bold text-4xl sm:text-5xl leading-[1.1] text-zinc-900 dark:text-white text-balance">Software built for your business</h1>
@@ -53,3 +55,8 @@ const link = 'text-kikyo-600 dark:text-kikyo-400 underline underline-offset-3 ho
     {MAIN_SITE_PUBLIC && <div class="mt-20"><Writing /></div>}
   </main>
 </Layout>
+
+<style is:global>
+  /* Snow only behind the text here (critique F10): the front layer's big soft flakes crossed the copy. */
+  .snow.front { display: none; }
+</style>

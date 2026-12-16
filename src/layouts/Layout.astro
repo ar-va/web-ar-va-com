@@ -4,7 +4,7 @@ import Base from '@shared/layouts/Layout.astro';
 import type { ComponentProps } from 'astro/types';
 type Props = ComponentProps<typeof Base>;
 ---
-<Base {...Astro.props} footer={{ about: 'Software built for your business.' }}>
+<Base {...Astro.props} footer={{ about: 'Software built for your business.', ...Astro.props.footer }}>
   <slot name="head" slot="head" />
   <slot name="header-actions" slot="header-actions" />
   <slot />

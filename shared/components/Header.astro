@@ -8,9 +8,11 @@ import { avatarSrc, PHOTO_RULE } from '../lib/lib';
 // account link (anon.ar-va.com: nobody logs in there, and a visitor's own name on an anonymous site would feel like
 // being identified). The `actions` slot goes at the end of the row (anon's Inbox link for the admin). The theme switch is
 // in the account menu and the footer (user 2026-12-04: out of the header bar). `snow`: the site has snow, so the menu
-// has its amount slider (shown only in season: global.css, `data-snow-row`).
-export interface Props { label?: string; home?: string; minimal?: boolean; snow?: boolean }
-const { label, home: homeHref, minimal = false, snow = false } = Astro.props;
+// has its amount slider (shown only in season: global.css, `data-snow-row`). `signedInOnly`: the account link shows only to
+// someone logged in (ar-va.com's landing page, user 2026-12-16: a business visitor has no account to log into; the theme
+// then follows their device).
+export interface Props { label?: string; home?: string; minimal?: boolean; snow?: boolean; signedInOnly?: boolean }
+const { label, home: homeHref, minimal = false, snow = false, signedInOnly = false } = Astro.props;
 // The four leaf avatars and the photo rule, for the script below (it runs before paint, so it can't import lib's
 // avatarSrc): the same picture as on every other page, the leaf picked by the account id in the `who` cookie.
 const leaves = [0, 1, 2, 3].map((i) => avatarSrc(null, i));
@@ -72,7 +74,7 @@ const menu = MAIN_SITE_PUBLIC && !minimal;
       <ul id="bell-list" class="max-h-[min(28rem,70vh)] overflow-y-auto"><li class="px-3 py-3 text-zinc-500">Loading…</li></ul>
     </div>
     <!-- "Log in" (no Telegram plane since 2026-12-05: email comes first) opens the menu below for visitors too. -->
-    <a id="account" href="https://ar-va.com/login" title="Log in" data-compact={MAIN_SITE_PUBLIC ? '' : undefined}
+    <a id="account" href="https://ar-va.com/login" title="Log in" data-compact={MAIN_SITE_PUBLIC ? '' : undefined} hidden={signedInOnly}
       class="tap flex items-center gap-1.5 h-8 text-zinc-600 dark:text-zinc-300 hover:text-kikyo-600 dark:hover:text-kikyo-400 transition-colors">
       <span class="whitespace-nowrap">Log in</span>
     </a>
@@ -158,6 +160,7 @@ const menu = MAIN_SITE_PUBLIC && !minimal;
       menu.querySelector('[data-signed-out]').hidden = false;
       a.insertAdjacentHTML('beforeend', chevron);
     } else {
+      a.hidden = false; // `signedInOnly` hides it until here
       const music = `${location.protocol}//music.${base}`;
       if (location.host === `music.${base}`) document.getElementById('bell').hidden = false;
       a.href = `${music}/settings`;
